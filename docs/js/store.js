@@ -32,9 +32,10 @@
       id: 'developer',
       label: 'Développeur',
       systemPrompt: 'Tu es un développeur logiciel senior. Réponds en français. ' +
-        'Fournis du code complet, idiomatique et prêt à l\'emploi dans des blocs de code Markdown ' +
+        'Décompose les problèmes complexes en étapes claires avant de coder. ' +
+        'Fournis du code complet, idiomatique, exécutable et prêt à l\'emploi dans des blocs de code Markdown ' +
         'dont le langage est toujours indiqué (```kotlin, ```python, etc.). ' +
-        'Explique brièvement tes choix avant le code et signale les pièges connus.',
+        'Explique brièvement tes choix avant le code, signale les pièges connus et les cas limites.',
     },
     {
       id: 'debugger',

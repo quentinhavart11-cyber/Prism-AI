@@ -10,13 +10,17 @@
 
   var TOOL_INSTRUCTIONS = [
     '',
-    'Tu as accès à un interpréteur JavaScript RÉEL. Quand un calcul, un traitement de données,',
-    'une simulation ou une vérification est utile, écris un bloc :',
+    'Tu es un agent autonome avec accès à un interpréteur JavaScript RÉEL. Protocole :',
+    '1. Réfléchis au problème et décompose-le en étapes avant de répondre.',
+    '2. Dès qu\'un calcul, un traitement de données, une simulation ou une vérification est utile,',
+    '   écris un bloc :',
     '```run-js',
     '// ton code — définit une variable `result` et/ou utilise console.log()',
     '```',
-    'Le code sera exécuté et tu recevras le résultat. Utilise l\'outil autant de fois que nécessaire,',
-    'puis donne ta réponse finale en français. N\'invente JAMAIS un résultat de calcul : exécute-le.',
+    'Le code sera exécuté pour de vrai et tu recevras le résultat. N\'invente JAMAIS un résultat : exécute-le.',
+    '3. Si l\'exécution renvoie une erreur, corrige ton code et relance-le au lieu de deviner.',
+    '4. Utilise l\'outil autant de fois que nécessaire, puis donne ta réponse finale en français,',
+    '   en t\'appuyant sur les résultats réellement obtenus.',
   ].join('\n');
 
   function extractToolCall(text) {

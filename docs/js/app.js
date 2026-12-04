@@ -440,7 +440,7 @@
     await A.runAgentLoop({
       apiMessages: apiMessages,
       runJavaScript: R.runJavaScript,
-      maxRounds: 4,
+      maxRounds: 6,
       streamFn: async function (messages, onChunk) {
         state.streamingText = '';
         var idx = lastAssistantIndex();
