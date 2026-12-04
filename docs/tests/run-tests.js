@@ -288,6 +288,16 @@ test('injection dans un titre est échappée', () => {
   assert.ok(/&lt;script&gt;/.test(html));
 });
 
+test('migration unique : anciens réglages « local » passent en « free »', () => {
+  S.saveSettings({ engine: 'local' });
+  const migrated = S.loadSettings();
+  assert.strictEqual(migrated.engine, 'free');
+  assert.strictEqual(migrated.migratedFreeEngine, true);
+  S.saveSettings({ engine: 'local', migratedFreeEngine: true });
+  assert.strictEqual(S.loadSettings().engine, 'local');
+  S.saveSettings({});
+});
+
 console.log('\n— Moteur gratuit (free.js) —');
 
 const F = require(path.join(__dirname, '..', 'js', 'free.js'));

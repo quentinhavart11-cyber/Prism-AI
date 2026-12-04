@@ -133,6 +133,11 @@
     var merged = Object.assign({}, DEFAULT_SETTINGS, stored);
     merged.temperature = Math.min(1, Math.max(0, Number(merged.temperature) || 0));
     if (!merged.apiKey) merged.apiKey = '';
+    if (!merged.migratedFreeEngine) {
+      if (merged.engine === 'local') merged.engine = 'free';
+      merged.migratedFreeEngine = true;
+      saveSettings(merged);
+    }
     return merged;
   }
 
