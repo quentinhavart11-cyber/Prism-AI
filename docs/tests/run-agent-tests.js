@@ -10,6 +10,7 @@ const path = require('path');
 
 const R = require(path.join(__dirname, '..', 'js', 'runner.js'));
 const A = require(path.join(__dirname, '..', 'js', 'agent.js'));
+const L = require(path.join(__dirname, '..', 'js', 'local.js'));
 
 let passed = 0;
 let failed = 0;
@@ -210,6 +211,24 @@ async function run() {
     assert.strictEqual(out.rounds, 3);
     assert.strictEqual(out.toolRuns, 3);
     assert.strictEqual(calls, 3);
+  });
+
+  console.log('\n— Moteur local (sans compte) —');
+
+  await test('module local exposé correctement', () => {
+    assert.strictEqual(typeof L.isSupported, 'function');
+    assert.strictEqual(typeof L.streamLocal, 'function');
+    assert.strictEqual(typeof L.abort, 'function');
+    assert.ok(L.MODEL_ID.length > 0);
+  });
+
+  await test('sans WebGPU → erreur unsupported, sans toucher au réseau', async () => {
+    try {
+      await L.streamLocal({ messages: [{ role: 'user', content: 'test' }], onDelta: () => {} });
+      assert.fail('aurait dû échouer');
+    } catch (e) {
+      assert.strictEqual(e.prismaError.type, 'unsupported');
+    }
   });
 
   console.log('\n— Résultat —');

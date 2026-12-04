@@ -42,6 +42,7 @@
         </ol>
         <a class="btn-primary onboarding-link" href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">1 · Obtenir ma clé gratuite</a>
         <button class="btn-primary" id="btn-onboarding-settings" type="button">2 · Coller ma clé</button>
+        <button class="chip" id="btn-onboarding-local" type="button">🚀 Utiliser maintenant SANS compte (IA dans ton téléphone)</button>
         <button class="chip" id="btn-onboarding-help" type="button">📖 Guide complet (installation sur téléphone, dépannage…)</button>
         <p class="hint">🔒 Ta clé reste sur ton appareil — jamais envoyée ailleurs qu'à Mistral.</p>
       </div>
@@ -94,6 +95,12 @@
       </div>
 
       <div class="settings-card">
+        <h2>Moteur IA</h2>
+        <div class="chip-row" id="engine-chips"></div>
+        <p class="hint">Sans compte : l'IA tourne dans ton téléphone (illimité, réponses plus simples, téléchargement unique d'environ 350 Mo). Avec clé : réponses plus puissantes via Internet.</p>
+      </div>
+
+      <div class="settings-card">
         <h2>Modèle par défaut</h2>
         <div class="chip-row" id="model-chips"></div>
       </div>
@@ -116,6 +123,10 @@
     </section>
 
     <section id="view-help" class="view hidden" aria-label="Guide">
+      <div class="settings-card">
+        <h2>0 · Le plus rapide : sans aucun compte</h2>
+        <p class="hint">Réglages → Moteur IA → « Local (sans compte) ». L'IA tourne alors entièrement dans ton téléphone : rien à créer, illimité, gratuit. Il faut juste Internet la toute première fois pour télécharger le modèle (~350 Mo).</p>
+      </div>
       <div class="settings-card">
         <h2>1 · Obtenir ta clé (gratuite)</h2>
         <p class="hint">Va sur <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">console.mistral.ai/api-keys</a>, crée un compte si besoin, clique « Create new key » et copie la clé (elle commence par sk-).</p>
@@ -155,6 +166,7 @@
   <script src="js/mistral.js"></script>
   <script src="js/runner.js"></script>
   <script src="js/agent.js"></script>
+  <script src="js/local.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -11,8 +11,9 @@
   var M = window.PrismMistral;
   var R = window.PrismRunner;
   var A = window.PrismAgent;
+  var L = window.PrismLocal;
 
-  if (!P || !H || !S || !M || !R || !A) {
+  if (!P || !H || !S || !M || !R || !A || !L) {
     document.addEventListener('DOMContentLoaded', function () {
       var list = document.getElementById('message-list');
       if (list) list.textContent = "Erreur de chargement des modules de l'application.";
@@ -53,6 +54,9 @@
       case 'missing_key': return "Ajoute ta clé API Mistral dans les réglages pour discuter.";
       case 'auth': return "Clé API refusée. Vérifie-la dans les réglages.";
       case 'rate_limit': return "Trop de requ\u00eates. Patiente quelques instants.";
+      case 'unsupported': return "Le mode sans compte n\u00e9cessite un navigateur r\u00e9cent (WebGPU). Utilise Chrome ou Brave r\u00e9cent, ou le mode cl\u00e9 API dans R\u00e9glages.";
+      case 'local_download': return "Premi\u00e8re utilisation du mode sans compte : il faut Internet une fois pour t\u00e9l\u00e9charger le mod\u00e8le (~350 Mo). Reconnecte-toi puis r\u00e9essaie.";
+      case 'local_runtime': return "Le moteur local a rencontr\u00e9 un probl\u00e8me. R\u00e9essaie, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
       case 'payment': return "Ton compte Mistral n'a pas de cr\u00e9dits activ\u00e9s. Va sur console.mistral.ai \u2192 \u00ab Plans & Billing \u00bb et active le plan gratuit (ou ajoute une carte). Puis r\u00e9essaie ici.";
       case 'server': return "Le serveur IA rencontre un problème (code " + (error.status || '?') + "). Réessaie.";
       case 'network': return "Pas de connexion réseau. Vérifie Internet puis réessaie.";
@@ -472,9 +476,33 @@
     });
   }
 
+  async function streamLocalTurn(conversation, settings) {
+    var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
+    if (messages.length > 9) messages = [messages[0]].concat(messages.slice(-8));
+    if (messages.length && messages[0].role === 'system') {
+      messages[0].content += ' R\u00e9ponds en fran\u00e7ais, de fa\u00e7on concise.';
+    }
+    await L.streamLocal({
+      messages: messages,
+      temperature: settings.temperature,
+      signal: state.controller.signal,
+      onProgress: function (p) {
+        state.streamingText = '\u23f3 Pr\u00e9paration du moteur local : ' + Math.round(p * 100) + ' %';
+        updateStreamingBubble();
+      },
+      onDelta: function (chunk) {
+        state.streamingText += chunk;
+        var idx = lastAssistantIndex();
+        if (idx >= 0) state.messages[idx].content = state.streamingText;
+        updateStreamingBubble();
+      },
+    });
+  }
+
   async function sendCurrentInput() {
     if (state.streaming) {
       if (state.controller) state.controller.abort();
+      L.abort();
       return;
     }
 
@@ -483,7 +511,7 @@
     if (!text) return;
 
     var settings = S.loadSettings();
-    if (!settings.apiKey.trim()) {
+    if (settings.engine !== 'local' && !settings.apiKey.trim()) {
       toast(errorToFrench({ type: 'missing_key' }));
       location.hash = '#/settings';
       return;
@@ -527,7 +555,9 @@
     } catch (e) { bodyEl = null; }
 
     try {
-      if (settings.agentMode) {
+      if (settings.engine === 'local') {
+        await streamLocalTurn(conversation, settings);
+      } else if (settings.agentMode) {
         await runAgentTurn(conversation, settings);
       } else {
         await M.streamChat({
@@ -597,6 +627,20 @@
         '" data-persona="' + H.escapeHtml(p.id) + '" type="button">' + H.escapeHtml(p.label) + '</button>';
     }
     personaChips.innerHTML = personaHtml;
+
+    var engines = [
+      { id: 'cloud', label: 'Avec cl\u00e9 API (puissant)' },
+      { id: 'local', label: 'Sans compte (dans ton t\u00e9l\u00e9phone)' },
+    ];
+    var engineChips = $('engine-chips');
+    if (engineChips) {
+      var engineHtml = '';
+      for (var e = 0; e < engines.length; e++) {
+        engineHtml += '<button class="chip' + (settings.engine === engines[e].id ? ' chip--selected' : '') +
+          '" data-engine="' + engines[e].id + '" type="button">' + engines[e].label + '</button>';
+      }
+      engineChips.innerHTML = engineHtml;
+    }
 
     var agentChip = $('chip-agent');
     if (agentChip) agentChip.classList.toggle('chip--selected', !!settings.agentMode);
@@ -687,6 +731,15 @@
 
     $('btn-new-conversation').addEventListener('click', startNewConversation);
     $('btn-onboarding-settings').addEventListener('click', function () { location.hash = '#/settings'; });
+    $('btn-onboarding-local').addEventListener('click', function () {
+      if (!L.isSupported()) {
+        toast(errorToFrench({ type: 'unsupported' }));
+        return;
+      }
+      updateSetting({ engine: 'local' });
+      toast('Mode sans compte activ\u00e9 : premi\u00e8re r\u00e9ponse en attendant le t\u00e9l\u00e9chargement du mod\u00e8le.');
+      startNewConversation();
+    });
     $('btn-onboarding-help').addEventListener('click', function () { location.hash = '#/help'; });
     $('btn-help').addEventListener('click', function () { location.hash = '#/help'; });
     $('btn-settings').addEventListener('click', function () { location.hash = '#/settings'; });
@@ -791,6 +844,20 @@
       if (!chip) return;
       updateSetting({ personaId: chip.getAttribute('data-persona') });
       renderSettings();
+    });
+    $('engine-chips').addEventListener('click', function (event) {
+      var chip = event.target.closest('[data-engine]');
+      if (!chip) return;
+      var engine = chip.getAttribute('data-engine');
+      if (engine === 'local' && !L.isSupported()) {
+        toast(errorToFrench({ type: 'unsupported' }));
+        return;
+      }
+      updateSetting({ engine: engine });
+      renderSettings();
+      toast(engine === 'local'
+        ? 'Mode sans compte activ\u00e9 : l\'IA tourne dans ton t\u00e9l\u00e9phone.'
+        : 'Mode cl\u00e9 API activ\u00e9.');
     });
     $('chip-agent').addEventListener('click', function () {
       var settings = S.loadSettings();
