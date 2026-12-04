@@ -6,10 +6,11 @@
  */
 'use strict';
 
-var CACHE_NAME = 'prism-ai-v45';
+var CACHE_NAME = 'prism-ai-v46';
 var SHELL = [
   './',
   './index.html',
+  './jeu.html',
   './css/style.css',
   './js/parser.js',
   './js/highlight.js',

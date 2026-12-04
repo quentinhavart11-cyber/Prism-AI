@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b12">
+  <meta name="description" content="Prism Flame — le jeu d'arcade de l'univers Prism. Attrape les braises, esquive les éclats.">
+  <title>Prism Flame 🔥</title>
+  <link rel="icon" type="image/png" href="icons/logo.png">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; overflow: hidden; background: #0b0b12; overscroll-behavior: none; touch-action: none; }
+    body {
+      font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+      color: #f5eee8;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #stage { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .overlay {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px; padding: 24px; text-align: center;
+      background: radial-gradient(120% 90% at 50% 0%, rgba(28, 16, 12, 0.92) 0%, rgba(11, 11, 18, 0.97) 70%);
+      transition: opacity 0.25s ease;
+    }
+    .overlay.hidden { opacity: 0; pointer-events: none; }
+    .logo { width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 0 40px rgba(230, 57, 70, 0.35); }
+    h1 {
+      font-size: 34px; font-weight: 900; letter-spacing: 1px;
+      background: linear-gradient(90deg, #ffd166, #ff8c42 45%, #e63946);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .sub { color: #8d8578; font-size: 14px; max-width: 320px; line-height: 1.5; }
+    .btn {
+      border: none; cursor: pointer; font-family: inherit; font-weight: 900;
+      font-size: 18px; color: #fff; padding: 16px 44px; border-radius: 999px;
+      background: linear-gradient(135deg, #d62828, #e63946 35%, #ff8c42 75%, #ffd166);
+      box-shadow: 0 8px 28px rgba(230, 57, 70, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.2s ease;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn.ghost {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 140, 66, 0.35);
+      box-shadow: none; font-size: 14px; padding: 12px 26px; color: #ffb997;
+    }
+    .score-line { font-size: 15px; color: #c9beb2; }
+    .score-line b { color: #ffd166; font-size: 22px; }
+    .lives { font-size: 20px; letter-spacing: 4px; }
+    .hud {
+      position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 14px; right: 14px;
+      display: flex; align-items: center; justify-content: space-between; z-index: 5;
+      pointer-events: none; font-weight: 900;
+    }
+    .hud-score { font-size: 22px; color: #ffd166; text-shadow: 0 0 14px rgba(255, 209, 102, 0.4); }
+    .hud-right { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+    .combo {
+      position: fixed; top: 26%; left: 50%; transform: translateX(-50%);
+      font-size: 26px; font-weight: 900; color: #ffd166; z-index: 5;
+      text-shadow: 0 0 18px rgba(255, 140, 66, 0.7); pointer-events: none;
+      opacity: 0; transition: opacity 0.2s ease;
+    }
+    .combo.show { opacity: 1; }
+    .combo small { display: block; font-size: 12px; color: #ffb997; text-align: center; }
+    .ctrl-hint { color: #6f695e; font-size: 12.5px; }
+    .best { color: #8d8578; font-size: 13px; }
+    .best b { color: #ff8c42; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div id="stage"><canvas id="cv" aria-label="Zone de jeu"></canvas></div>
+
+  <div class="hud hidden" id="hud">
+    <div class="hud-score" id="hud-score">0</div>
+    <div class="hud-right">
+      <div class="lives" id="hud-lives">❤️❤️❤️</div>
+      <button class="ghost btn" id="btn-pause" style="padding:6px 14px;font-size:13px;" aria-label="Pause">⏸</button>
+    </div>
+  </div>
+  <div class="combo" id="combo"></div>
+
+  <div class="overlay" id="screen-start">
+    <img class="logo" src="icons/logo.png" alt="Prism Flame" width="96" height="96">
+    <h1>PRISM FLAME</h1>
+    <p class="sub">Glisse ton doigt pour déplacer la flamme.<br>🔥 Attrape les braises · 💥 Évite les éclats noirs<br>Les combos multiplient ton score !</p>
+    <button class="btn" id="btn-play">JOUER</button>
+    <p class="best" id="start-best"></p>
+    <a class="btn ghost" href="index.html" style="text-decoration:none;">← Retour à Prism AI</a>
+  </div>
+
+  <div class="overlay hidden" id="screen-over">
+    <h1 style="font-size:28px;">GAME OVER</h1>
+    <p class="score-line">Score : <b id="over-score">0</b><br><span class="best" id="over-best"></span></p>
+    <div class="row">
+      <button class="btn" id="btn-retry">REJOUER</button>
+      <button class="btn ghost" id="btn-share">📤 Partager</button>
+    </div>
+    <a class="btn ghost" href="index.html" style="text-decoration:none;">← Prism AI</a>
+  </div>
+
+  <div class="overlay hidden" id="screen-pause">
+    <h1 style="font-size:28px;">PAUSE</h1>
+    <button class="btn" id="btn-resume">CONTINUER</button>
+    <button class="btn ghost" id="btn-quit">Quitter la partie</button>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var canvas = document.getElementById('cv');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+
+  var el = {
+    hud: document.getElementById('hud'),
+    hudScore: document.getElementById('hud-score'),
+    hudLives: document.getElementById('hud-lives'),
+    combo: document.getElementById('combo'),
+    start: document.getElementById('screen-start'),
+    over: document.getElementById('screen-over'),
+    pause: document.getElementById('screen-pause'),
+    overScore: document.getElementById('over-score'),
+    overBest: document.getElementById('over-best'),
+    startBest: document.getElementById('start-best'),
+  };
+
+  var STATE = { MENU: 0, PLAY: 1, PAUSE: 2, OVER: 3 };
+  var state = STATE.MENU;
+
+  var KEY_BEST = 'prism_flame_best';
+  var best = 0;
+  try { best = Number(localStorage.getItem(KEY_BEST)) || 0; } catch (e) { best = 0; }
+
+  var player = null;
+  var embers = [];
+  var shards = [];
+  var particles = [];
+  var score = 0;
+  var lives = 3;
+  var combo = 0;
+  var comboTimer = 0;
+  var speed = 1;
+  var spawnEmber = 0;
+  var spawnShard = 0;
+  var invincible = 0;
+  var shake = 0;
+  var last = 0;
+  var targetX = 0.5;
+  var soundOn = true;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function makePlayer() {
+    return { x: W / 2, y: H * 0.78, r: 20, glow: 0 };
+  }
+
+  function resetGame() {
+    player = makePlayer();
+    embers = [];
+    shards = [];
+    particles = [];
+    score = 0;
+    lives = 3;
+    combo = 0;
+    comboTimer = 0;
+    speed = 1;
+    spawnEmber = 0;
+    spawnShard = 0;
+    invincible = 0;
+    shake = 0;
+    targetX = 0.5;
+    updateHud();
+  }
+
+  function updateHud() {
+    el.hudScore.textContent = String(score);
+    var hearts = '';
+    for (var i = 0; i < 3; i++) hearts += i < lives ? '❤️' : '🖤';
+    el.hudLives.textContent = hearts;
+  }
+
+  function showCombo(text, sub) {
+    el.combo.innerHTML = text + '<small>' + sub + '</small>';
+    el.combo.classList.add('show');
+    setTimeout(function () { el.combo.classList.remove('show'); }, 900);
+  }
+
+  /* ---------- Audio (synthé local, zéro fichier) ---------- */
+  var audioCtx = null;
+  function beep(freq, dur, type, vol) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol || 0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (dur || 0.15));
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + (dur || 0.15));
+    } catch (e) { soundOn = false; }
+  }
+
+  /* ---------- Particules ---------- */
+  function burst(x, y, colors, count, power) {
+    for (var i = 0; i < count; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var v = (Math.random() * 0.6 + 0.4) * (power || 160);
+      particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40,
+        life: 0.5 + Math.random() * 0.4,
+        age: 0,
+        size: 2 + Math.random() * 3,
+        color: colors[Math.floor(Math.random() * colors.length)],
+      });
+    }
+  }
+
+  /* ---------- Entrées ---------- */
+  function pointerX(event) {
+    var touch = event.touches ? event.touches[0] : event;
+    return touch ? touch.clientX / W : 0.5;
+  }
+  function onMove(event) {
+    if (state !== STATE.PLAY) return;
+    targetX = pointerX(event);
+    if (event.cancelable) event.preventDefault();
+  }
+  window.addEventListener('touchstart', onMove, { passive: false });
+  window.addEventListener('touchmove', onMove, { passive: false });
+  window.addEventListener('mousemove', function (e) { if (state === STATE.PLAY) targetX = e.clientX / W; });
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') targetX = Math.max(0, targetX - 0.12);
+    if (e.key === 'ArrowRight') targetX = Math.max(0, Math.min(1, targetX + 0.12));
+    if (e.key === 'Escape' && state === STATE.PLAY) pauseGame();
+  });
+
+  /* ---------- Boucle ---------- */
+  function spawnWave(dt) {
+    spawnEmber -= dt;
+    spawnShard -= dt;
+    if (spawnEmber <= 0) {
+      embers.push({ x: Math.random() * (W - 60) + 30, y: -30, vy: 150 + 90 * speed, r: 11, bob: Math.random() * Math.PI * 2 });
+      spawnEmber = Math.max(0.32, 0.9 - 0.07 * speed);
+    }
+    if (spawnShard <= 0) {
+      var count = speed > 5 && Math.random() < 0.35 ? 2 : 1;
+      for (var i = 0; i < count; i++) {
+        shards.push({ x: Math.random() * (W - 50) + 25, y: -40, vy: 210 + 110 * speed, r: 13, rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 5 });
+      }
+      spawnShard = Math.max(0.5, 1.6 - 0.13 * speed);
+    }
+  }
+
+  function update(dt) {
+    speed += dt * 0.12;
+
+    player.x += (targetX * W - player.x) * Math.min(1, dt * 10);
+    player.x = Math.max(player.r, Math.min(W - player.r, player.x));
+    if (invincible > 0) invincible -= dt;
+    if (shake > 0) shake -= dt;
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 0;
+    }
+
+    spawnWave(dt);
+
+    var i, obj;
+    for (i = embers.length - 1; i >= 0; i--) {
+      obj = embers[i];
+      obj.y += obj.vy * dt;
+      obj.bob += dt * 6;
+      var dx = obj.x - player.x, dy = obj.y - player.y;
+      if (dx * dx + dy * dy < (obj.r + player.r) * (obj.r + player.r)) {
+        combo++;
+        comboTimer = 2.2;
+        var mult = Math.min(5, 1 + Math.floor(combo / 4));
+        score += 1 * mult;
+        player.glow = 1;
+        burst(obj.x, obj.y, ['#ffd166', '#ff8c42', '#e63946'], 14, 190);
+        beep(520 + combo * 24, 0.12, 'triangle', 0.07);
+        if (combo > 0 && combo % 4 === 0) showCombo('x' + mult + ' COMBO', combo + ' braises d\u2019affil\u00e9e');
+        embers.splice(i, 1);
+        updateHud();
+        continue;
+      }
+      if (obj.y > H + 40) { embers.splice(i, 1); combo = 0; }
+    }
+
+    for (i = shards.length - 1; i >= 0; i--) {
+      obj = shards[i];
+      obj.y += obj.vy * dt;
+      obj.rot += obj.vr * dt;
+      dx = obj.x - player.x; dy = obj.y - player.y;
+      if (invincible <= 0 && dx * dx + dy * dy < (obj.r + player.r * 0.8) * (obj.r + player.r * 0.8)) {
+        lives--;
+        combo = 0;
+        invincible = 1.6;
+        shake = 0.3;
+        burst(obj.x, obj.y, ['#5a5a6e', '#3a3a4e', '#8d8578'], 20, 240);
+        beep(130, 0.3, 'sawtooth', 0.1);
+        shards.splice(i, 1);
+        updateHud();
+        if (lives <= 0) { gameOver(); return; }
+        continue;
+      }
+      if (obj.y > H + 60) shards.splice(i, 1);
+    }
+
+    for (i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.age += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 260 * dt;
+      if (p.age >= p.life) particles.splice(i, 1);
+    }
+
+    if (player.glow > 0) player.glow -= dt * 3;
+  }
+
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (shake > 0) {
+      ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+    }
+
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#141019');
+    bg.addColorStop(0.6, '#0b0b12');
+    bg.addColorStop(1, '#1a0e0a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(-10, -10, W + 20, H + 20);
+
+    var i, p, alpha;
+    for (i = 0; i < embers.length; i++) {
+      p = embers[i];
+      ctx.save();
+      ctx.translate(p.x, p.y + Math.sin(p.bob) * 4);
+      ctx.shadowColor = '#ff8c42';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff3e0';
+      ctx.beginPath();
+      ctx.arc(-3, -3, p.r * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (i = 0; i < shards.length; i++) {
+      p = shards[i];
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = '#23232e';
+      ctx.strokeStyle = '#3d3d50';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -p.r * 1.3);
+      ctx.lineTo(p.r, 0);
+      ctx.lineTo(0, p.r * 1.3);
+      ctx.lineTo(-p.r, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (i = 0; i < particles.length; i++) {
+      p = particles[i];
+      alpha = 1 - p.age / p.life;
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * alpha + 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    var blink = invincible > 0 && Math.floor(invincible * 10) % 2 === 0;
+    if (!blink) {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      var g = ctx.createRadialGradient(0, 0, 2, 0, 0, player.r * (2.2 + player.glow));
+      g.addColorStop(0, 'rgba(255, 209, 102, 0.9)');
+      g.addColorStop(0.4, 'rgba(255, 140, 66, 0.5)');
+      g.addColorStop(1, 'rgba(230, 57, 70, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, player.r * (2.2 + player.glow), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffb997';
+      ctx.shadowColor = '#e63946';
+      ctx.shadowBlur = 22;
+      ctx.beginPath();
+      ctx.arc(0, 0, player.r * 0.75, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff3e0';
+      ctx.beginPath();
+      ctx.arc(-4, -4, player.r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
+    last = ts;
+    if (state === STATE.PLAY) {
+      update(dt);
+      if (state === STATE.PLAY) draw();
+    } else if (state === STATE.OVER || state === STATE.PAUSE) {
+      draw();
+    } else {
+      drawMenuBg();
+    }
+  }
+
+  function drawMenuBg() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#141019');
+    bg.addColorStop(1, '#0b0b12');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    var t = last / 1000;
+    for (var i = 0; i < 14; i++) {
+      var x = ((i * 137.5) % W) + Math.sin(t * 0.6 + i) * 14;
+      var y = H - (((t * (26 + i * 7) + i * 220) % (H + 80)) - 40);
+      ctx.globalAlpha = 0.16 + (i % 3) * 0.06;
+      ctx.fillStyle = i % 2 ? '#ff8c42' : '#ffd166';
+      ctx.beginPath();
+      ctx.arc(x, y, 2.4 + (i % 4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- États ---------- */
+  function startGame() {
+    resetGame();
+    state = STATE.PLAY;
+    el.start.classList.add('hidden');
+    el.over.classList.add('hidden');
+    el.pause.classList.add('hidden');
+    el.hud.classList.remove('hidden');
+    beep(660, 0.1, 'triangle', 0.06);
+  }
+
+  function gameOver() {
+    state = STATE.OVER;
+    el.hud.classList.add('hidden');
+    el.overScore.textContent = String(score);
+    var isRecord = score > best;
+    if (isRecord) { best = score; try { localStorage.setItem(KEY_BEST, String(best)); } catch (e) {} }
+    el.overBest.innerHTML = isRecord
+      ? '🏆 <b style="color:#ffd166">NOUVEAU RECORD !</b>'
+      : 'Record : <b>' + best + '</b>';
+    el.over.classList.remove('hidden');
+    beep(180, 0.5, 'sawtooth', 0.09);
+  }
+
+  function pauseGame() {
+    if (state !== STATE.PLAY) return;
+    state = STATE.PAUSE;
+    el.pause.classList.remove('hidden');
+  }
+
+  function resumeGame() {
+    if (state !== STATE.PAUSE) return;
+    state = STATE.PLAY;
+    el.pause.classList.add('hidden');
+    last = performance.now();
+  }
+
+  function shareScore() {
+    var text = 'J\'ai marqué ' + score + ' points sur Prism Flame 🔥 — bats mon score !';
+    if (navigator.share) {
+      navigator.share({ title: 'Prism Flame', text: text, url: location.href }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text + ' ' + location.href).then(function () { alert('Score copié ! Colle-le où tu veux.'); }, function () {});
+    }
+  }
+
+  document.getElementById('btn-play').addEventListener('click', startGame);
+  document.getElementById('btn-retry').addEventListener('click', startGame);
+  document.getElementById('btn-share').addEventListener('click', shareScore);
+  document.getElementById('btn-pause').addEventListener('click', pauseGame);
+  document.getElementById('btn-resume').addEventListener('click', resumeGame);
+  document.getElementById('btn-quit').addEventListener('click', function () {
+    state = STATE.MENU;
+    el.pause.classList.add('hidden');
+    el.hud.classList.add('hidden');
+    el.start.classList.remove('hidden');
+    refreshBest();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && state === STATE.PLAY) pauseGame();
+  });
+
+  function refreshBest() {
+    el.startBest.innerHTML = best > 0 ? 'Ton record : <b>' + best + '</b>' : 'Première partie ? Tente de battre 50 !';
+  }
+  refreshBest();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

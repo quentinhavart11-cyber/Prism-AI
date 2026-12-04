@@ -456,6 +456,9 @@
     var notes = S.buildImprovementNotes ? S.buildImprovementNotes() : '';
     if (notes) systemContent += ' ' + notes;
     try {
+      systemContent += ' Liens officiels de ton univers : l\u2019app Prism AI est h\u00e9berg\u00e9e \u00e0 https://quentinhavart11-cyber.github.io/Prism-AI/ et le jeu Prism Flame est \u00e0 https://quentinhavart11-cyber.github.io/Prism-AI/jeu.html \u2014 si on te demande un lien pour ouvrir l\u2019app ou le jeu, donne toujours ces adresses compl\u00e8tes.';
+    } catch (e) {}
+    try {
       var now = new Date();
       systemContent += ' Contexte temporel : nous sommes le ' + now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
         ', il est ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) +
