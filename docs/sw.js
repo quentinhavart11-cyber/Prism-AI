@@ -1,10 +1,12 @@
 /*
  * Prism AI — service worker (PWA).
- * Cache le shell de l'app (hors-ligne). Les appels API ne sont JAMAIS mis en cache.
+ * Stratégie : réseau d'abord pour l'app (HTML/JS/CSS/manifest) → les mises à
+ * jour arrivent TOUT SEUL à l'ouverture, sans action de l'utilisateur.
+ * Cache en repli (hors-ligne). Les appels API ne sont JAMAIS mis en cache.
  */
 'use strict';
 
-var CACHE_NAME = 'prism-ai-v17';
+var CACHE_NAME = 'prism-ai-v18';
 var SHELL = [
   './',
   './index.html',
@@ -15,6 +17,7 @@ var SHELL = [
   './js/mistral.js',
   './js/runner.js',
   './js/agent.js',
+  './js/local.js',
   './js/app.js',
   './manifest.webmanifest',
   './icons/icon.svg',
@@ -43,26 +46,38 @@ self.addEventListener('activate', function (event) {
   );
 });
 
+function isStaticAsset(url) {
+  return url.pathname.indexOf('/icons/') !== -1 || url.pathname.indexOf('/fonts/') !== -1;
+}
+
 self.addEventListener('fetch', function (event) {
   var request = event.request;
   if (request.method !== 'GET') return;
-  if (new URL(request.url).origin !== self.location.origin) return;
+  var url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (isStaticAsset(url)) {
+    event.respondWith(
+      caches.match(request).then(function (cached) {
+        return cached || fetch(request);
+      })
+    );
+    return;
+  }
 
   event.respondWith(
-    caches.match(request).then(function (cached) {
-      if (cached) return cached;
-      return fetch(request).then(function (response) {
-        if (response && response.status === 200 && response.type === 'basic') {
-          var clone = response.clone();
-          caches.open(CACHE_NAME).then(function (cache) {
-            cache.put(request, clone);
-          });
-        }
-        return response;
-      }).catch(function () {
-        if (request.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
+    fetch(request).then(function (response) {
+      if (response && response.status === 200 && response.type === 'basic') {
+        var clone = response.clone();
+        caches.open(CACHE_NAME).then(function (cache) {
+          cache.put(request, clone);
+        });
+      }
+      return response;
+    }).catch(function () {
+      return caches.match(request).then(function (cached) {
+        if (cached) return cached;
+        if (request.mode === 'navigate') return caches.match('./index.html');
         return Response.error();
       });
     })

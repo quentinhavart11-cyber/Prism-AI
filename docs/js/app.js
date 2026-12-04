@@ -268,11 +268,13 @@
     var html = '';
     for (var i = 0; i < conversations.length; i++) {
       var c = conversations[i];
-      var modelLabel = S.modelById(c.model).label;
+      var persona = S.personaById(c.personaId);
+      var metaLabel = persona ? persona.label : S.modelById(c.model).label;
       html += '<div class="conversation-card" role="listitem" data-conv-id="' + H.escapeHtml(c.id) + '">' +
+        '<span class="conv-accent" aria-hidden="true"></span>' +
         '<div class="conv-main">' +
         '<div class="conv-title">' + H.escapeHtml(c.title) + '</div>' +
-        '<div class="conv-meta">' + H.escapeHtml(modelLabel) + ' · ' + formatDate(c.updatedAt) + '</div>' +
+        '<div class="conv-meta"><span class="conv-tag">' + H.escapeHtml(metaLabel) + '</span>' + ' · ' + formatDate(c.updatedAt) + '</div>' +
         '</div>' +
         '<button class="icon-btn conv-rename" data-rename-id="' + H.escapeHtml(c.id) + '" aria-label="Renommer la conversation">' +
         '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>' +
@@ -972,7 +974,17 @@
     route();
     if ('serviceWorker' in navigator &&
         (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        if (reg && typeof reg.update === 'function') {
+          try { reg.update(); } catch (e) { /* ignore */ }
+        }
+      }).catch(function () {});
+      var swReloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (swReloaded) return;
+        swReloaded = true;
+        location.reload();
+      });
     }
   }
 
