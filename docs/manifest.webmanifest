@@ -21,6 +21,10 @@
     {
       "name": "Télécharger l'app",
       "url": "./#/download"
+    },
+    {
+      "name": "🎮 Jouer à Prism Flame",
+      "url": "./jeu.html"
     }
   ],
   "icons": [
