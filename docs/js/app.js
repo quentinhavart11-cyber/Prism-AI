@@ -189,7 +189,7 @@
       return;
     }
     var html = '<span class="status-orb" aria-hidden="true"></span>' +
-      H.escapeHtml(state.statusText) +
+      '<span class="status-text">' + H.escapeHtml(state.statusText) + '</span>' +
       '<span class="status-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
     if (existing) { existing.innerHTML = html; return; }
     var el = document.createElement('div');
@@ -537,28 +537,37 @@
     });
   }
 
-  var freePatienceTimer = null;
+  var freeStatusTimer = null;
+  var freeStatusStart = 0;
 
-  function stopFreePatienceTimer() {
-    if (freePatienceTimer) { clearTimeout(freePatienceTimer); freePatienceTimer = null; }
+  function stopFreeStatusTimer() {
+    if (freeStatusTimer) { clearInterval(freeStatusTimer); freeStatusTimer = null; }
   }
 
   async function streamFreeTurn(conversation, settings) {
     var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
     if (messages.length > 21) messages = [messages[0]].concat(messages.slice(-20));
-    stopFreePatienceTimer();
-    freePatienceTimer = setTimeout(function () {
-      if (state.statusText) {
-        state.statusText = '\u23f3 Le service gratuit met parfois ~20 secondes\u2026 patience \u2728';
-        updateStreamStatus();
-      }
-    }, 25000);
+    if (messages.length && messages[0].role === 'system') {
+      messages[0].content += ' Structure tes r\u00e9ponses en Markdown (titres courts, listes, blocs de code avec le langage). Va droit au but : complet mais sans blabla.';
+    }
+    stopFreeStatusTimer();
+    freeStatusStart = Date.now();
+    state.statusText = '\u2728 R\u00e9fl\u00e9chit\u2026 (0 s)';
+    updateStreamStatus();
+    freeStatusTimer = setInterval(function () {
+      if (!state.statusText) return;
+      var secs = Math.round((Date.now() - freeStatusStart) / 1000);
+      state.statusText = secs >= 30
+        ? '\u23f3 R\u00e9ponse de qualit\u00e9 en pr\u00e9paration\u2026 (' + secs + ' s)'
+        : '\u2728 R\u00e9fl\u00e9chit\u2026 (' + secs + ' s)';
+      updateStreamStatus();
+    }, 1000);
     await F.streamFree({
       messages: messages,
       temperature: settings.temperature,
       signal: state.controller.signal,
       onDelta: function (chunk) {
-        stopFreePatienceTimer();
+        stopFreeStatusTimer();
         clearStreamStatus();
         state.streamingText += chunk;
         var idx = lastAssistantIndex();
@@ -727,7 +736,7 @@
     } catch (err) {
       handleStreamError(err);
     } finally {
-      stopFreePatienceTimer();
+      stopFreeStatusTimer();
       stopInstallTimer();
       if (localFirstTokenTimer) { clearTimeout(localFirstTokenTimer); localFirstTokenTimer = null; }
       state.controller = null;

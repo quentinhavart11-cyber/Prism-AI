@@ -308,14 +308,37 @@ test('extractContent : réponse invalide ou vide → chaîne vide', () => {
   assert.strictEqual(F.extractContent({ choices: [{ message: { content: '   ' } }] }), '');
 });
 
-test('buildRequestBody : modèle gratuit, pas de clé, temperature par défaut', () => {
+test('buildRequestBody : modèle gratuit, pas de clé, temperature et stream', () => {
   const body = F.buildRequestBody([{ role: 'user', content: 'salut' }]);
   assert.strictEqual(body.model, F.MODEL);
   assert.strictEqual(body.temperature, 0.7);
+  assert.strictEqual(body.stream, false);
   assert.ok(!('apiKey' in body));
   assert.ok(Array.isArray(body.messages) && body.messages.length === 1);
-  const body2 = F.buildRequestBody([], 0.2);
+  const body2 = F.buildRequestBody([], 0.2, true);
   assert.strictEqual(body2.temperature, 0.2);
+  assert.strictEqual(body2.stream, true);
+});
+
+test('parseSseLine : événements data valides, [DONE] et lignes parasites', () => {
+  const obj = F.parseSseLine('data: {"choices":[{"delta":{"content":"Salut"}}]}');
+  assert.ok(obj && obj.choices && obj.choices[0].delta.content === 'Salut');
+  assert.strictEqual(F.parseSseLine('data: [DONE]'), null);
+  assert.strictEqual(F.parseSseLine(': ping'), null);
+  assert.strictEqual(F.parseSseLine(''), null);
+  assert.strictEqual(F.parseSseLine('data: pas-du-json'), null);
+  assert.strictEqual(F.parseSseLine('event: tick'), null);
+});
+
+test('extractDeltaContent : delta texte, parties multiples, objet sans contenu', () => {
+  assert.strictEqual(F.extractDeltaContent({ choices: [{ delta: { content: 'Bonjour ' } }] }), 'Bonjour ');
+  assert.strictEqual(
+    F.extractDeltaContent({ choices: [{ delta: { content: [{ text: 'a' }, 'b'] } }] }),
+    'ab'
+  );
+  assert.strictEqual(F.extractDeltaContent({ choices: [{ delta: {} }] }), '');
+  assert.strictEqual(F.extractDeltaContent({ choices: [{ delta: { reasoning: 'interne' } }] }), '');
+  assert.strictEqual(F.extractDeltaContent(null), '');
 });
 
 test('chunkText : découpe finie qui reconstitue exactement le texte', () => {
