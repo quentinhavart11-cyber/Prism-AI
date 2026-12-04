@@ -1237,6 +1237,8 @@
         input.value = chip.getAttribute('data-prompt');
         autoResizeInput();
         updateSendButtonState();
+        S.saveDraft(state.activeId, input.value);
+        updateDraftChip();
         input.focus();
         if (chip.classList.contains('demo-chip--edu')) {
           updateSetting({ personaId: 'teacher' });
