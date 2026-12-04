@@ -632,6 +632,13 @@ body:has(#tabbar:not(.hidden)) .view { min-height: calc(100vh - 66px - 76px); }
 }
 
 .bubble-actions { margin-top: 2px; }
+.bubble--user .bubble-actions { display: flex; justify-content: flex-end; }
+.user-copy {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.75);
+}
+.user-copy:hover { color: #fff; border-color: rgba(255, 255, 255, 0.5); }
 .copy-msg {
   border: 1px solid rgba(var(--accent2-rgb), 0.18);
   background: rgba(var(--accent2-rgb), 0.06);

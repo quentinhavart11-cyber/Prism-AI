@@ -149,7 +149,8 @@
     }
     if (message.role === 'user') {
       return '<div class="bubble bubble--user">' + H.escapeHtml(message.content) +
-        (message.createdAt ? '<span class="bubble-time">' + formatTime(message.createdAt) + '</span>' : '') + '</div>';
+        (message.createdAt ? '<span class="bubble-time">' + formatTime(message.createdAt) + '</span>' : '') +
+        '<div class="bubble-actions"><button class="copy-msg user-copy" type="button" data-user-copy="' + message._index + '">Copier</button></div>' + '</div>';
     }
     var actions = (!isStreamingMessage && message.content && message.content.trim()) ?
       '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button>' +
@@ -1163,6 +1164,11 @@
 
   function bindEvents() {
     window.addEventListener('hashchange', route);
+    window.addEventListener('beforeunload', function (event) {
+      if (!state.streaming) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
 
     $('btn-new-conversation').addEventListener('click', startNewConversation);
     if ($('btn-onboarding-settings')) $('btn-onboarding-settings').addEventListener('click', function () { location.hash = '#/settings'; });
@@ -1300,6 +1306,12 @@
       if (copyBtn) {
         var codeEl = copyBtn.closest('.codeblock').querySelector('code');
         copyText(codeEl.textContent, copyBtn);
+        return;
+      }
+      var userCopy = event.target.closest('.user-copy');
+      if (userCopy) {
+        var uIdx = Number(userCopy.getAttribute('data-user-copy'));
+        copyText(state.messages[uIdx] ? state.messages[uIdx].content : '', userCopy);
         return;
       }
       var regen = event.target.closest('.regen-btn');
