@@ -936,6 +936,59 @@
       keyInput.type = keyInput.type === 'password' ? 'text' : 'password';
     });
 
+    var pseudoInput = $('pseudo-input');
+    if (pseudoInput) {
+      pseudoInput.value = S.loadSettings().pseudo || '';
+      pseudoInput.addEventListener('change', function () {
+        updateSetting({ pseudo: pseudoInput.value.trim().slice(0, 40) });
+        toast('Pseudo enregistr\u00e9 sur cet appareil.');
+      });
+    }
+    var backupBtn = $('btn-backup-create');
+    if (backupBtn) {
+      backupBtn.addEventListener('click', function () {
+        var out = $('backup-code-output');
+        try {
+          out.value = S.backupCode();
+          out.classList.remove('hidden');
+          $('backup-copy-row').classList.remove('hidden');
+          toast('Code cr\u00e9\u00e9 ! Copie-le et garde-le en s\u00e9curit\u00e9.');
+        } catch (e) {
+          toast('Impossible de cr\u00e9er le code : ' + (e && e.message ? e.message : 'erreur inconnue'));
+        }
+      });
+    }
+    var copyBtn = $('btn-backup-copy');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function () {
+        var out = $('backup-code-output');
+        out.select();
+        var done = false;
+        try { done = document.execCommand('copy'); } catch (e) { done = false; }
+        if (!done && navigator.clipboard) {
+          navigator.clipboard.writeText(out.value).then(function () { toast('Code copi\u00e9 !'); }).catch(function () { toast('Copie le code manuellement.'); });
+          return;
+        }
+        toast(done ? 'Code copi\u00e9 !' : 'Copie le code manuellement.');
+      });
+    }
+    var restoreBtn = $('btn-backup-restore');
+    if (restoreBtn) {
+      restoreBtn.addEventListener('click', function () {
+        var input = $('backup-restore-input');
+        var result = S.restoreFromCode(input.value);
+        if (!result.ok) {
+          toast('Code invalide. V\u00e9rifie qu\'il commence bien par PRISM1.');
+          return;
+        }
+        input.value = '';
+        toast(result.added > 0
+          ? result.added + ' conversation(s) restaur\u00e9e(s) !'
+          : 'Rien de nouveau \u00e0 restaurer (d\u00e9j\u00e0 pr\u00e9sent).');
+        renderConversationsIfVisible();
+      });
+    }
+
     $('model-chips').addEventListener('click', function (event) {
       var chip = event.target.closest('[data-model]');
       if (!chip) return;

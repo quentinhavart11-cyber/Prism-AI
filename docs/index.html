@@ -80,6 +80,27 @@
     </section>
 
     <section id="view-settings" class="view hidden" aria-label="Réglages">
+      <div class="settings-card">
+        <h2>👤 Mon compte Prism</h2>
+        <p class="card-sub">Ton nom d'affichage — aucun mot de passe, aucun e-mail, rien à créer</p>
+        <div class="key-row">
+          <input type="text" id="pseudo-input" placeholder="Ton pseudo (optionnel)" maxlength="40" autocomplete="off" spellcheck="false">
+        </div>
+        <p class="hint">Ton compte vit dans ton appareil. Pour retrouver tes conversations ailleurs (autre téléphone, ordinateur), crée un <strong>code de sauvegarde</strong> ici puis colle-le sur l'autre appareil — comme se connecter à ton compte, mais sans serveur et sans inscription.</p>
+        <div class="chip-row">
+          <button class="chip" id="btn-backup-create" type="button">📤 Créer mon code de sauvegarde</button>
+        </div>
+        <textarea id="backup-code-output" class="backup-area hidden" rows="3" readonly aria-label="Code de sauvegarde"></textarea>
+        <div class="chip-row hidden" id="backup-copy-row">
+          <button class="chip" id="btn-backup-copy" type="button">📋 Copier le code</button>
+        </div>
+        <p class="hint" style="margin-top:10px;"><strong>Sur un autre appareil :</strong> ouvre les Réglages, colle ton code ci-dessous et valide.</p>
+        <textarea id="backup-restore-input" class="backup-area" rows="3" placeholder="Colle ici un code PRISM1.…" aria-label="Code de restauration"></textarea>
+        <div class="chip-row">
+          <button class="chip" id="btn-backup-restore" type="button">📥 Restaurer sur cet appareil</button>
+        </div>
+      </div>
+
       <div class="settings-card settings-card--hero">
         <h2>🚀 Moteur IA</h2>
         <p class="card-sub">Comment Prism réfléchit — le choix le plus important</p>

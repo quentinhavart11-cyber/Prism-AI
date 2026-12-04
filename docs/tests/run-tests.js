@@ -187,6 +187,38 @@ test('température bornée [0,1]', () => {
   assert.strictEqual(S.loadSettings().temperature >= 0 && S.loadSettings().temperature <= 1, true);
 });
 
+console.log('\n— Compte Prism (code de sauvegarde) —');
+
+test('code de sauvegarde : aller-retour complet', () => {
+  const conv = S.createConversation(S.loadSettings());
+  S.saveMessages(conv.id, [{ role: 'user', content: 'bonjour test', createdAt: 1 }]);
+  S.touchConversation(conv.id, { title: 'Test sauvegarde' });
+  const code = S.backupCode();
+  assert.ok(code.indexOf('PRISM1.') === 0);
+  assert.ok(code.length > 20);
+  assert.ok(!code.includes('sk-'));
+  const result = S.restoreFromCode(code);
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.added, 0);
+});
+
+test('code invalide → erreur propre, aucune donnée touchée', () => {
+  assert.strictEqual(S.restoreFromCode('nimportequoi').ok, false);
+  assert.strictEqual(S.restoreFromCode('').ok, false);
+  assert.strictEqual(S.restoreFromCode('PRISM1.###invalide###').ok, false);
+});
+
+test('la clé API n\'est jamais incluse dans le code de sauvegarde', () => {
+  const settings = S.loadSettings();
+  settings.apiKey = 'sk-test-secret-123';
+  S.saveSettings(settings);
+  const code = S.backupCode();
+  const decoded = Buffer.from(code.slice(7), 'base64').toString('utf-8');
+  assert.ok(!decoded.includes('sk-test-secret-123'));
+  settings.apiKey = '';
+  S.saveSettings(settings);
+});
+
 console.log('\n— Rendu Markdown (inline) —');
 
 test('échappement HTML strict (anti-XSS)', () => {

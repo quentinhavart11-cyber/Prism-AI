@@ -19,6 +19,7 @@
     temperature: 0.7,
     agentMode: true,
     engine: 'local',
+    pseudo: '',
   };
 
   var MODELS = [
@@ -157,6 +158,75 @@
     return Array.isArray(list) ? list : [];
   }
 
+  function exportAll() {
+    var conversations = loadConversations();
+    var messages = {};
+    for (var i = 0; i < conversations.length; i++) {
+      messages[conversations[i].id] = loadMessages(conversations[i].id);
+    }
+    var settings = loadSettings();
+    delete settings.apiKey;
+    return {
+      format: 'prism-backup',
+      version: 1,
+      exportedAt: Date.now(),
+      profile: { pseudo: settings.pseudo || '' },
+      settings: settings,
+      conversations: conversations,
+      messages: messages,
+    };
+  }
+
+  function importAll(data) {
+    if (!data || data.format !== 'prism-backup') return { ok: false, error: 'format' };
+    var incoming = Array.isArray(data.conversations) ? data.conversations : [];
+    var msgs = data.messages && typeof data.messages === 'object' ? data.messages : {};
+    var existing = loadConversations();
+    var knownIds = {};
+    for (var i = 0; i < existing.length; i++) knownIds[existing[i].id] = true;
+    var added = 0;
+    for (var j = 0; j < incoming.length; j++) {
+      var c = incoming[j];
+      if (!c || !c.id || !c.title) continue;
+      if (knownIds[c.id]) continue;
+      existing.push(c);
+      var m = msgs[c.id];
+      if (Array.isArray(m) && m.length) storageSet(KEYS.messages + c.id, JSON.stringify(m));
+      added++;
+    }
+    saveConversations(existing);
+    if (data.profile && data.profile.pseudo) {
+      var s = loadSettings();
+      s.pseudo = String(data.profile.pseudo).slice(0, 40);
+      saveSettings(s);
+    }
+    return { ok: true, added: added };
+  }
+
+  function toBase64(str) {
+    if (typeof btoa === 'function') return btoa(unescape(encodeURIComponent(str)));
+    return Buffer.from(str, 'utf-8').toString('base64');
+  }
+
+  function fromBase64(b64) {
+    if (typeof atob === 'function') return decodeURIComponent(escape(atob(b64)));
+    return Buffer.from(b64, 'base64').toString('utf-8');
+  }
+
+  function backupCode() {
+    return 'PRISM1.' + toBase64(JSON.stringify(exportAll()));
+  }
+
+  function restoreFromCode(code) {
+    try {
+      var clean = String(code || '').trim();
+      if (clean.indexOf('PRISM1.') !== 0) return { ok: false, error: 'format' };
+      return importAll(JSON.parse(fromBase64(clean.slice(7))));
+    } catch (e) {
+      return { ok: false, error: 'parsing' };
+    }
+  }
+
   function saveMessages(conversationId, messages) {
     storageSet(KEYS.messages + conversationId, JSON.stringify(messages));
   }
@@ -185,6 +255,10 @@
     saveMessages: saveMessages,
     personaById: personaById,
     modelById: modelById,
+    exportAll: exportAll,
+    importAll: importAll,
+    backupCode: backupCode,
+    restoreFromCode: restoreFromCode,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

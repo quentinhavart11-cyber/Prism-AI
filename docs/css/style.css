@@ -635,6 +635,23 @@ input[type="range"] {
   height: 26px;
 }
 
+.backup-area {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 140, 66, 0.25);
+  background: var(--code-bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  resize: vertical;
+  word-break: break-all;
+}
+.backup-area:focus { outline: none; border-color: rgba(255, 140, 66, 0.55); }
+.backup-area.hidden { display: none; }
+
 /* ---- Toast ---- */
 .toast {
   position: fixed;
