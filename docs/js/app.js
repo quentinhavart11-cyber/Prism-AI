@@ -54,7 +54,7 @@
       case 'missing_key': return "Ajoute ta clé API Mistral dans les réglages pour discuter.";
       case 'auth': return "Clé API refusée. Vérifie-la dans les réglages.";
       case 'rate_limit': return "Trop de requ\u00eates. Patiente quelques instants.";
-      case 'unsupported': return "Le mode sans compte n\u00e9cessite un navigateur r\u00e9cent (WebGPU). Utilise Chrome ou Brave r\u00e9cent, ou le mode cl\u00e9 API dans R\u00e9glages.";
+      case 'unsupported': return "Ton navigateur est trop ancien pour le mode sans compte. Mets Chrome ou Brave \u00e0 jour, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
       case 'local_download': return "Premi\u00e8re utilisation du mode sans compte : il faut Internet une fois pour t\u00e9l\u00e9charger le mod\u00e8le (~350 Mo). Reconnecte-toi puis r\u00e9essaie.";
       case 'local_runtime': return "Le moteur local a rencontr\u00e9 un probl\u00e8me. R\u00e9essaie, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
       case 'payment': return "Ton compte Mistral n'a pas de cr\u00e9dits activ\u00e9s. Va sur console.mistral.ai \u2192 \u00ab Plans & Billing \u00bb et active le plan gratuit (ou ajoute une carte). Puis r\u00e9essaie ici.";

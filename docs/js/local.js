@@ -1,15 +1,18 @@
 /*
- * Prism AI — moteur IA local (WebLLM/WebGPU).
- * L'IA tourne entièrement dans l'appareil : sans compte, sans clé, sans serveur.
- * Le modèle (~350 Mo) est téléchargé une seule fois puis mis en cache par le navigateur.
+ * Prism AI — moteur IA local (transformers.js / ONNX Runtime Web).
+ * Tourne dans l'appareil sur WASM (universel) ou WebGPU (rapide) :
+ * sans compte, sans clé, sans serveur. Modèle téléchargé une seule fois.
  */
 (function (global) {
   'use strict';
 
-  var CDN = 'https://esm.run/@mlc-ai/web-llm';
-  var MODEL_ID = 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
+  var CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3';
+  var MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
+  var MAX_NEW_TOKENS = 400;
 
-  var enginePromise = null;
+  var libPromise = null;
+  var generatorPromise = null;
+  var forceWasm = false;
 
   function prismError(type, extra) {
     var err = new Error(type);
@@ -18,40 +21,68 @@
   }
 
   function isSupported() {
-    return typeof navigator !== 'undefined' && !!navigator.gpu;
+    return typeof WebAssembly !== 'undefined';
   }
 
-  function ensureEngine(onProgress) {
-    if (!enginePromise) {
-      if (!isSupported()) {
-        return Promise.reject(prismError('unsupported'));
-      }
-      enginePromise = import(CDN)
+  function getLib() {
+    if (!libPromise) {
+      libPromise = import(CDN)
         .then(function (mod) {
-          if (!mod || typeof mod.CreateMLCEngine !== 'function') {
+          if (!mod || typeof mod.pipeline !== 'function') {
             throw prismError('local_download');
           }
-          return mod.CreateMLCEngine(MODEL_ID, {
-            initProgressCallback: function (report) {
-              if (onProgress) {
-                onProgress(
-                  typeof report.progress === 'number' ? report.progress : 0,
-                  String(report.text || '')
-                );
-              }
-            },
-          });
-        })
-        .then(function (engine) {
-          return engine;
+          return mod;
         })
         .catch(function (err) {
-          enginePromise = null;
+          libPromise = null;
           if (err && err.prismaError) throw err;
           throw prismError('local_download', { detail: String((err && err.message) || err) });
         });
     }
-    return enginePromise;
+    return libPromise;
+  }
+
+  function getGenerator(onProgress) {
+    if (generatorPromise) return generatorPromise;
+    generatorPromise = getLib()
+      .then(function (mod) {
+        var hasGpu = !forceWasm && typeof navigator !== 'undefined' && !!navigator.gpu;
+        var device = hasGpu ? 'webgpu' : 'wasm';
+        var dtype = hasGpu ? 'q4f16' : 'q4';
+        var seen = 0;
+        return mod
+          .pipeline('text-generation', MODEL_ID, {
+            dtype: dtype,
+            device: device,
+            progress_callback: function (report) {
+              if (!onProgress) return;
+              if (report && typeof report.progress === 'number') {
+                seen = Math.max(seen, Math.min(1, report.progress / 100));
+                onProgress(seen, String(report.file || ''));
+              } else if (report && report.status === 'ready') {
+                onProgress(1, 'ready');
+              }
+            },
+          })
+          .then(function (generator) {
+            generator._prismDevice = device;
+            return generator;
+          })
+          .catch(function (err) {
+            generatorPromise = null;
+            if (device === 'webgpu') {
+              forceWasm = true;
+              return getGenerator(onProgress);
+            }
+            if (err && err.prismaError) throw err;
+            throw prismError('local_download', { detail: String((err && err.message) || err) });
+          });
+      })
+      .catch(function (err) {
+        generatorPromise = null;
+        throw err;
+      });
+    return generatorPromise;
   }
 
   async function streamLocal(params) {
@@ -61,51 +92,46 @@
     var onDelta = params.onDelta;
     var onProgress = params.onProgress;
 
-    var engine;
-    try {
-      engine = await ensureEngine(onProgress);
-    } catch (err) {
-      if (err && err.prismaError) throw err;
-      throw prismError('local_download');
+    var mod = await getLib();
+    var generator = await getGenerator(onProgress);
+
+    var stopper = new mod.InterruptableStoppingCriteria();
+    if (signal) {
+      signal.addEventListener('abort', function () {
+        try { stopper.interrupt(); } catch (e) { /* ignore */ }
+      });
     }
 
-    var stream;
+    var streamer = new mod.TextStreamer(generator.tokenizer, {
+      skip_prompt: true,
+      skip_special_tokens: true,
+      callback_function: function (text) {
+        if (text) onDelta(text);
+      },
+    });
+
     try {
-      stream = await engine.chat.completions.create({
-        messages: messages,
+      await generator(messages, {
+        max_new_tokens: MAX_NEW_TOKENS,
+        do_sample: true,
         temperature: typeof temperature === 'number' ? temperature : 0.7,
-        stream: true,
+        streamer: streamer,
+        stopping_criteria: stopper,
       });
     } catch (err) {
+      if (signal && signal.aborted) throw prismError('cancelled');
       throw prismError('local_runtime', { detail: String((err && err.message) || err) });
     }
-
-    try {
-      for await (var chunk of stream) {
-        if (signal && signal.aborted) {
-          try { engine.interruptGenerate(); } catch (e) { /* ignore */ }
-          var stopErr = new Error('cancelled');
-          stopErr.prismaError = { type: 'cancelled' };
-          throw stopErr;
-        }
-        var delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
-        if (delta && typeof delta.content === 'string' && delta.content) {
-          onDelta(delta.content);
-        }
-      }
-    } catch (err) {
-      if (err && err.prismaError) throw err;
-      throw prismError('local_runtime', { detail: String((err && err.message) || err) });
-    }
+    if (signal && signal.aborted) throw prismError('cancelled');
   }
 
   function abort() {
-    if (!enginePromise) return;
-    enginePromise
-      .then(function (engine) {
-        try { engine.interruptGenerate(); } catch (e) { /* ignore */ }
+    if (!generatorPromise) return;
+    generatorPromise
+      .then(function (generator) {
+        try { if (typeof generator.interrupt === 'function') generator.interrupt(); } catch (e) { /* ignore */ }
       })
-      .catch(function () {});
+      .catch(function () { /* ignore */ });
   }
 
   var api = {

@@ -86,6 +86,7 @@ Une **version web complète** de Prism AI vit dans `docs/` — mêmes fonctionna
 - Mode Code : coloration syntaxique, blocs copiables, détection des blocs en cours d'écriture
 - Personas (Développeur, Débogueur, Reviseur, Assistant), modèle (Codestral / Large / Small), température
 - Clé API par l'utilisateur, stockée localement uniquement
+- **Moteur local sans compte** : transformers.js (WASM universel, WebGPU optionnel avec repli automatique), modèle Qwen2.5-0.5B exécuté dans l'appareil — illimité, hors-ligne après le premier téléchargement
 - Erreurs typées traduites en français (clé manquante, clé refusée, quota, réseau, serveur, parsing, annulation)
 - Animations GPU (lueurs de fond, entrée des bulles), `prefers-reduced-motion` respecté
 - Sécurité : tout contenu du modèle est échappé HTML (anti-injection), testé

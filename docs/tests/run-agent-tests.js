@@ -222,12 +222,13 @@ async function run() {
     assert.ok(L.MODEL_ID.length > 0);
   });
 
-  await test('sans WebGPU → erreur unsupported, sans toucher au réseau', async () => {
+  await test('sans réseau → erreur local_download (téléchargement du moteur impossible), sans vraie requête', async () => {
+    assert.strictEqual(L.isSupported(), true);
     try {
       await L.streamLocal({ messages: [{ role: 'user', content: 'test' }], onDelta: () => {} });
       assert.fail('aurait dû échouer');
     } catch (e) {
-      assert.strictEqual(e.prismaError.type, 'unsupported');
+      assert.strictEqual(e.prismaError.type, 'local_download');
     }
   });
 
