@@ -254,7 +254,7 @@
     var listEl = $('conversation-list');
     var settings = S.loadSettings();
 
-    $('onboarding').classList.toggle('hidden', !!settings.apiKey);
+    $('onboarding').classList.toggle('hidden', !!settings.apiKey || S.loadConversations().length > 0);
 
     var searchEl = $('conv-search');
     var query = searchEl ? searchEl.value.trim().toLowerCase() : '';
@@ -803,7 +803,7 @@
     window.addEventListener('hashchange', route);
 
     $('btn-new-conversation').addEventListener('click', startNewConversation);
-    $('btn-onboarding-settings').addEventListener('click', function () { location.hash = '#/settings'; });
+    if ($('btn-onboarding-settings')) $('btn-onboarding-settings').addEventListener('click', function () { location.hash = '#/settings'; });
     $('btn-onboarding-local').addEventListener('click', function () {
       if (!L.isSupported()) {
         toast(errorToFrench({ type: 'unsupported' }));

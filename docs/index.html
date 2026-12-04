@@ -39,11 +39,9 @@
       <div id="onboarding" class="onboarding hidden">
         <h2>Bienvenue sur Prism 👋</h2>
         <p>Ton assistant IA qui code, explique et <strong>exécute réellement le code</strong>. Choisis ton mode :</p>
-        <button class="btn-primary" id="btn-onboarding-local" type="button">🚀 Commencer sans compte <span class="btn-note">recommandé — illimité, l'IA vit dans ton appareil</span></button>
-        <a class="btn-primary onboarding-link" href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">🔑 Obtenir une clé cloud gratuite <span class="btn-note">plus puissant — 2 minutes, une seule fois</span></a>
-        <button class="chip" id="btn-onboarding-settings" type="button">J'ai déjà ma clé → la coller</button>
+        <button class="btn-primary" id="btn-onboarding-local" type="button">🚀 Commencer maintenant <span class="btn-note">sans clé, sans inscription, illimité — tout se passe dans ton appareil</span></button>
         <button class="chip" id="btn-onboarding-help" type="button">📖 Guide complet</button>
-        <p class="hint">🔒 Ta clé reste sur ton appareil. Aucune inscription, aucune pub, 100 % gratuit.</p>
+        <p class="hint">🔒 Aucune clé demandée pour utiliser Prism. Les pros peuvent brancher un service cloud en option (Réglages → Moteur IA).</p>
       </div>
       <input type="search" id="conv-search" class="conv-search" placeholder="Rechercher une conversation…" aria-label="Rechercher une conversation">
       <div id="conversation-list" class="conversation-list" role="list"></div>
@@ -109,21 +107,21 @@
       </div>
 
       <div class="settings-card">
-        <h2>🔑 Clé API (mode cloud)</h2>
-        <p class="card-sub">Uniquement pour le mode « avec clé »</p>
+        <h2>🔑 Service cloud (optionnel — réservé aux pros)</h2>
+        <p class="card-sub">Ignore cette carte : le mode sans compte fonctionne déjà à 100 %</p>
         <div class="key-row">
           <input type="password" id="api-key-input" placeholder="Colle ta clé ici (sk-…)" autocomplete="off" spellcheck="false">
           <button class="icon-btn" id="btn-toggle-key" aria-label="Afficher ou masquer la clé">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </div>
-        <p class="key-status" id="key-status">Clé manquante — colle ta clé ci-dessus</p>
+        <p class="key-status" id="key-status">Aucune clé — tu peux utiliser Prism sans rien faire (mode sans compte)</p>
         <p class="hint">Stockée uniquement sur cet appareil, transmise uniquement au serveur cloud officiel lors de tes messages.</p>
         <p class="hint"><a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">Obtenir une clé (console officielle) →</a></p>
       </div>
 
       <div class="settings-card">
-        <h2>🧠 Modèle (mode avec clé)</h2>
+        <h2>🧠 Modèle cloud (optionnel)</h2>
         <p class="card-sub">Le « cerveau » utilisé pour répondre</p>
         <div class="chip-row" id="model-chips"></div>
       </div>
@@ -158,12 +156,12 @@
         <p class="hint">Réglages → Moteur IA → « Local (sans compte) ». L'IA tourne alors entièrement dans ton téléphone : rien à créer, illimité, gratuit. Il faut juste Internet la toute première fois pour télécharger le modèle (~350 Mo).</p>
       </div>
       <div class="settings-card">
-        <h2>1 · Obtenir ta clé (gratuite)</h2>
-        <p class="hint">Va sur la <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">console du fournisseur →</a>, crée un compte si besoin, clique « Create new key » et copie la clé (elle commence par sk-).</p>
+        <h2>1 · (Optionnel) Brancher un service cloud</h2>
+        <p class="hint">Tu n'en as PAS besoin pour utiliser Prism. Pour les pros : va sur la <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">console du fournisseur →</a>, crée un compte, clique « Create new key » et copie la clé (elle commence par sk-).</p>
       </div>
       <div class="settings-card">
-        <h2>2 · Configurer Prism</h2>
-        <p class="hint">Ouvre les Réglages (icône ⚙️ en haut à droite), colle la clé dans le champ. Quand le message sous le champ devient vert « ✓ Clé enregistrée », c'est prêt — rien d'autre à valider.</p>
+        <h2>2 · Personnaliser Prism</h2>
+        <p class="hint">Dans Réglages : choisis ta personnalité (🎭), ta créativité (🌡️), mets ton pseudo dans « Mon compte Prism ». Si tu as choisi de brancher un service cloud, colle ta clé dans la carte dédiée.</p>
       </div>
       <div class="settings-card">
         <h2>3 · Discuter et coder</h2>
