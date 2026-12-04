@@ -250,6 +250,7 @@
     state.streamingText = '';
     state.lastFailedText = null;
     updateRetryBar();
+    updatePaymentBar(false);
     showView('chat');
     $('topbar-title').textContent = conversation.title;
     renderMessages();
@@ -375,6 +376,11 @@
     if (bar) bar.classList.toggle('hidden', !state.lastFailedText);
   }
 
+  function updatePaymentBar(show) {
+    var bar = $('payment-bar');
+    if (bar) bar.classList.toggle('hidden', !show);
+  }
+
   function lastAssistantIndex() {
     for (var i = state.messages.length - 1; i >= 0; i--) {
       if (state.messages[i].role === 'assistant') return i;
@@ -387,6 +393,7 @@
     var prismaError = err && err.prismaError ? err.prismaError : { type: 'unknown' };
     if (prismaError.type !== 'cancelled') state.lastFailedText = lastUserText();
     updateRetryBar();
+    updatePaymentBar(prismaError.type === 'payment');
     var lastIndex = lastAssistantIndex();
     var lastAssistant = lastIndex >= 0 ? state.messages[lastIndex] : null;
     var isLastMessage = lastIndex === state.messages.length - 1;
@@ -551,6 +558,7 @@
       S.touchConversation(state.activeId);
       state.lastFailedText = null;
       updateRetryBar();
+      updatePaymentBar(false);
     } catch (err) {
       handleStreamError(err);
     } finally {
@@ -713,6 +721,7 @@
       updateSendButtonState();
       sendCurrentInput();
     });
+    updatePaymentBar(false);
 
     $('conversation-list').addEventListener('click', function (event) {
       var del = event.target.closest('.conv-delete');
