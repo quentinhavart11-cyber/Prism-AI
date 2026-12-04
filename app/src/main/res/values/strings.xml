@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Prism AI</string>
+    <string name="conversations_title">Prism AI</string>
+    <string name="new_conversation">Nouvelle conversation</string>
+    <string name="delete_conversation">Supprimer</string>
+    <string name="settings_title">Réglages</string>
+    <string name="api_key_label">Clé API Mistral</string>
+    <string name="api_key_hint">Colle ta clé ici (sk-…)</string>
+    <string name="api_key_saved">Clé enregistrée</string>
+    <string name="api_key_invalid">Clé invalide : elle doit ressembler à « sk-… »</string>
+    <string name="get_api_key">Obtenir une clé sur console.mistral.ai</string>
+    <string name="model_label">Modèle</string>
+    <string name="persona_label">Persona</string>
+    <string name="temperature_label">Température</string>
+    <string name="send_message">Envoyer</string>
+    <string name="cancel_stream">Arrêter</string>
+    <string name="message_hint">Pose ta question, colle ton code…</string>
+    <string name="error_missing_key">Ajoute ta clé API Mistral dans les réglages pour discuter.</string>
+    <string name="error_auth">Clé API refusée. Vérifie-la dans les réglages.</string>
+    <string name="error_rate_limit">Trop de requêtes. Patiente quelques instants.</string>
+    <string name="error_server">Le serveur IA rencontre un problème. Réessaie.</string>
+    <string name="error_network">Pas de connexion réseau. Vérifie Internet puis réessaie.</string>
+    <string name="error_parsing">Réponse illisible du serveur. Réessaie.</string>
+    <string name="error_unknown">Une erreur inattendue est survenue.</string>
+    <string name="empty_conversations">Aucune conversation.\nTouche + pour commencer.</string>
+    <string name="conversation_deleted">Conversation supprimée</string>
+    <string name="rename_conversation">Renommer</string>
+    <string name="copy_code">Copier le code</string>
+    <string name="copied">Copié !</string>
+</resources>
