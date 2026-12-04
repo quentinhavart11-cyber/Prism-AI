@@ -347,7 +347,7 @@ test('flattenForGet + buildGetUrl : prompt tronqué, système séparé, URL enco
   assert.ok(url.indexOf('system=') !== -1);
   const long = [];
   for (let i = 0; i < 200; i++) long.push({ role: 'user', content: 'ligne ' + i });
-  assert.ok(F.flattenForGet(long).prompt.length <= 6100);
+  assert.ok(F.flattenForGet(long).prompt.length <= 3100);
 });
 
 test('hasReasoningActivity : détecte le raisonnement silencieux', () => {

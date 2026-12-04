@@ -17,7 +17,7 @@
   var STALL_TIMEOUT_MS = 45000;
   var GET_TIMEOUT_MS = 60000;
   var TYPING_DELAY_MS = 12;
-  var GET_MAX_CHARS = 6000;
+  var GET_MAX_CHARS = 3000;
 
   function prismError(type, extra) {
     var err = new Error(type);
