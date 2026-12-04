@@ -183,6 +183,14 @@ test('persona inconnu → repli sur le premier', () => {
   assert.strictEqual(S.modelById('inexistant').id, S.MODELS[0].id);
 });
 
+test('mode éducatif (Prof) présent et socratique', () => {
+  const teacher = S.personaById('teacher');
+  assert.strictEqual(teacher.id, 'teacher');
+  assert.ok(teacher.systemPrompt.includes('JAMAIS la réponse finale'));
+  assert.ok(teacher.systemPrompt.includes('donne la réponse'));
+  assert.ok(teacher.systemPrompt.includes('encourageante'));
+});
+
 test('température bornée [0,1]', () => {
   assert.strictEqual(S.loadSettings().temperature >= 0 && S.loadSettings().temperature <= 1, true);
 });

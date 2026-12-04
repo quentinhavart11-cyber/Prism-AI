@@ -845,11 +845,18 @@
     var demoChips = document.querySelectorAll('.demo-chip');
     for (var d = 0; d < demoChips.length; d++) {
       demoChips[d].addEventListener('click', function (event) {
+        var chip = event.currentTarget;
         var input = $('message-input');
-        input.value = event.currentTarget.getAttribute('data-prompt');
+        input.value = chip.getAttribute('data-prompt');
         autoResizeInput();
         updateSendButtonState();
         input.focus();
+        if (chip.classList.contains('demo-chip--edu')) {
+          updateSetting({ personaId: 'teacher' });
+          var conversation = S.getConversation(state.activeId);
+          if (conversation) S.touchConversation(conversation.id, { personaId: 'teacher' });
+          toast('Mode prof activ\u00e9 : on te guide vers la r\u00e9ponse.');
+        }
       });
     }
     function retryLastFailed() {

@@ -709,6 +709,11 @@ input[type="range"] {
 }
 .demo-chip:hover { border-color: var(--amber); box-shadow: 0 4px 18px rgba(255, 140, 66, 0.2); transform: translateY(-1px); }
 .demo-chip:active { transform: scale(0.97); }
+.demo-chip--edu {
+  border-color: rgba(123, 216, 143, 0.4);
+  background: linear-gradient(135deg, rgba(29, 29, 43, 0.85), rgba(24, 46, 32, 0.5));
+}
+.demo-chip--edu:hover { border-color: #7bd88f; box-shadow: 0 4px 18px rgba(123, 216, 143, 0.18); }
 
 /* ---- Markdown riche ---- */
 .inline-code {
