@@ -43,6 +43,12 @@
   function $(id) { return document.getElementById(id); }
 
   var toastTimer = null;
+  function buzz(ms) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(ms);
+    } catch (e) { /* ignore */ }
+  }
+
   function toast(message) {
     var el = $('toast');
     el.textContent = message;
@@ -139,10 +145,16 @@
       '<button class="fb-btn" type="button" data-fb="up" data-msg-index="' + message._index + '" aria-label="Bonne r\u00e9ponse">\uD83D\uDC4D</button>' +
       '<button class="fb-btn" type="button" data-fb="down" data-msg-index="' + message._index + '" aria-label="Mauvaise r\u00e9ponse">\uD83D\uDC4E</button>' +
       '</div>' : '';
+    var quick = (message._showQuick && !isStreamingMessage && message.content && message.content.trim())
+      ? '<div class="quick-row">' +
+        '<button class="quick-chip" type="button" data-quick="Explique-moi ça plus simplement, avec une analogie">💡 Plus simple</button>' +
+        '<button class="quick-chip" type="button" data-quick="Donne-moi un exemple concret">🎯 Un exemple</button>' +
+        '<button class="quick-chip" type="button" data-quick="Continue et approfondis">➡️ Continue</button>' +
+        '</div>' : '';
     return '<div class="bubble bubble--assistant">' +
       '<div class="bubble-body" data-msg-index="' + message._index + '">' +
       segmentsHtml(message.content, isStreamingMessage) +
-      '</div>' + actions + '</div>';
+      '</div>' + actions + quick + '</div>';
   }
 
   function renderMessages() {
@@ -150,9 +162,17 @@
     var emptyEl = $('chat-empty');
     if (emptyEl) emptyEl.classList.toggle('hidden', state.messages.length > 0);
     var html = '';
+    var lastAssistant = -1;
+    for (var j = state.messages.length - 1; j >= 0; j--) {
+      if (state.messages[j].role === 'assistant' && state.messages[j].content && state.messages[j].content.trim()) {
+        lastAssistant = j;
+        break;
+      }
+    }
     for (var i = 0; i < state.messages.length; i++) {
       var m = state.messages[i];
       m._index = i;
+      m._showQuick = (i === lastAssistant && !state.streaming);
       var isStreamingMessage = state.streaming && i === state.messages.length - 1 && m.role === 'assistant';
       html += messageHtml(m, isStreamingMessage);
     }
@@ -389,6 +409,9 @@
   function buildApiMessages(conversation, history) {
     var persona = S.personaById(conversation.personaId);
     var systemContent = persona.systemPrompt;
+    var style = S.styleById(S.loadSettings().style);
+    if (style && style.id === 'concise') systemContent += ' Réponds de façon TRÈS concise : l\u2019essentiel uniquement, phrases courtes, pas de préambule.';
+    else if (style && style.id === 'detailed') systemContent += ' Réponds de façon détaillée et structurée : étapes numérotées, exemples concrets, explications complètes.';
     var notes = S.buildImprovementNotes ? S.buildImprovementNotes() : '';
     if (notes) systemContent += ' ' + notes;
     var payload = [{ role: 'system', content: systemContent }];
@@ -551,12 +574,7 @@
     if (freeStatusTimer) { clearInterval(freeStatusTimer); freeStatusTimer = null; }
   }
 
-  async function streamFreeTurn(conversation, settings) {
-    var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
-    if (messages.length > 21) messages = [messages[0]].concat(messages.slice(-20));
-    if (messages.length && messages[0].role === 'system') {
-      messages[0].content += ' Structure tes r\u00e9ponses en Markdown (titres courts, listes, blocs de code avec le langage). Va droit au but : complet mais sans blabla.';
-    }
+  function startFreeStatus() {
     stopFreeStatusTimer();
     freeStatusStart = Date.now();
     state.freeThinking = false;
@@ -574,20 +592,72 @@
       }
       updateStreamStatus();
     }, 1000);
-    await F.streamFree({
-      messages: messages,
-      temperature: settings.temperature,
-      signal: state.controller.signal,
-      onActivity: function () { state.freeThinking = true; },
-      onDelta: function (chunk) {
-        stopFreeStatusTimer();
-        clearStreamStatus();
-        state.streamingText += chunk;
-        var idx = lastAssistantIndex();
-        if (idx >= 0) state.messages[idx].content = state.streamingText;
-        updateStreamingBubble();
-      },
+  }
+
+  function waitFreeSlot(retryAfterSeconds) {
+    var wait = Math.min(45, Math.max(5, Math.ceil(Number(retryAfterSeconds) || 20)));
+    var deadline = Date.now() + wait * 1000;
+    stopFreeStatusTimer();
+    return new Promise(function (resolve) {
+      state.statusText = '\u23f3 Service occup\u00e9 \u2014 nouvel essai dans ' + wait + ' s';
+      updateStreamStatus();
+      freeStatusTimer = setInterval(function () {
+        if (state.controller && state.controller.signal.aborted) {
+          stopFreeStatusTimer();
+          resolve();
+          return;
+        }
+        var left = Math.ceil((deadline - Date.now()) / 1000);
+        if (left <= 0) {
+          stopFreeStatusTimer();
+          resolve();
+          return;
+        }
+        state.statusText = '\u23f3 Service occup\u00e9 \u2014 nouvel essai dans ' + left + ' s';
+        updateStreamStatus();
+      }, 250);
     });
+  }
+
+  function cancelledError() {
+    var err = new Error('cancelled');
+    err.prismaError = { type: 'cancelled' };
+    return err;
+  }
+
+  async function streamFreeTurn(conversation, settings, attempt) {
+    attempt = attempt || 0;
+    var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
+    if (messages.length > 21) messages = [messages[0]].concat(messages.slice(-20));
+    if (messages.length && messages[0].role === 'system') {
+      messages[0].content += ' Structure tes r\u00e9ponses en Markdown (titres courts, listes, blocs de code avec le langage). Va droit au but : complet mais sans blabla.';
+    }
+    startFreeStatus();
+    try {
+      await F.streamFree({
+        messages: messages,
+        temperature: settings.temperature,
+        signal: state.controller.signal,
+        onActivity: function () { state.freeThinking = true; },
+        onDelta: function (chunk) {
+          stopFreeStatusTimer();
+          clearStreamStatus();
+          state.streamingText += chunk;
+          var idx = lastAssistantIndex();
+          if (idx >= 0) state.messages[idx].content = state.streamingText;
+          updateStreamingBubble();
+        },
+      });
+    } catch (err) {
+      var type = err && err.prismaError && err.prismaError.type;
+      if (type === 'free_rate' && attempt < 1 && state.streaming) {
+        await waitFreeSlot(err.prismaError.retryAfterSeconds);
+        if (state.controller && state.controller.signal.aborted) throw cancelledError();
+        buzz(10);
+        return streamFreeTurn(conversation, settings, attempt + 1);
+      }
+      throw err;
+    }
   }
 
   var localFirstTokenTimer = null;
@@ -676,6 +746,7 @@
 
     input.value = '';
     autoResizeInput();
+    buzz(8);
 
     state.messages.push({ role: 'user', content: text, createdAt: Date.now() });
     state.messages.push({ role: 'assistant', content: '', createdAt: Date.now() });
@@ -862,6 +933,17 @@
       engineChips.innerHTML = engineHtml;
     }
 
+    var styleChips = $('style-chips');
+    if (styleChips) {
+      var options = S.STYLE_OPTIONS;
+      var styleHtml = '';
+      for (var st = 0; st < options.length; st++) {
+        styleHtml += '<button class="chip' + (settings.style === options[st].id ? ' chip--selected' : '') +
+          '" data-style="' + options[st].id + '" type="button">' + options[st].label + '</button>';
+      }
+      styleChips.innerHTML = styleHtml;
+    }
+
     var agentChip = $('chip-agent');
     if (agentChip) agentChip.classList.toggle('chip--selected', !!settings.agentMode);
 
@@ -923,6 +1005,7 @@
 
   function copyText(text, button) {
     var done = function () {
+      buzz(12);
       var previous = button.textContent;
       button.textContent = 'Copié !';
       setTimeout(function () { button.textContent = previous; }, 1400);
@@ -1075,8 +1158,30 @@
         var bubble = msgCopy.closest('.bubble--assistant');
         var index = Number(bubble.querySelector('.bubble-body').getAttribute('data-msg-index'));
         copyText(state.messages[index] ? state.messages[index].content : '', msgCopy);
+        return;
+      }
+      var quick = event.target.closest('.quick-chip');
+      if (quick) {
+        if (state.streaming) return;
+        var inputEl = $('message-input');
+        inputEl.value = quick.getAttribute('data-quick');
+        autoResizeInput();
+        updateSendButtonState();
+        buzz(10);
+        sendCurrentInput();
       }
     });
+
+    var scrollDownBtn = $('btn-scroll-down');
+    if (scrollDownBtn) {
+      scrollDownBtn.addEventListener('click', function () {
+        scrollToBottom(true);
+        scrollDownBtn.classList.add('hidden');
+      });
+      $('message-list').addEventListener('scroll', function () {
+        scrollDownBtn.classList.toggle('hidden', isNearBottom($('message-list')));
+      }, { passive: true });
+    }
 
     $('btn-send').addEventListener('click', sendCurrentInput);
 
@@ -1180,6 +1285,13 @@
         : engine === 'local'
           ? 'Mode hors-ligne activ\u00e9 : l\'IA tourne dans ton t\u00e9l\u00e9phone (1er d\u00e9marrage long).'
           : 'Mode cl\u00e9 API activ\u00e9.');
+    });
+    $('style-chips').addEventListener('click', function (event) {
+      var chip = event.target.closest('[data-style]');
+      if (!chip) return;
+      updateSetting({ style: chip.getAttribute('data-style') });
+      renderSettings();
+      toast('Style de réponse mis à jour.');
     });
     $('chip-agent').addEventListener('click', function () {
       var settings = S.loadSettings();

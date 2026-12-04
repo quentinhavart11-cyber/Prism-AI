@@ -288,6 +288,17 @@ test('injection dans un titre est échappée', () => {
   assert.ok(/&lt;script&gt;/.test(html));
 });
 
+test('style de réponse : options, repli sur « normal » si inconnu', () => {
+  assert.strictEqual(S.STYLE_OPTIONS.length, 3);
+  assert.strictEqual(S.styleById('concise').id, 'concise');
+  assert.strictEqual(S.styleById('detailed').id, 'detailed');
+  assert.strictEqual(S.styleById('inexistant'), null);
+  S.saveSettings({ style: 'bizarre' });
+  assert.strictEqual(S.loadSettings().style, 'normal');
+  assert.strictEqual(S.loadSettings().style, S.DEFAULT_SETTINGS.style);
+  S.saveSettings({});
+});
+
 test('migration unique : anciens réglages « local » passent en « free »', () => {
   S.saveSettings({ engine: 'local' });
   const migrated = S.loadSettings();

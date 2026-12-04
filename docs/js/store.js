@@ -21,7 +21,14 @@
     agentMode: true,
     engine: 'free',
     pseudo: '',
+    style: 'normal',
   };
+
+  var STYLE_OPTIONS = [
+    { id: 'concise', label: '⚡ Court et direct', hint: 'L\u2019essentiel, sans d\u00e9tour' },
+    { id: 'normal', label: '✨ Équilibré', hint: 'Clair et complet' },
+    { id: 'detailed', label: '🔬 Détaillé', hint: 'Approfondi, avec exemples' },
+  ];
 
   var MODELS = [
     { id: 'codestral-latest', label: 'Code Pro', hint: 'Spécialiste code' },
@@ -138,6 +145,7 @@
       merged.migratedFreeEngine = true;
       saveSettings(merged);
     }
+    if (!styleById(merged.style)) merged.style = 'normal';
     return merged;
   }
 
@@ -291,6 +299,13 @@
     storageSet(KEYS.messages + conversationId, JSON.stringify(messages));
   }
 
+  function styleById(id) {
+    for (var i = 0; i < STYLE_OPTIONS.length; i++) {
+      if (STYLE_OPTIONS[i].id === id) return STYLE_OPTIONS[i];
+    }
+    return null;
+  }
+
   function personaById(id) {
     return PERSONAS.find(function (p) { return p.id === id; }) || PERSONAS[0];
   }
@@ -314,6 +329,8 @@
     loadMessages: loadMessages,
     saveMessages: saveMessages,
     personaById: personaById,
+    STYLE_OPTIONS: STYLE_OPTIONS,
+    styleById: styleById,
     modelById: modelById,
     exportAll: exportAll,
     importAll: importAll,
