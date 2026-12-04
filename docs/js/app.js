@@ -468,6 +468,10 @@
 
   function buildApiMessages(conversation, history) {
     var persona = S.personaById(conversation.personaId);
+    var trimmed = history.filter(function (m) {
+      if (m.role === 'tool') return true;
+      return m.content && m.content.trim();
+    }).slice(-MAX_HISTORY_MESSAGES);
     var systemContent = persona.systemPrompt;
     var style = S.styleById(S.loadSettings().style);
     if (style && style.id === 'concise') systemContent += ' Réponds de façon TRÈS concise : l\u2019essentiel uniquement, phrases courtes, pas de préambule.';
@@ -483,6 +487,10 @@
         ', il est ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) +
         ' (heure de l\u2019appareil de l\u2019utilisateur).';
     } catch (e) {}
+    try {
+      var pseudo = S.loadSettings().pseudo;
+      if (pseudo) systemContent += ' L\'utilisateur s\'appelle ' + String(pseudo).slice(0, 40) + ' : utilise son pr\u00e9nom naturellement dans la conversation.';
+    } catch (e) {}
     if (trimmed.length >= MAX_HISTORY_MESSAGES) {
       var firstUser = null;
       for (var f = 0; f < trimmed.length; f++) {
@@ -493,10 +501,6 @@
       }
     }
     var payload = [{ role: 'system', content: systemContent }];
-    var trimmed = history.filter(function (m) {
-      if (m.role === 'tool') return true;
-      return m.content && m.content.trim();
-    }).slice(-MAX_HISTORY_MESSAGES);
     for (var i = 0; i < trimmed.length; i++) {
       if (trimmed[i].role === 'tool') {
         payload.push({
@@ -1059,7 +1063,8 @@
       statsEl.textContent = stats.conversations + ' conversation' + (stats.conversations > 1 ? 's' : '') +
         ' · ' + stats.messages + ' message' + (stats.messages > 1 ? 's' : '') +
         ' · ' + stats.words.toLocaleString('fr-FR') + ' mot' + (stats.words > 1 ? 's' : '') +
-        ' · ' + stats.feedback + ' avis donné' + (stats.feedback > 1 ? 's' : '');
+        ' · ' + stats.feedback + ' avis donné' + (stats.feedback > 1 ? 's' : '') +
+        (stats.streak >= 1 ? ' · série de ' + stats.streak + ' jour' + (stats.streak > 1 ? 's' : '') + ' 🔥' : '');
     }
 
     var styleChips = $('style-chips');
@@ -1276,6 +1281,14 @@
     if (searchEl) {
       searchEl.addEventListener('input', function () {
         renderConversations();
+      });
+      searchEl.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter') return;
+        var first = document.querySelector('#conversation-list .conversation-card');
+        if (first) {
+          var firstId = first.getAttribute('data-conv-id');
+          if (firstId) location.hash = '#/chat/' + firstId;
+        }
       });
     }
     var chatList = $('message-list');

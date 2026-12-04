@@ -382,6 +382,7 @@
     var conversations = loadConversations();
     var messageCount = 0;
     var wordCount = 0;
+    var daySet = {};
     for (var i = 0; i < conversations.length; i++) {
       var msgs = loadMessages(conversations[i].id);
       messageCount += msgs.length;
@@ -389,14 +390,24 @@
         var content = msgs[j] && typeof msgs[j].content === 'string' ? msgs[j].content : '';
         var words = content.trim().split(/\s+/).filter(Boolean);
         wordCount += words.length;
+        if (msgs[j] && msgs[j].createdAt) daySet[new Date(msgs[j].createdAt).toDateString()] = true;
       }
     }
     var feedback = loadFeedback();
+    var streak = 0;
+    var cursor = new Date();
+    if (!daySet[cursor.toDateString()]) cursor.setDate(cursor.getDate() - 1);
+    while (daySet[cursor.toDateString()]) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
     return {
       conversations: conversations.length,
       messages: messageCount,
       words: wordCount,
       feedback: feedback.length,
+      days: Object.keys(daySet).length,
+      streak: streak,
     };
   }
 

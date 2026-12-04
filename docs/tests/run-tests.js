@@ -431,6 +431,12 @@ test('réglages : fontSize invalide → repli normal', () => {
   S.saveSettings({});
 });
 
+test('getStats : jours actifs et série exposés', () => {
+  const stats = S.getStats();
+  assert.strictEqual(typeof stats.days, 'number');
+  assert.strictEqual(typeof stats.streak, 'number');
+});
+
 test('theme auto : option disponible', () => {
   assert.strictEqual(S.themeById('auto').id, 'auto');
   assert.ok(S.THEME_OPTIONS.some((t) => t.id === 'auto'));
