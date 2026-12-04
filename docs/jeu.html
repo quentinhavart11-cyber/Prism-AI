@@ -169,14 +169,20 @@
   var KEY_BEST = 'prism_flame_best';
   var KEY_TOP = 'prism_flame_top';
   var KEY_SOUND = 'prism_flame_sound';
+  var KEY_LAST_NAME = 'prism_flame_name';
   var best = 0;
   var topScores = [];
   try {
     best = Number(localStorage.getItem(KEY_BEST)) || 0;
-    topScores = JSON.parse(localStorage.getItem(KEY_TOP) || '[]');
-    if (!Array.isArray(topScores)) topScores = [];
-    topScores = topScores.filter(function (s) { return typeof s === 'number' && s >= 0; }).slice(0, 5);
+    var rawTop = JSON.parse(localStorage.getItem(KEY_TOP) || '[]');
+    if (!Array.isArray(rawTop)) rawTop = [];
+    topScores = rawTop.map(function (it) {
+      if (typeof it === 'number') return { s: it, n: 'Toi', d: 'normal' };
+      return { s: Number(it && it.s) || 0, n: String((it && it.n) || 'Toi').slice(0, 12), d: DIFF[it && it.d] ? it.d : 'normal' };
+    }).filter(function (it) { return it.s >= 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
   } catch (e) { topScores = []; }
+  var lastName = '';
+  try { lastName = localStorage.getItem(KEY_LAST_NAME) || ''; } catch (e) {}
 
   var player = null;
   var embers = [];
@@ -297,12 +303,26 @@
     try { localStorage.setItem(KEY_TOP, JSON.stringify(topScores)); } catch (e) {}
   }
 
-  function recordScore(value) {
-    topScores.push(value);
-    topScores.sort(function (a, b) { return b - a; });
+  function escName(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function recordScore(value, diff) {
+    var entry = { s: value, n: 'Toi', d: DIFF[diff] ? diff : 'normal' };
+    topScores.push(entry);
+    topScores.sort(function (a, b) { return b.s - a.s; });
     topScores = topScores.slice(0, 5);
+    var qualified = topScores.indexOf(entry) !== -1;
+    if (qualified) {
+      var name = '';
+      try { name = window.prompt('Top 5 ! Ton pr\u00e9nom (12 caract\u00e8res max) :', lastName) || ''; } catch (e) {}
+      entry.n = String(name || '').trim().slice(0, 12) || 'Toi';
+      try { localStorage.setItem(KEY_LAST_NAME, entry.n); } catch (e) {}
+    }
     saveTopScores();
-    return topScores.indexOf(value) === 0;
+    return qualified && topScores[0] === entry;
   }
 
   function renderTop(container) {
@@ -314,7 +334,11 @@
     var medals = ['🥇', '🥈', '🥉', '4.', '5.'];
     var html = '';
     for (var i = 0; i < topScores.length; i++) {
-      html += '<span>' + medals[i] + ' <b>' + topScores[i] + '</b></span>';
+      var it = topScores[i];
+      var entryName = (it && typeof it === 'object') ? String(it.n || 'Toi') : 'Toi';
+      var pts = (it && typeof it === 'object') ? it.s : it;
+      var mode = (it && typeof it === 'object' && DIFF[it.d] && it.d !== 'normal') ? ' <i>' + (it.d === 'calm' ? '🌿 Calme' : '\u26a1 Intense') + '</i>' : '';
+      html += '<span>' + medals[i] + ' <b>' + pts + '</b> ' + escName(entryName) + mode + '</span>';
     }
     container.innerHTML = html;
   }
@@ -649,7 +673,7 @@
     state = STATE.OVER;
     el.hud.classList.add('hidden');
     el.overScore.textContent = String(score);
-    var isRecord = score > 0 && recordScore(score);
+    var isRecord = score > 0 && recordScore(score, difficulty);
     if (isRecord && navigator.vibrate) navigator.vibrate([60, 40, 60]);
     if (score > best) { best = score; try { localStorage.setItem(KEY_BEST, String(best)); } catch (e) {} }
     el.overBest.innerHTML = isRecord

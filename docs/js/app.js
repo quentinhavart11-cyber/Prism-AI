@@ -302,6 +302,14 @@
 
   /* ---------- Conversations ---------- */
 
+  function highlightText(text, query) {
+    var escaped = H.escapeHtml(text);
+    if (!query) return escaped;
+    var idx = escaped.toLowerCase().indexOf(query);
+    if (idx === -1) return escaped;
+    return escaped.slice(0, idx) + '<mark>' + escaped.slice(idx, idx + query.length) + '</mark>' + escaped.slice(idx + query.length);
+  }
+
   function renderConversations() {
     var conversations = S.loadConversations();
     var listEl = $('conversation-list');
@@ -311,16 +319,26 @@
 
     var searchEl = $('conv-search');
     var query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    var snippets = {};
     if (query) {
-      conversations = conversations.filter(function (c) {
-        if (c.title.toLowerCase().indexOf(query) !== -1) return true;
-        var msgs = S.loadMessages(c.id);
+      var kept = [];
+      for (var k = 0; k < conversations.length; k++) {
+        var conv = conversations[k];
+        if (conv.title.toLowerCase().indexOf(query) !== -1) { kept.push(conv); continue; }
+        var msgs = S.loadMessages(conv.id);
+        var found = '';
         for (var j = 0; j < msgs.length; j++) {
           var content = msgs[j] && typeof msgs[j].content === 'string' ? msgs[j].content.toLowerCase() : '';
-          if (content.indexOf(query) !== -1) return true;
+          if (content.indexOf(query) !== -1) {
+            var at = content.indexOf(query);
+            var start = Math.max(0, at - 40);
+            found = (start > 0 ? '\u2026' : '') + msgs[j].content.slice(start, at + query.length + 60) + '\u2026';
+            break;
+          }
         }
-        return false;
-      });
+        if (found) { snippets[conv.id] = found; kept.push(conv); }
+      }
+      conversations = kept;
     }
     conversations = conversations.slice().sort(function (a, b) {
       return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
@@ -335,8 +353,9 @@
       html += '<div class="conversation-card' + (c.pinned ? ' conversation-card--pinned' : '') + '" role="listitem" data-conv-id="' + H.escapeHtml(c.id) + '">' +
         '<span class="conv-accent" aria-hidden="true"></span>' +
         '<div class="conv-main">' +
-        '<div class="conv-title">' + (c.pinned ? '📌 ' : '') + H.escapeHtml(c.title) + '</div>' +
+        '<div class="conv-title">' + (c.pinned ? '📌 ' : '') + highlightText(c.title, query) + '</div>' +
         '<div class="conv-meta"><span class="conv-tag">' + H.escapeHtml(metaLabel) + '</span>' + ' · ' + S.loadMessages(c.id).length + ' msg · ' + formatDate(c.updatedAt) + '</div>' +
+        (snippets[c.id] ? '<div class="conv-snippet">' + H.escapeHtml(snippets[c.id]) + '</div>' : '') +
         '</div>' +
         '<button class="icon-btn conv-pin' + (c.pinned ? ' conv-pin--active' : '') + '" data-pin-id="' + H.escapeHtml(c.id) + '" aria-label="' + (c.pinned ? 'Désépingler' : 'Épingler') + ' la conversation">' +
         '<svg viewBox="0 0 24 24" width="18" height="18" fill="' + (c.pinned ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>' +
@@ -1091,10 +1110,18 @@
     if (!$('view-conversations').classList.contains('hidden')) renderConversations();
   }
 
+  function resolveAutoTheme() {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) return 'ocean';
+    } catch (e) {}
+    return 'ember';
+  }
+
   function applyTheme(theme) {
+    var resolved = theme === 'auto' ? resolveAutoTheme() : theme;
     var themes = S.THEME_OPTIONS;
     for (var i = 0; i < themes.length; i++) {
-      if (themes[i].id !== 'ember') document.body.classList.toggle('theme-' + themes[i].id, themes[i].id === theme);
+      if (themes[i].id !== 'ember') document.body.classList.toggle('theme-' + themes[i].id, themes[i].id === resolved);
     }
   }
 
@@ -1552,6 +1579,63 @@
     });
   }
 
+  function bindShortcuts() {
+    document.addEventListener('keydown', function (event) {
+      var meta = event.ctrlKey || event.metaKey;
+      if (meta && (event.key === 'k' || event.key === 'K')) {
+        event.preventDefault();
+        if (location.hash.indexOf('#/chat/') === 0) location.hash = '';
+        setTimeout(function () {
+          var s = $('conv-search');
+          if (s) s.focus();
+        }, 60);
+      } else if (meta && event.key === ',') {
+        event.preventDefault();
+        location.hash = '#/settings';
+      } else if (meta && event.key === '/') {
+        event.preventDefault();
+        location.hash = '#/help';
+      } else if (event.key === 'Escape' && location.hash.indexOf('#/chat/') === 0 && !state.streaming) {
+        location.hash = '';
+      }
+    });
+  }
+
+  function bindImport() {
+    var btn = $('btn-import');
+    var input = $('import-file');
+    if (!btn || !input) return;
+    btn.addEventListener('click', function () { input.click(); });
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      if (file.size > 200 * 1024) { toast('Fichier trop lourd (200 Ko max).'); return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var text = String(reader.result || '').trim();
+        if (!text) { toast('Fichier vide.'); return; }
+        var conv = S.createConversation(S.loadSettings());
+        S.touchConversation(conv.id, { title: file.name.replace(/\.(md|markdown|txt)$/i, '').slice(0, 60) || 'Import' });
+        S.saveMessages(conv.id, [{ role: 'user', content: text, createdAt: Date.now() }]);
+        toast('Fichier import\u00e9 dans une nouvelle conversation.');
+        location.hash = '#/chat/' + conv.id;
+      };
+      reader.onerror = function () { toast('Impossible de lire ce fichier.'); };
+      reader.readAsText(file);
+    });
+  }
+
+  function watchColorScheme() {
+    if (!window.matchMedia) return;
+    var mq = window.matchMedia('(prefers-color-scheme: light)');
+    var onChange = function () {
+      if (S.loadSettings().theme === 'auto') applyTheme('auto');
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+
   /* ---------- Démarrage ---------- */
 
   function init() {
@@ -1559,6 +1643,9 @@
     applyTheme(bootSettings.theme);
     applyFontSize(bootSettings.fontSize);
     bindEvents();
+    bindShortcuts();
+    bindImport();
+    watchColorScheme();
     route();
     if ('serviceWorker' in navigator &&
         (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {

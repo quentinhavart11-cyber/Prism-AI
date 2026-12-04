@@ -1120,3 +1120,23 @@ input[type="range"] {
 @media (prefers-reduced-motion: reduce) {
   .bg-glow, .bubble, .conversation-card, .empty-mark, .stream-cursor, .stream-status, .status-dots i, .status-orb, .onboarding-logo { animation: none !important; }
 }
+
+mark {
+  background: var(--shine);
+  color: #0b0b12;
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+.conv-snippet {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-import-row {
+  margin-top: 10px;
+}
