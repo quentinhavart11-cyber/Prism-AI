@@ -400,9 +400,24 @@ test('chunkText : découpe finie qui reconstitue exactement le texte', () => {
 
 console.log('\n— Thèmes —');
 
-test('THEME_OPTIONS : deux thèmes avec ids valides', () => {
-  assert.strictEqual(S.THEME_OPTIONS.length, 2);
+test('THEME_OPTIONS : quatre thèmes avec ids valides', () => {
+  assert.strictEqual(S.THEME_OPTIONS.length, 4);
   assert.ok(S.THEME_OPTIONS.every((t) => t.id && t.label));
+});
+
+test('fontById : existe avec repli normal', () => {
+  assert.strictEqual(S.fontById('large').id, 'large');
+  assert.strictEqual(S.fontById('xlarge').id, 'xlarge');
+  assert.strictEqual(S.fontById('inconnu').id, 'normal');
+  assert.strictEqual(S.fontById(null).id, 'normal');
+});
+
+test('réglages : fontSize invalide → repli normal', () => {
+  S.saveSettings({ fontSize: 'gigantesque' });
+  assert.strictEqual(S.loadSettings().fontSize, 'normal');
+  S.saveSettings({ fontSize: 'large' });
+  assert.strictEqual(S.loadSettings().fontSize, 'large');
+  S.saveSettings({});
 });
 
 test('themeById : existe, et null si inconnu', () => {

@@ -24,11 +24,20 @@
     pseudo: '',
     style: 'normal',
     theme: 'ember',
+    fontSize: 'normal',
   };
 
   var THEME_OPTIONS = [
     { id: 'ember', label: '🔥 Braise' },
     { id: 'ocean', label: '🌊 Océan' },
+    { id: 'forest', label: '🌲 Forêt' },
+    { id: 'rose', label: '🌸 Rose' },
+  ];
+
+  var FONT_OPTIONS = [
+    { id: 'normal', label: 'A' },
+    { id: 'large', label: 'A+' },
+    { id: 'xlarge', label: 'A++' },
   ];
 
   var STYLE_OPTIONS = [
@@ -154,6 +163,7 @@
     }
     if (!styleById(merged.style)) merged.style = 'normal';
     if (!themeById(merged.theme)) merged.theme = 'ember';
+    if (merged.fontSize !== 'large' && merged.fontSize !== 'xlarge') merged.fontSize = 'normal';
     return merged;
   }
 
@@ -424,6 +434,13 @@
     styleById: styleById,
     THEME_OPTIONS: THEME_OPTIONS,
     themeById: themeById,
+    FONT_OPTIONS: FONT_OPTIONS,
+    fontById: function (id) {
+      for (var i = 0; i < FONT_OPTIONS.length; i++) {
+        if (FONT_OPTIONS[i].id === id) return FONT_OPTIONS[i];
+      }
+      return FONT_OPTIONS[0];
+    },
     saveDraft: saveDraft,
     loadDraft: loadDraft,
     clearDraft: clearDraft,

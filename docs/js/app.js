@@ -1014,6 +1014,17 @@
       themeChips.innerHTML = themeHtml;
     }
 
+    var fontChips = $('font-chips');
+    if (fontChips) {
+      var fonts = S.FONT_OPTIONS;
+      var fontHtml = '';
+      for (var f = 0; f < fonts.length; f++) {
+        fontHtml += '<button class="chip' + (settings.fontSize === fonts[f].id ? ' chip--selected' : '') +
+          '" data-font-set="' + fonts[f].id + '" type="button">' + fonts[f].label + '</button>';
+      }
+      fontChips.innerHTML = fontHtml;
+    }
+
     var statsEl = $('stats-line');
     if (statsEl) {
       var stats = S.getStats();
@@ -1072,7 +1083,15 @@
   }
 
   function applyTheme(theme) {
-    document.body.classList.toggle('theme-ocean', theme === 'ocean');
+    var themes = S.THEME_OPTIONS;
+    for (var i = 0; i < themes.length; i++) {
+      if (themes[i].id !== 'ember') document.body.classList.toggle('theme-' + themes[i].id, themes[i].id === theme);
+    }
+  }
+
+  function applyFontSize(size) {
+    document.body.classList.toggle('font-large', size === 'large');
+    document.body.classList.toggle('font-xlarge', size === 'xlarge');
   }
 
   function updateSetting(patch) {
@@ -1080,6 +1099,7 @@
     Object.assign(settings, patch);
     S.saveSettings(settings);
     if (patch.theme) applyTheme(settings.theme);
+    if (patch.fontSize) applyFontSize(settings.fontSize);
   }
 
   /* ---------- Saisie ---------- */
@@ -1474,6 +1494,13 @@
           ? 'Mode hors-ligne activ\u00e9 : l\'IA tourne dans ton t\u00e9l\u00e9phone (1er d\u00e9marrage long).'
           : 'Mode cl\u00e9 API activ\u00e9.');
     });
+    $('font-chips').addEventListener('click', function (event) {
+      var chip = event.target.closest('[data-font-set]');
+      if (!chip) return;
+      updateSetting({ fontSize: chip.getAttribute('data-font-set') });
+      renderSettings();
+      toast('Taille du texte modifiée');
+    });
     $('theme-chips').addEventListener('click', function (event) {
       var chip = event.target.closest('[data-theme-set]');
       if (!chip) return;
@@ -1519,7 +1546,9 @@
   /* ---------- Démarrage ---------- */
 
   function init() {
-    applyTheme(S.loadSettings().theme);
+    var bootSettings = S.loadSettings();
+    applyTheme(bootSettings.theme);
+    applyFontSize(bootSettings.fontSize);
     bindEvents();
     route();
     if ('serviceWorker' in navigator &&

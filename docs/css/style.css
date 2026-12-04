@@ -45,6 +45,54 @@ body.theme-ocean {
   --shine: #7dd3fc;
 }
 
+body.theme-forest {
+  --bg: #060d09;
+  --bg-mid: #0a1710;
+  --surface: #0d1c13;
+  --surface-2: #122719;
+  --outline: #1d3a28;
+  --text: #e7f5ec;
+  --muted: #8fae9b;
+  --ember: #22c55e;
+  --amber: #a3e635;
+  --ember-dark: #0c2a18;
+  --code-bg: #07130c;
+  --accent-rgb: 34, 197, 94;
+  --accent2-rgb: 163, 230, 53;
+  --btn-deep: #15803d;
+  --glow-soft: #d9ffe3;
+  --glow-softer: #bbf7d0;
+  --shine: #bef264;
+}
+
+body.theme-rose {
+  --bg: #120a10;
+  --bg-mid: #1c0f18;
+  --surface: #22131d;
+  --surface-2: #2d1a26;
+  --outline: #472a3c;
+  --text: #fdeef5;
+  --muted: #c39bb0;
+  --ember: #ec4899;
+  --amber: #fb923c;
+  --ember-dark: #3d0f2a;
+  --code-bg: #170b12;
+  --accent-rgb: 236, 72, 153;
+  --accent2-rgb: 251, 146, 60;
+  --btn-deep: #be185d;
+  --glow-soft: #ffd6ea;
+  --glow-softer: #fbcfe8;
+  --shine: #fda4af;
+}
+
+body.font-large .bubble-body { font-size: 16.5px; }
+body.font-large .conv-title { font-size: 16.5px; }
+body.font-xlarge .bubble-body { font-size: 18.5px; }
+body.font-xlarge .conv-title { font-size: 18.5px; }
+body.font-large .bubble-time { font-size: 12px; }
+body.font-xlarge .bubble-time { font-size: 12.5px; }
+
+
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 html, body { height: 100%; }
