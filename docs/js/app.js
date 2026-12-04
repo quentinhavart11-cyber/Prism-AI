@@ -52,13 +52,13 @@
   function errorToFrench(error) {
     var type = error && error.type ? error.type : 'unknown';
     switch (type) {
-      case 'missing_key': return "Ajoute ta clé API Mistral dans les réglages pour discuter.";
+      case 'missing_key': return "Pour le mode cloud, ajoute ta clé API dans Réglages — ou passe en mode sans compte.";
       case 'auth': return "Clé API refusée. Vérifie-la dans les réglages.";
       case 'rate_limit': return "Trop de requ\u00eates. Patiente quelques instants.";
       case 'unsupported': return "Ton navigateur est trop ancien pour le mode sans compte. Mets Chrome ou Brave \u00e0 jour, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
       case 'local_download': return "Premi\u00e8re utilisation du mode sans compte : il faut Internet une fois pour t\u00e9l\u00e9charger le mod\u00e8le (~350 Mo). Reconnecte-toi puis r\u00e9essaie.";
       case 'local_runtime': return "Le moteur local a rencontr\u00e9 un probl\u00e8me. R\u00e9essaie, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
-      case 'payment': return "Ton compte Mistral n'a pas de cr\u00e9dits activ\u00e9s. Va sur console.mistral.ai \u2192 \u00ab Plans & Billing \u00bb et active le plan gratuit (ou ajoute une carte). Puis r\u00e9essaie ici.";
+      case 'payment': return "Ton compte cloud n'a pas de cr\u00e9dits activ\u00e9s. Active le plan gratuit sur la console du fournisseur \u2014 ou appuie sur \u00ab Passer au mode sans compte \u00bb ci-dessous.";
       case 'server': return "Le serveur IA rencontre un problème (code " + (error.status || '?') + "). Réessaie.";
       case 'network': return "Pas de connexion réseau. Vérifie Internet puis réessaie.";
       case 'parsing': return "Réponse illisible du serveur. Réessaie.";
@@ -723,8 +723,8 @@
     }
     var hint = document.querySelector('#view-settings .hint');
     if (hint) hint.textContent = ok
-      ? 'Clé enregistrée sur cet appareil. Elle ne quitte jamais l\'appareil sauf vers api.mistral.ai.'
-      : 'Stockée uniquement sur cet appareil, jamais envoyée ailleurs qu\'à api.mistral.ai.';
+      ? 'Clé enregistrée sur cet appareil. Elle ne quitte jamais ton téléphone.'
+      : 'Stockée uniquement sur cet appareil, jamais partagée.';
     hint.classList.toggle('key-status--ok', ok);
   }
 

@@ -1,7 +1,7 @@
 {
   "name": "Prism AI",
   "short_name": "Prism AI",
-  "description": "Chatbot IA codeur propulsé par Mistral.",
+  "description": "Prism AI — ton assistant IA qui code, explique et exécute réellement le code.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

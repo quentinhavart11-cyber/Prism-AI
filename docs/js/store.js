@@ -22,9 +22,9 @@
   };
 
   var MODELS = [
-    { id: 'codestral-latest', label: 'Codestral', hint: 'Spécialiste code' },
-    { id: 'mistral-large-latest', label: 'Mistral Large', hint: 'Le plus capable' },
-    { id: 'mistral-small-latest', label: 'Mistral Small', hint: 'Rapide et économe' },
+    { id: 'codestral-latest', label: 'Code Pro', hint: 'Spécialiste code' },
+    { id: 'mistral-large-latest', label: 'Cloud Max', hint: 'Le plus capable' },
+    { id: 'mistral-small-latest', label: 'Cloud Mini', hint: 'Rapide et économe' },
   ];
 
   var PERSONAS = [
