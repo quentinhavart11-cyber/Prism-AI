@@ -104,16 +104,21 @@
       });
     }
 
+    var received = false;
     var streamer = new mod.TextStreamer(generator.tokenizer, {
       skip_prompt: true,
       skip_special_tokens: true,
       callback_function: function (text) {
-        if (text) onDelta(text);
+        if (text) {
+          received = true;
+          onDelta(text);
+        }
       },
     });
 
+    var output;
     try {
-      await generator(messages, {
+      output = await generator(messages, {
         max_new_tokens: MAX_NEW_TOKENS,
         do_sample: true,
         temperature: typeof temperature === 'number' ? temperature : 0.7,
@@ -125,6 +130,34 @@
       throw prismError('local_runtime', { detail: String((err && err.message) || err) });
     }
     if (signal && signal.aborted) throw prismError('cancelled');
+
+    if (!received) {
+      var full = extractGeneratedText(output);
+      if (full) {
+        onDelta(full);
+      } else {
+        throw prismError('local_runtime', { detail: 'reponse vide' });
+      }
+    }
+  }
+
+  function extractGeneratedText(output) {
+    try {
+      var entry = Array.isArray(output) ? output[0] : output;
+      if (!entry) return '';
+      var gen = entry.generated_text;
+      if (typeof gen === 'string') return gen.trim();
+      if (Array.isArray(gen)) {
+        for (var i = gen.length - 1; i >= 0; i--) {
+          if (gen[i] && gen[i].role === 'assistant' && gen[i].content) {
+            return String(gen[i].content).trim();
+          }
+        }
+        return '';
+      }
+      if (gen && gen.content) return String(gen.content).trim();
+    } catch (e) { /* ignore */ }
+    return '';
   }
 
   function abort() {

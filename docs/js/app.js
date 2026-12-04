@@ -129,8 +129,8 @@
     if (message.role === 'user') {
       return '<div class="bubble bubble--user">' + H.escapeHtml(message.content) + '</div>';
     }
-    var actions = isStreamingMessage ? '' :
-      '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button></div>';
+    var actions = (!isStreamingMessage && message.content && message.content.trim()) ?
+      '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button></div>' : '';
     return '<div class="bubble bubble--assistant">' +
       '<div class="bubble-body" data-msg-index="' + message._index + '">' +
       segmentsHtml(message.content, isStreamingMessage) +
