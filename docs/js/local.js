@@ -8,7 +8,7 @@
 
   var CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3';
   var MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
-  var MAX_NEW_TOKENS = 400;
+  var MAX_NEW_TOKENS = 320;
 
   var libPromise = null;
   var generatorPromise = null;
@@ -91,9 +91,11 @@
     var signal = params.signal;
     var onDelta = params.onDelta;
     var onProgress = params.onProgress;
+    var onReady = params.onReady;
 
     var mod = await getLib();
     var generator = await getGenerator(onProgress);
+    if (onReady) onReady(generator._prismDevice || 'wasm');
 
     var stopper = new mod.InterruptableStoppingCriteria();
     if (signal) {

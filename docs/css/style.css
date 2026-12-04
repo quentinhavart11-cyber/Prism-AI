@@ -273,6 +273,50 @@ body {
 }
 @keyframes cursor-blink { from { opacity: 0.15; } to { opacity: 1; } }
 
+/* Statut d'attente (Réfléchit… / Préparation du moteur) */
+.stream-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 12.5px;
+  letter-spacing: 0.4px;
+  color: var(--amber);
+  background: rgba(230, 57, 70, 0.10);
+  border: 1px solid rgba(255, 140, 66, 0.35);
+  box-shadow: 0 0 14px rgba(230, 57, 70, 0.15);
+  animation: status-pulse 1.6s ease-in-out infinite;
+}
+@keyframes status-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(230, 57, 70, 0.10); border-color: rgba(255, 140, 66, 0.25); }
+  50% { box-shadow: 0 0 18px rgba(255, 140, 66, 0.30); border-color: rgba(255, 140, 66, 0.55); }
+}
+.status-dots { display: inline-flex; gap: 3px; }
+.status-dots i {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--ember);
+  animation: dot-dance 1.1s ease-in-out infinite;
+}
+.status-dots i:nth-child(2) { animation-delay: 0.15s; background: var(--amber); }
+.status-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dot-dance {
+  0%, 100% { transform: translateY(0); opacity: 0.45; }
+  50% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Halo de génération sur la bulle en cours */
+.bubble--assistant:has(.bubble-body[data-streaming="1"]) {
+  border-color: rgba(255, 140, 66, 0.45);
+  box-shadow: 0 0 22px rgba(230, 57, 70, 0.18), 0 0 40px rgba(255, 140, 66, 0.08);
+  transition: box-shadow 0.5s ease, border-color 0.5s ease;
+}
+
 .bubble-actions { margin-top: 2px; }
 .copy-msg {
   border: none;
@@ -610,5 +654,5 @@ input[type="range"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bg-glow, .bubble, .conversation-card, .empty-mark, .stream-cursor { animation: none !important; }
+  .bg-glow, .bubble, .conversation-card, .empty-mark, .stream-cursor, .stream-status, .status-dots i { animation: none !important; }
 }

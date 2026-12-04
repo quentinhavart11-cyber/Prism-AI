@@ -30,6 +30,7 @@
     streaming: false,
     controller: null,
     streamingText: '',
+    statusText: '',
     streamingMessageIndex: -1,
     lastFailedText: null,
     lastPersistAt: 0,
@@ -168,6 +169,31 @@
       body.innerHTML = segmentsHtml(state.streamingText, true);
       scrollToBottom(false);
     });
+  }
+
+  function updateStreamStatus() {
+    var body = $('message-list').querySelector('.bubble-body[data-streaming="1"]');
+    if (!body) return;
+    var bubble = body.parentElement;
+    if (!bubble) return;
+    var existing = bubble.querySelector('.stream-status');
+    if (!state.statusText) {
+      if (existing) existing.remove();
+      return;
+    }
+    var html = '<span class="status-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      H.escapeHtml(state.statusText);
+    if (existing) { existing.innerHTML = html; return; }
+    var el = document.createElement('div');
+    el.className = 'stream-status';
+    el.innerHTML = html;
+    bubble.insertBefore(el, body);
+  }
+
+  function clearStreamStatus() {
+    if (!state.statusText) return;
+    state.statusText = '';
+    updateStreamStatus();
   }
 
   /* ---------- Routage ---------- */
@@ -448,6 +474,7 @@
         renderMessages();
         var lastBubble = $('message-list').querySelector('.bubble--assistant:last-child .bubble-body');
         if (lastBubble) lastBubble.setAttribute('data-streaming', '1');
+        updateStreamStatus();
         await M.streamChat({
           apiKey: settings.apiKey,
           model: conversation.model,
@@ -458,6 +485,7 @@
         });
       },
       onDelta: function (chunk) {
+        clearStreamStatus();
         state.streamingText += chunk;
         var idx = lastAssistantIndex();
         if (idx >= 0) state.messages[idx].content = state.streamingText;
@@ -495,10 +523,15 @@
       temperature: settings.temperature,
       signal: state.controller.signal,
       onProgress: function (p) {
-        state.streamingText = '\u23f3 Pr\u00e9paration du moteur local : ' + Math.round(p * 100) + ' %';
-        updateStreamingBubble();
+        state.statusText = '\u23f3 Pr\u00e9paration du moteur local : ' + Math.round(p * 100) + ' %';
+        updateStreamStatus();
+      },
+      onReady: function () {
+        state.statusText = '\u2728 R\u00e9fl\u00e9chit\u2026';
+        updateStreamStatus();
       },
       onDelta: function (chunk) {
+        clearStreamStatus();
         state.streamingText += chunk;
         var idx = lastAssistantIndex();
         if (idx >= 0) state.messages[idx].content = state.streamingText;
@@ -550,6 +583,9 @@
     scrollToBottom(true);
     setStreamingUi(true);
     state.streamingText = '';
+    state.statusText = settings.engine === 'local'
+      ? '\u23f3 Pr\u00e9paration du moteur local\u2026'
+      : '\u2728 R\u00e9fl\u00e9chit\u2026';
     state.lastPersistAt = Date.now();
     state.controller = new AbortController();
 
@@ -561,6 +597,7 @@
         bodyEl = lastBubble;
       }
     } catch (e) { bodyEl = null; }
+    updateStreamStatus();
 
     try {
       if (settings.engine === 'local') {
@@ -575,6 +612,7 @@
         temperature: settings.temperature,
         signal: state.controller.signal,
         onDelta: function (chunk) {
+          clearStreamStatus();
           state.streamingText += chunk;
           if (bodyEl) {
             var now = Date.now();
@@ -602,6 +640,7 @@
     } finally {
       state.controller = null;
       state.streamingText = '';
+      state.statusText = '';
       setStreamingUi(false);
       renderMessages();
       scrollToBottom(false);
