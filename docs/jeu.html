@@ -79,6 +79,7 @@
     .top-scores span b { color: #ffd166; }
     .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
     .fx-legend { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: 12px; color: #8d8578; }
+    .diff-active { border-color: #ffd166 !important; color: #ffd166 !important; background: rgba(255, 209, 102, 0.1) !important; }
     .fx-legend span { background: rgba(255, 255, 255, 0.04); border-radius: 8px; padding: 4px 8px; }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
@@ -106,6 +107,11 @@
       <span>🛡️ pare un coup</span>
       <span>🧲 attire les braises</span>
       <span>✨ points doublés</span>
+    </div>
+    <div class="row" id="diff-row">
+      <button class="btn ghost" data-diff="calm" type="button">🌿 Calme</button>
+      <button class="btn ghost diff-active" data-diff="normal" type="button">🔥 Normal</button>
+      <button class="btn ghost" data-diff="intense" type="button">⚡ Intense</button>
     </div>
     <button class="btn" id="btn-play">JOUER</button>
     <p class="best" id="start-best"></p>
@@ -191,6 +197,8 @@
   var targetX = 0.5;
   var fx = { shield: false, magnet: 0, dbl: 0 };
   var soundOn = true;
+  var difficulty = 'normal';
+  var DIFF = { calm: 0.72, normal: 1, intense: 1.35 };
   try { soundOn = localStorage.getItem(KEY_SOUND) !== 'off'; } catch (e) {}
 
   function resize() {
@@ -218,7 +226,7 @@
     lives = 3;
     combo = 0;
     comboTimer = 0;
-    speed = 1;
+    speed = DIFF[difficulty] || 1;
     spawnEmber = 0;
     spawnShard = 0;
     spawnPower = 7;
@@ -338,15 +346,15 @@
     spawnShard -= dt;
     spawnPower -= dt;
     if (spawnEmber <= 0) {
-      embers.push({ x: Math.random() * (W - 60) + 30, y: -30, vy: 150 + 90 * speed, r: 11, bob: Math.random() * Math.PI * 2 });
-      spawnEmber = Math.max(0.32, 0.9 - 0.07 * speed);
+      embers.push({ x: Math.random() * (W - 60) + 30, y: -30, vy: (150 + 90 * speed) * (DIFF[difficulty] || 1), r: 11, bob: Math.random() * Math.PI * 2 });
+      spawnEmber = Math.max(0.32, (0.9 - 0.07 * speed) / (DIFF[difficulty] || 1));
     }
     if (spawnShard <= 0) {
       var count = speed > 5 && Math.random() < 0.35 ? 2 : 1;
       for (var i = 0; i < count; i++) {
-        shards.push({ x: Math.random() * (W - 50) + 25, y: -40, vy: 210 + 110 * speed, r: 13, rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 5 });
+        shards.push({ x: Math.random() * (W - 50) + 25, y: -40, vy: (210 + 110 * speed) * (DIFF[difficulty] || 1), r: 13, rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 5 });
       }
-      spawnShard = Math.max(0.5, 1.6 - 0.13 * speed);
+      spawnShard = Math.max(0.5, (1.6 - 0.13 * speed) / (DIFF[difficulty] || 1));
     }
     if (spawnPower <= 0) {
       var type = POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)];
@@ -372,7 +380,7 @@
   }
 
   function update(dt) {
-    speed += dt * 0.12;
+    speed += dt * 0.12 * (DIFF[difficulty] || 1);
 
     if (fx.magnet > 0) fx.magnet -= dt;
     if (fx.dbl > 0) fx.dbl -= dt;
@@ -436,6 +444,7 @@
           combo = 0;
           invincible = 1.6;
           shake = 0.3;
+          if (navigator.vibrate) navigator.vibrate(120);
           burst(obj.x, obj.y, ['#5a5a6e', '#3a3a4e', '#8d8578'], 20, 240);
           beep(130, 0.3, 'sawtooth', 0.1);
         }
@@ -641,6 +650,7 @@
     el.hud.classList.add('hidden');
     el.overScore.textContent = String(score);
     var isRecord = score > 0 && recordScore(score);
+    if (isRecord && navigator.vibrate) navigator.vibrate([60, 40, 60]);
     if (score > best) { best = score; try { localStorage.setItem(KEY_BEST, String(best)); } catch (e) {} }
     el.overBest.innerHTML = isRecord
       ? '🏆 <b style="color:#ffd166">NOUVEAU RECORD !</b>'
@@ -664,7 +674,7 @@
   }
 
   function shareScore() {
-    var text = 'J\u2019ai marqu\u00e9 ' + score + ' points sur Prism Flame \uD83D\uDD25 \u2014 bats mon score !';
+    var text = 'J\u2019ai marqu\u00e9 ' + score + ' points sur Prism Flame \uD83D\uDD25 (mode ' + difficulty + ') \u2014 bats mon score !';
     if (navigator.share) {
       navigator.share({ title: 'Prism Flame', text: text, url: location.href }).catch(function () {});
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -676,6 +686,15 @@
     document.getElementById('btn-sound').textContent = soundOn ? '\uD83D\uDD0A Son' : '\uD83D\uDD07 Muet';
   }
 
+  var diffButtons = document.querySelectorAll('#diff-row [data-diff]');
+  for (var db = 0; db < diffButtons.length; db++) {
+    diffButtons[db].addEventListener('click', function (event) {
+      difficulty = event.currentTarget.getAttribute('data-diff');
+      for (var k = 0; k < diffButtons.length; k++) diffButtons[k].classList.remove('diff-active');
+      event.currentTarget.classList.add('diff-active');
+      beep(500, 0.08, 'triangle', 0.05);
+    });
+  }
   document.getElementById('btn-play').addEventListener('click', startGame);
   document.getElementById('btn-retry').addEventListener('click', startGame);
   document.getElementById('btn-share').addEventListener('click', shareScore);

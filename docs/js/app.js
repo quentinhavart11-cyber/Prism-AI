@@ -464,6 +464,15 @@
         ', il est ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) +
         ' (heure de l\u2019appareil de l\u2019utilisateur).';
     } catch (e) {}
+    if (trimmed.length >= MAX_HISTORY_MESSAGES) {
+      var firstUser = null;
+      for (var f = 0; f < trimmed.length; f++) {
+        if (trimmed[f].role === 'user' && trimmed[f].content) { firstUser = trimmed[f].content; break; }
+      }
+      if (firstUser) {
+        systemContent += ' Contexte du d\u00e9but de la conversation (tronqu\u00e9) : \u00ab' + firstUser.slice(0, 300) + '\u00bb.';
+      }
+    }
     var payload = [{ role: 'system', content: systemContent }];
     var trimmed = history.filter(function (m) {
       if (m.role === 'tool') return true;
