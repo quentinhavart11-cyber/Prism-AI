@@ -9,6 +9,7 @@
   var CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3';
   var MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
   var MAX_NEW_TOKENS = 256;
+  var PIPELINE_TIMEOUT_MS = 180000;
 
   var libPromise = null;
   var generatorPromise = null;
@@ -50,7 +51,7 @@
         var device = hasGpu ? 'webgpu' : 'wasm';
         var dtype = hasGpu ? 'q4f16' : 'q4';
         var seen = 0;
-        return mod
+        var pipelinePromise = mod
           .pipeline('text-generation', MODEL_ID, {
             dtype: dtype,
             device: device,
@@ -67,16 +68,24 @@
           .then(function (generator) {
             generator._prismDevice = device;
             return generator;
-          })
-          .catch(function (err) {
-            generatorPromise = null;
-            if (device === 'webgpu') {
-              forceWasm = true;
-              return getGenerator(onProgress);
-            }
-            if (err && err.prismaError) throw err;
-            throw prismError('local_download', { detail: String((err && err.message) || err) });
           });
+
+        var watchdog = new Promise(function (_, reject) {
+          setTimeout(function () {
+            reject(prismError('local_timeout'));
+          }, PIPELINE_TIMEOUT_MS);
+        });
+
+        return Promise.race([pipelinePromise, watchdog]).catch(function (err) {
+          generatorPromise = null;
+          if (err && err.prismaError && err.prismaError.type === 'local_timeout') throw err;
+          if (device === 'webgpu') {
+            forceWasm = true;
+            return getGenerator(onProgress);
+          }
+          if (err && err.prismaError) throw err;
+          throw prismError('local_download', { detail: String((err && err.message) || err) });
+        });
       })
       .catch(function (err) {
         generatorPromise = null;

@@ -58,6 +58,7 @@
       case 'unsupported': return "Ton navigateur est trop ancien pour le mode sans compte. Mets Chrome ou Brave \u00e0 jour, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
       case 'local_download': return "Premi\u00e8re utilisation du mode sans compte : il faut Internet une fois pour t\u00e9l\u00e9charger le mod\u00e8le (~350 Mo). Reconnecte-toi puis r\u00e9essaie.";
       case 'local_runtime': return "Le moteur local a rencontr\u00e9 un probl\u00e8me. R\u00e9essaie, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
+      case 'local_timeout': return "Le d\u00e9marrage de l'IA a trop dur\u00e9 (plus de 3 minutes). Appuie sur \u00ab \u21bb R\u00e9essayer \u00bb : la deuxi\u00e8me fois est plus rapide, le mod\u00e8le est d\u00e9j\u00e0 t\u00e9l\u00e9charg\u00e9.";
       case 'payment': return "Ton compte cloud n'a pas de cr\u00e9dits activ\u00e9s. Active le plan gratuit sur la console du fournisseur \u2014 ou appuie sur \u00ab Passer au mode sans compte \u00bb ci-dessous.";
       case 'server': return "Le serveur IA rencontre un problème (code " + (error.status || '?') + "). Réessaie.";
       case 'network': return "Pas de connexion réseau. Vérifie Internet puis réessaie.";
@@ -534,6 +535,12 @@
   }
 
   var localFirstTokenTimer = null;
+  var localInstallTimer = null;
+  var localInstallStart = 0;
+
+  function stopInstallTimer() {
+    if (localInstallTimer) { clearInterval(localInstallTimer); localInstallTimer = null; }
+  }
 
   async function streamLocalTurn(conversation, settings) {
     var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
@@ -546,12 +553,25 @@
       temperature: settings.temperature,
       signal: state.controller.signal,
       onProgress: function (p) {
-        state.statusText = p >= 1
-          ? '\uD83E\uDDE0 L\'IA s\'installe dans ton t\u00e9l\u00e9phone\u2026'
-          : '\ud83d\udce5 T\u00e9l\u00e9chargement de l\'IA : ' + Math.round(p * 100) + ' % (une seule fois)';
+        if (p >= 1) {
+          if (!localInstallTimer) {
+            localInstallStart = Date.now();
+            state.statusText = "\uD83E\uDDE0 L'IA s'installe dans ton t\u00e9l\u00e9phone\u2026 (0 s)";
+            updateStreamStatus();
+            localInstallTimer = setInterval(function () {
+              var secs = Math.round((Date.now() - localInstallStart) / 1000);
+              state.statusText = "\uD83E\uDDE0 L'IA s'installe dans ton t\u00e9l\u00e9phone\u2026 (" + secs + " s)";
+              updateStreamStatus();
+            }, 1000);
+          }
+          return;
+        }
+        stopInstallTimer();
+        state.statusText = '\ud83d\udce5 T\u00e9l\u00e9chargement de l\'IA : ' + Math.round(p * 100) + ' % (une seule fois)';
         updateStreamStatus();
       },
       onReady: function () {
+        stopInstallTimer();
         state.statusText = '\u2728 R\u00e9fl\u00e9chit\u2026';
         updateStreamStatus();
         localFirstTokenTimer = setTimeout(function () {
@@ -562,6 +582,7 @@
         }, 60000);
       },
       onDelta: function (chunk) {
+        stopInstallTimer();
         if (localFirstTokenTimer) { clearTimeout(localFirstTokenTimer); localFirstTokenTimer = null; }
         clearStreamStatus();
         state.streamingText += chunk;
@@ -670,6 +691,7 @@
     } catch (err) {
       handleStreamError(err);
     } finally {
+      stopInstallTimer();
       if (localFirstTokenTimer) { clearTimeout(localFirstTokenTimer); localFirstTokenTimer = null; }
       state.controller = null;
       state.streamingText = '';
