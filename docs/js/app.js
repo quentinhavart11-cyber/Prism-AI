@@ -250,6 +250,7 @@
     $('btn-settings').classList.toggle('hidden', name === 'settings');
     $('btn-export').classList.toggle('hidden', name !== 'chat');
     if ($('btn-copy-all')) $('btn-copy-all').classList.toggle('hidden', name !== 'chat');
+    if ($('btn-share-conv')) $('btn-share-conv').classList.toggle('hidden', name !== 'chat');
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger' };
     $('topbar-title').textContent = titles[name];
     $('btn-new-conversation').classList.toggle('hidden', name !== 'conversations');
@@ -1061,9 +1062,9 @@
 
   /* ---------- Événements ---------- */
 
-  function copyWholeConversation() {
+  function conversationPlainText() {
     var conversation = S.getConversation(state.activeId);
-    if (!conversation) return;
+    if (!conversation) return null;
     var lines = [conversation.title, ''];
     for (var i = 0; i < state.messages.length; i++) {
       var m = state.messages[i];
@@ -1072,7 +1073,24 @@
       lines.push(m.content || '(vide)');
       lines.push('');
     }
-    copyText(lines.join('\n'), $('btn-copy-all'));
+    return { title: conversation.title, text: lines.join('\n') };
+  }
+
+  function shareConversation() {
+    var data = conversationPlainText();
+    if (!data) return;
+    if (navigator.share) {
+      navigator.share({ title: data.title, text: data.text }).catch(function () {});
+      return;
+    }
+    copyText(data.text, $('btn-share-conv'));
+    toast('Partage non disponible \u2014 conversation copiée.');
+  }
+
+  function copyWholeConversation() {
+    var data = conversationPlainText();
+    if (!data) return;
+    copyText(data.text, $('btn-copy-all'));
     toast('Conversation copiée dans le presse-papiers.');
   }
 
@@ -1132,6 +1150,7 @@
     $('btn-back').addEventListener('click', function () { location.hash = ''; });
     $('btn-export').addEventListener('click', exportConversation);
     if ($('btn-copy-all')) $('btn-copy-all').addEventListener('click', copyWholeConversation);
+    if ($('btn-share-conv')) $('btn-share-conv').addEventListener('click', shareConversation);
 
     var searchEl = $('conv-search');
     if (searchEl) {

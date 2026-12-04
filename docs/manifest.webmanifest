@@ -9,6 +9,20 @@
   "orientation": "portrait-primary",
   "background_color": "#0b0b12",
   "theme_color": "#0b0b12",
+  "shortcuts": [
+    {
+      "name": "Réglages",
+      "url": "./#/settings"
+    },
+    {
+      "name": "Guide",
+      "url": "./#/help"
+    },
+    {
+      "name": "Télécharger l'app",
+      "url": "./#/download"
+    }
+  ],
   "icons": [
     {
       "src": "icons/logo.png",
