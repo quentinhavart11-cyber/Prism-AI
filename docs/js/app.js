@@ -447,6 +447,12 @@
     else if (style && style.id === 'detailed') systemContent += ' Réponds de façon détaillée et structurée : étapes numérotées, exemples concrets, explications complètes.';
     var notes = S.buildImprovementNotes ? S.buildImprovementNotes() : '';
     if (notes) systemContent += ' ' + notes;
+    try {
+      var now = new Date();
+      systemContent += ' Contexte temporel : nous sommes le ' + now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
+        ', il est ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) +
+        ' (heure de l\u2019appareil de l\u2019utilisateur).';
+    } catch (e) {}
     var payload = [{ role: 'system', content: systemContent }];
     var trimmed = history.filter(function (m) {
       if (m.role === 'tool') return true;
@@ -1057,6 +1063,11 @@
   function updateSendButtonState() {
     if (!state.streaming) {
       $('btn-send').disabled = $('message-input').value.trim().length === 0;
+    }
+    var counter = $('input-count');
+    if (counter) {
+      var value = $('message-input').value.trim();
+      counter.textContent = value.length > 0 ? value.split(/\s+/).filter(Boolean).length + ' mots' : '';
     }
   }
 
