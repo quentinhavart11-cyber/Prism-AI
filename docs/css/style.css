@@ -723,6 +723,12 @@ body:has(#tabbar:not(.hidden)) .view { min-height: calc(100vh - 66px - 76px); }
   padding: 10px 0 14px;
   background: linear-gradient(180deg, transparent 0%, rgba(11, 11, 18, 0.88) 28%);
 }
+.draft-chip {
+  padding: 6px 12px;
+  font-size: 12px;
+  margin-bottom: 2px;
+  flex-shrink: 0;
+}
 .input-count {
   position: absolute;
   top: -18px;

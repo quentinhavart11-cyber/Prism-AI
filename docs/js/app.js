@@ -229,6 +229,8 @@
     if (existing) { existing.innerHTML = html; return; }
     var el = document.createElement('div');
     el.className = 'stream-status';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
     el.innerHTML = html;
     bubble.insertBefore(el, body);
   }
@@ -365,6 +367,7 @@
     inputEl.value = S.loadDraft(conversation.id);
     autoResizeInput();
     updateSendButtonState();
+    updateDraftChip();
     inputEl.focus();
   }
 
@@ -873,6 +876,7 @@
       setStreamingUi(false);
       renderMessages();
       scrollToBottom(false);
+      updateDraftChip();
       $('message-input').focus();
     }
   }
@@ -1079,6 +1083,13 @@
     input.style.height = Math.min(input.scrollHeight, 140) + 'px';
   }
 
+  function updateDraftChip() {
+    var chip = $('btn-clear-draft');
+    if (!chip) return;
+    var hasDraft = $('message-input').value.length > 0;
+    chip.classList.toggle('hidden', !hasDraft);
+  }
+
   function updateSendButtonState() {
     if (!state.streaming) {
       $('btn-send').disabled = $('message-input').value.trim().length === 0;
@@ -1181,6 +1192,17 @@
     $('btn-export').addEventListener('click', exportConversation);
     if ($('btn-copy-all')) $('btn-copy-all').addEventListener('click', copyWholeConversation);
     if ($('btn-share-conv')) $('btn-share-conv').addEventListener('click', shareConversation);
+    if ($('btn-clear-draft')) {
+      $('btn-clear-draft').addEventListener('click', function () {
+        var inputEl = $('message-input');
+        inputEl.value = '';
+        S.clearDraft(state.activeId);
+        autoResizeInput();
+        updateSendButtonState();
+        updateDraftChip();
+        inputEl.focus();
+      });
+    }
 
     var searchEl = $('conv-search');
     if (searchEl) {
@@ -1323,6 +1345,7 @@
       autoResizeInput();
       updateSendButtonState();
       S.saveDraft(state.activeId, input.value);
+      updateDraftChip();
     });
     input.addEventListener('keydown', function (event) {
       if (event.key === 'Enter' && !event.shiftKey) {
