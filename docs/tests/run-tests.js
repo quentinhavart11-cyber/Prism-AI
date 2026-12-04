@@ -437,6 +437,22 @@ test('loadDraft : jamais d\'exception sur entrées invalides', () => {
   assert.strictEqual(S.loadDraft('test-id-2'), '');
 });
 
+console.log('\n— Épinglage —');
+
+test('togglePin : épingle puis désépingle une conversation', () => {
+  const conv = S.createConversation(S.loadSettings());
+  assert.strictEqual(S.togglePin(conv.id).pinned, true);
+  assert.strictEqual(S.getConversation(conv.id).pinned, true);
+  assert.strictEqual(S.togglePin(conv.id).pinned, false);
+  assert.strictEqual(S.getConversation(conv.id).pinned, false);
+  S.deleteConversation(conv.id);
+});
+
+test('togglePin : id inconnu → null sans exception', () => {
+  assert.strictEqual(S.togglePin('id-inexistant'), null);
+  assert.strictEqual(S.togglePin(null), null);
+});
+
 console.log('\n— Statistiques et nettoyage —');
 
 test('getStats : compte conversations, messages et feedback', () => {

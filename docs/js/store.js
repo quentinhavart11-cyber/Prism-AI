@@ -201,6 +201,12 @@
     return null;
   }
 
+  function togglePin(id) {
+    var conversation = getConversation(id);
+    if (!conversation) return null;
+    return touchConversation(id, { pinned: !conversation.pinned });
+  }
+
   function deleteConversation(id) {
     saveConversations(loadConversations().filter(function (c) { return c.id !== id; }));
     storageRemove(KEYS.messages + id);
@@ -389,6 +395,7 @@
     createConversation: createConversation,
     getConversation: getConversation,
     touchConversation: touchConversation,
+    togglePin: togglePin,
     deleteConversation: deleteConversation,
     loadMessages: loadMessages,
     saveMessages: saveMessages,

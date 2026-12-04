@@ -332,6 +332,13 @@ body:has(#tabbar:not(.hidden)) .view { min-height: calc(100vh - 66px - 76px); }
   box-shadow: 0 4px 20px rgba(var(--accent-rgb), 0.12);
   transform: translateY(-1px);
 }
+.conversation-card--pinned {
+  border-color: rgba(var(--accent-rgb), 0.5);
+  box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.1);
+}
+.conversation-card--pinned .conv-accent { opacity: 1; }
+.conv-pin { color: var(--muted); }
+.conv-pin--active { color: var(--amber); }
 .conversation-card .conv-main { flex: 1; min-width: 0; }
 .conversation-card .conv-title {
   font-weight: 600;
