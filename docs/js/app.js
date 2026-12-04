@@ -121,7 +121,7 @@
         ? 'en cours\u2026'
         : (message.ok ? 'termin\u00e9' : 'erreur');
       return '<details class="tool-event' + (message.ok === false ? ' tool-event--error' : '') + '">' +
-        '<summary>\u2699\ufe0f Ex\u00e9cution de code \u00b7 ' + status + '</summary>' +
+        '<summary>' + (message.lang === 'search-web' ? '\ud83d\udd0e Recherche web' : '\u2699\ufe0f Ex\u00e9cution de code') + ' \u00b7 ' + status + '</summary>' +
         codeBlockHtml(message.code || '', 'javascript') +
         '<div class="tool-output">' + H.escapeHtml(message.output || '') + '</div>' +
         '</details>';
@@ -486,6 +486,7 @@
     await A.runAgentLoop({
       apiMessages: apiMessages,
       runJavaScript: R.runJavaScript,
+      searchWeb: (typeof window !== 'undefined' && window.PrismSearch) ? window.PrismSearch.search : null,
       maxRounds: 6,
       streamFn: async function (messages, onChunk) {
         state.streamingText = '';
@@ -514,7 +515,7 @@
       onToolStart: function (tool) {
         var idx = lastAssistantIndex();
         if (idx >= 0) state.messages[idx].content = state.streamingText;
-        state.messages.push({ role: 'tool', code: tool.code, output: '', ok: null, createdAt: Date.now() });
+        state.messages.push({ role: 'tool', code: tool.code, lang: tool.lang, output: '', ok: null, createdAt: Date.now() });
         S.saveMessages(state.activeId, state.messages);
         renderMessages();
         scrollToBottom(true);

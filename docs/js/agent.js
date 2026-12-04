@@ -8,30 +8,43 @@
 
   var TOOL_LANG = 'run-js';
 
+  var SEARCH_LANG = 'search-web';
+
   var TOOL_INSTRUCTIONS = [
     '',
-    'Tu es un agent autonome avec accès à un interpréteur JavaScript RÉEL. Protocole :',
-    '1. Réfléchis au problème et décompose-le en étapes avant de répondre.',
-    '2. Dès qu\'un calcul, un traitement de données, une simulation ou une vérification est utile,',
-    '   écris un bloc :',
+    'Tu es un agent autonome qui s\'informe et se v\u00e9rifie avant de r\u00e9pondre. Protocole :',
+    '1. R\u00e9fl\u00e9chis au probl\u00e8me et d\u00e9compose-le en \u00e9tapes avant de r\u00e9pondre.',
+    '2. Pour tout calcul, traitement de donn\u00e9es, simulation ou v\u00e9rification, \u00e9cris un bloc :',
     '```run-js',
-    '// ton code — définit une variable `result` et/ou utilise console.log()',
+    '// ton code \u2014 d\u00e9finit une variable `result` et/ou utilise console.log()',
     '```',
-    'Le code sera exécuté pour de vrai et tu recevras le résultat. N\'invente JAMAIS un résultat : exécute-le.',
-    '3. Si l\'exécution renvoie une erreur, corrige ton code et relance-le au lieu de deviner.',
-    '4. Utilise l\'outil autant de fois que nécessaire, puis donne ta réponse finale en français,',
-    '   en t\'appuyant sur les résultats réellement obtenus.',
+    'Le code sera ex\u00e9cut\u00e9 pour de vrai et tu recevras le r\u00e9sultat. N\'invente JAMAIS un r\u00e9sultat : ex\u00e9cute-le.',
+    '3. Pour tout fait pr\u00e9cis, dat\u00e9, chiffr\u00e9 ou que tu n\'es pas certain de conna\u00eetre, INFORME-TOI',
+    '   avant de r\u00e9pondre en \u00e9crivant un bloc :',
+    '```search-web',
+    'ta requ\u00eate de recherche',
+    '```',
+    'Tu recevras des r\u00e9sultats de recherche r\u00e9els. Cite ce que tu as trouv\u00e9 au lieu de deviner.',
+    '4. Si une ex\u00e9cution renvoie une erreur, corrige ton code et relance-le au lieu de deviner.',
+    '5. Avant ta r\u00e9ponse finale, relis-toi : chaque affirmation est-elle v\u00e9rifi\u00e9e (ex\u00e9cution) ou',
+    '   document\u00e9e (recherche) ? Utilise les outils autant de fois que n\u00e9cessaire, puis r\u00e9ponds',
+    '   en fran\u00e7ais en t\'appuyant uniquement sur ce que tu as r\u00e9ellement obtenu.',
   ].join('\n');
 
   function extractToolCall(text) {
     if (!text) return null;
-    var re = new RegExp('```' + TOOL_LANG + '\\s*\\n([\\s\\S]*?)```', 'g');
-    var match;
-    var last = null;
-    while ((match = re.exec(text)) !== null) {
-      last = match;
+    var langs = [TOOL_LANG, SEARCH_LANG];
+    var best = null;
+    for (var i = 0; i < langs.length; i++) {
+      var re = new RegExp('```' + langs[i] + '\\s*\\n([\\s\\S]*?)```', 'g');
+      var match;
+      while ((match = re.exec(text)) !== null) {
+        if (!best || match.index > best.index) {
+          best = { lang: langs[i], code: match[1].trim(), full: match[0], index: match.index };
+        }
+      }
     }
-    return last ? { code: last[1].trim(), full: last[0] } : null;
+    return best;
   }
 
   function stringifyValue(value) {
@@ -68,6 +81,7 @@
     var apiMessages = options.apiMessages;
     var streamFn = options.streamFn;
     var runJavaScript = options.runJavaScript;
+    var searchWeb = options.searchWeb;
     var onDelta = options.onDelta || function () {};
     var onToolStart = options.onToolStart || function () {};
     var onToolEnd = options.onToolEnd || function () {};
@@ -97,7 +111,14 @@
 
       apiMessages.push({ role: 'assistant', content: text });
       onToolStart(tool);
-      var result = await runJavaScript(tool.code, toolTimeoutMs);
+      var result;
+      if (tool.lang === SEARCH_LANG) {
+        result = typeof searchWeb === 'function'
+          ? await searchWeb(tool.code, toolTimeoutMs)
+          : { ok: false, error: 'recherche indisponible' };
+      } else {
+        result = await runJavaScript(tool.code, toolTimeoutMs);
+      }
       toolRuns++;
       onToolEnd(tool, result);
       apiMessages.push({ role: 'user', content: buildToolFeedback(result) });
@@ -109,6 +130,7 @@
 
   var api = {
     TOOL_LANG: TOOL_LANG,
+    SEARCH_LANG: SEARCH_LANG,
     TOOL_INSTRUCTIONS: TOOL_INSTRUCTIONS,
     extractToolCall: extractToolCall,
     formatToolResult: formatToolResult,

@@ -9,6 +9,7 @@ const assert = require('assert');
 const path = require('path');
 
 const R = require(path.join(__dirname, '..', 'js', 'runner.js'));
+const SR = require(path.join(__dirname, '..', 'js', 'search.js'));
 const A = require(path.join(__dirname, '..', 'js', 'agent.js'));
 const L = require(path.join(__dirname, '..', 'js', 'local.js'));
 
@@ -230,6 +231,71 @@ async function run() {
     } catch (e) {
       assert.strictEqual(e.prismaError.type, 'local_download');
     }
+  });
+
+  console.log('\n— Auto-information (recherche web) —');
+
+  await test('extraction du bloc search-web', () => {
+    const call = A.extractToolCall('Je vérifie.\n```search-web\ncapitale de l\'Australie\n```');
+    assert.strictEqual(call.lang, 'search-web');
+    assert.strictEqual(call.code, 'capitale de l\'Australie');
+    assert.strictEqual(A.extractToolCall('```search-web\ntest\n```').lang, 'search-web');
+  });
+
+  await test('le dernier outil gagne quand les deux sont présents', () => {
+    const call = A.extractToolCall('```run-js\nvar a = 1;\n```\npuis\n```search-web\nquery\n```');
+    assert.strictEqual(call.lang, 'search-web');
+  });
+
+  await test('boucle agent avec recherche web réussie', async () => {
+    let searches = 0;
+    const messages = [];
+    const out = await A.runAgentLoop({
+      apiMessages: messages,
+      runJavaScript: async () => { throw new Error('ne doit pas être appelé'); },
+      searchWeb: async () => { searches++; return { ok: true, result: 'Canberra est la capitale de l’Australie.' }; },
+      maxRounds: 3,
+      streamFn: async function (msgs, onChunk) {
+        if (messages.length === 0) {
+          onChunk('Je cherche.\n```search-web\ncapitale australie\n```');
+        } else {
+          onChunk('D’après ma recherche : Canberra.');
+        }
+      },
+    });
+    assert.strictEqual(searches, 1);
+    assert.strictEqual(out.rounds, 2);
+    assert.strictEqual(out.toolRuns, 1);
+    assert.strictEqual(out.text, 'D’après ma recherche : Canberra.');
+  });
+
+  await test('recherche indisponible → erreur propre réinjectée, pas de crash', async () => {
+    const out = await A.runAgentLoop({
+      apiMessages: [],
+      runJavaScript: async () => ({ ok: true, result: null }),
+      searchWeb: null,
+      maxRounds: 2,
+      streamFn: async function (msgs, onChunk) {
+        if (msgs.length === 0) onChunk('```search-web\nq\n```');
+        else onChunk('OK.');
+      },
+    });
+    assert.strictEqual(out.toolRuns, 1);
+    assert.strictEqual(out.text, 'OK.');
+  });
+
+  await test('URLs Wikipedia sans clé, origin=* (CORS)', () => {
+    const u = SR.buildSearchUrl('tour eiffel', 'fr');
+    assert.ok(u.indexOf('https://fr.wikipedia.org/w/api.php') === 0);
+    assert.ok(u.indexOf('origin=*') !== -1);
+    assert.ok(u.indexOf('srsearch=tour%20eiffel') !== -1);
+  });
+
+  await test('parsing des résultats (titres + extraits)', () => {
+    assert.strictEqual(SR.formatSearchResults({ query: { search: [{ title: 'A' }, { title: 'B' }] } }), 'A ; B');
+    assert.strictEqual(SR.formatSearchResults({ query: { search: [] } }), 'Aucun résultat.');
+    assert.strictEqual(SR.pickExtracts({ query: { pages: { '1': { extract: '  Résumé  ' } } } }), 'Résumé');
+    assert.strictEqual(SR.pickExtracts({}), '');
   });
 
   console.log('\n— Résultat —');
