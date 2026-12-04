@@ -119,6 +119,15 @@ La version web est une **PWA complète** :
 - **Export** d'une conversation en `.txt` (bouton flèche dans le chat)
 - **CI GitHub Actions** : syntaxe + 26 tests unitaires + 18 tests mode agent rejoués automatiquement à chaque push sur `docs/` (`.github/workflows/web-tests.yml`)
 
+# ✨ Web v1.3 — optimisations et autonomie
+
+- **Markdown riche** dans les réponses : titres, listes, **gras**, *italique*, `code inline`, liens cliquables (uniquement https, anti-XSS testé)
+- **Rendu 60 FPS** : l'affichage du texte qui arrive est limité à un rendu par frame (`requestAnimationFrame`), quel que soit le débit
+- **Bouton « ↻ Réessayer »** : en cas d'erreur réseau, un clic relance le dernier message
+- **Recherche** dans les conversations (barre en haut de la liste)
+- **Guide intégré** (#/help, aussi depuis l'accueil et les Réglages) : obtenir une clé, configurer, installer comme app, dépannage — l'app est autonome, sans assistance extérieure
+- **58 tests automatisés** (33 unitaires + 18 agent + 7 intégration serveur simulé) rejoués par la CI
+
 # 🤖 Mode agent (v1.2) — l'IA exécute réellement du code
 
 Quand le **mode agent** est activé (Réglages → « Capacités agent », activé par défaut) :

@@ -36,7 +36,9 @@
       <div id="onboarding" class="onboarding hidden">
         <p>Pour discuter, colle ta clé API Mistral (gratuite sur console.mistral.ai).</p>
         <button class="btn-primary" id="btn-onboarding-settings">Configurer ma clé</button>
+        <button class="chip" id="btn-onboarding-help" type="button">📖 Ouvrir le guide</button>
       </div>
+      <input type="search" id="conv-search" class="conv-search" placeholder="Rechercher une conversation…" aria-label="Rechercher une conversation">
       <div id="conversation-list" class="conversation-list" role="list"></div>
       <div id="empty-conversations" class="empty-state hidden">
         <span class="empty-mark" aria-hidden="true"></span>
@@ -47,6 +49,9 @@
 
     <section id="view-chat" class="view hidden" aria-label="Conversation">
       <div id="message-list" class="message-list" role="log" aria-live="polite"></div>
+      <div id="retry-bar" class="retry-bar hidden">
+        <button class="retry-btn" id="btn-retry" type="button">↻ Réessayer le dernier message</button>
+      </div>
       <div class="input-bar">
         <textarea id="message-input" rows="1" placeholder="Pose ta question, colle ton code…" aria-label="Message"></textarea>
         <button class="send-btn" id="btn-send" aria-label="Envoyer" disabled>
@@ -68,6 +73,7 @@
         <p class="key-status" id="key-status">Clé manquante — colle ta clé ci-dessus</p>
         <p class="hint">Stockée uniquement sur cet appareil, jamais envoyée ailleurs qu'à api.mistral.ai.</p>
         <p class="hint"><a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">Obtenir une clé sur console.mistral.ai →</a></p>
+        <button class="chip" id="btn-help" type="button">📖 Guide d'utilisation</button>
       </div>
 
       <div class="settings-card">
@@ -89,6 +95,33 @@
         <h2>Capacités agent</h2>
         <button class="chip" id="chip-agent" type="button">Exécution de code JavaScript (mode agent)</button>
         <p class="hint">Quand c'est activé, Prism peut écrire du code, l'exécuter réellement et utiliser le résultat pour répondre, au lieu d'inventer des calculs.</p>
+      </div>
+    </section>
+
+    <section id="view-help" class="view hidden" aria-label="Guide">
+      <div class="settings-card">
+        <h2>1 · Obtenir ta clé (gratuite)</h2>
+        <p class="hint">Va sur <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">console.mistral.ai/api-keys</a>, crée un compte si besoin, clique « Create new key » et copie la clé (elle commence par sk-).</p>
+      </div>
+      <div class="settings-card">
+        <h2>2 · Configurer Prism</h2>
+        <p class="hint">Ouvre les Réglages (icône ⚙️ en haut à droite), colle la clé dans le champ. Quand le message sous le champ devient vert « ✓ Clé enregistrée », c'est prêt — rien d'autre à valider.</p>
+      </div>
+      <div class="settings-card">
+        <h2>3 · Discuter et coder</h2>
+        <p class="hint">Pose ta question ou colle ton code. Prism répond avec du code coloré, copiable en un clic. Tu peux arrêter une réponse avec le bouton ■, et si une erreur réseau survient, un bouton « Réessayer » apparaît.</p>
+      </div>
+      <div class="settings-card">
+        <h2>4 · Mode agent (exécution réelle de code)</h2>
+        <p class="hint">Activé par défaut : pour tout calcul, Prism écrit du code, l'exécute pour de vrai (bloc ⚙️ « Exécution de code ») et utilise le vrai résultat. Elle n'invente jamais un calcul. Tu peux le désactiver dans Réglages → Capacités agent.</p>
+      </div>
+      <div class="settings-card">
+        <h2>5 · Installer comme une application</h2>
+        <p class="hint">Sur téléphone : menu du navigateur → « Ajouter à l'écran d'accueil ». Sur ordinateur : icône d'installation dans la barre d'adresse. Prism fonctionne même hors ligne (seule la réponse de l'IA nécessite Internet).</p>
+      </div>
+      <div class="settings-card">
+        <h2>Problèmes courants</h2>
+        <p class="hint">» « Clé API refusée » : la clé est incomplète ou expirée — recolle-la.<br>» « Pas de connexion réseau » : vérifie Internet.<br>» « Trop de requêtes » : patiente 1 minute.<br>» Page blanche : recharge 2 fois la page (mise à jour).</p>
       </div>
     </section>
   </main>

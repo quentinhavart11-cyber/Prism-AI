@@ -469,6 +469,54 @@ input[type="range"] {
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* ---- Markdown riche ---- */
+.inline-code {
+  background: rgba(230, 57, 70, 0.12);
+  border: 1px solid rgba(230, 57, 70, 0.25);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.92em;
+  color: #ffb4a8;
+}
+.md-heading { font-weight: 700; color: var(--text); margin: 10px 0 4px; }
+.md-h1 { font-size: 1.25em; }
+.md-h2 { font-size: 1.15em; color: var(--amber); }
+.md-h3, .md-h4 { font-size: 1.05em; color: var(--amber); }
+.md-list { margin: 4px 0 8px; padding-left: 22px; }
+.md-list li { margin: 3px 0; }
+.seg-text a { color: var(--amber); text-decoration: underline; }
+.seg-text strong { color: var(--text); }
+
+/* ---- Barre reessayer ---- */
+.retry-bar { display: flex; justify-content: center; margin-bottom: 8px; }
+.retry-bar.hidden { display: none; }
+.retry-btn {
+  background: rgba(255, 140, 66, 0.12);
+  border: 1px solid rgba(255, 140, 66, 0.45);
+  color: var(--amber);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.retry-btn:active { transform: scale(0.97); }
+
+/* ---- Recherche conversations ---- */
+.conv-search {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+.conv-search:focus { border-color: var(--amber); }
+
 /* ---- Statut de la clé API ---- */
 .key-status {
   margin: 8px 0 0;

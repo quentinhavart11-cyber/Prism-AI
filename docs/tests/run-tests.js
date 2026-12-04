@@ -187,6 +187,57 @@ test('température bornée [0,1]', () => {
   assert.strictEqual(S.loadSettings().temperature >= 0 && S.loadSettings().temperature <= 1, true);
 });
 
+console.log('\n— Rendu Markdown (inline) —');
+
+test('échappement HTML strict (anti-XSS)', () => {
+  const html = P.renderInline('<img src=x onerror=alert(1)>');
+  assert.ok(!/<img/.test(html));
+  assert.ok(/&lt;img/.test(html));
+});
+
+test('gras, italique, code inline', () => {
+  assert.strictEqual(P.renderInline('**important**'), '<strong>important</strong>');
+  assert.strictEqual(P.renderInline('un *mot* seul'), 'un <em>mot</em> seul');
+  assert.strictEqual(P.renderInline('tape `npm test` stp'),
+    'tape <code class="inline-code">npm test</code> stp');
+});
+
+test('lien https transformé, lien javascript rejeté', () => {
+  const ok = P.renderInline('[Docs](https://example.com/a)');
+  assert.ok(ok.indexOf('<a href="https://example.com/a"') === 0);
+  assert.ok(/rel="noopener noreferrer"/.test(ok));
+  const bad = P.renderInline('[x](javascript:alert(1))');
+  assert.ok(!/<a /.test(bad));
+  assert.ok(/&lt;x&gt;\(javascript:alert\(1\)\)/.test(bad) || !/<a/.test(bad));
+});
+
+test('code inline protégé du gras/italique', () => {
+  const html = P.renderInline('`a**b` et **c**');
+  assert.ok(html.indexOf('<code class="inline-code">a**b</code>') !== -1);
+  assert.ok(/<strong>c<\/strong>/.test(html));
+});
+
+console.log('\n— Rendu Markdown (blocs) —');
+
+test('titre # et listes', () => {
+  const html = P.formatText('# Titre\n- un\n- deux\n\n1. premier\n2. second');
+  assert.ok(/class="md-heading md-h1">Titre</.test(html));
+  assert.ok(/<ul class="md-list"><li>un<\/li><li>deux<\/li><\/ul>/.test(html));
+  assert.ok(/<ol class="md-list"><li>premier<\/li><li>second<\/li><\/ol>/.test(html));
+});
+
+test('paragraphes simples et lignes vides', () => {
+  const html = P.formatText('ligne un\nligne deux\n\nautre paragraphe');
+  assert.ok(/<div class="seg-text">ligne un\nligne deux<\/div>/.test(html));
+  assert.ok(/<div class="seg-text">autre paragraphe<\/div>/.test(html));
+});
+
+test('injection dans un titre est échappée', () => {
+  const html = P.formatText('# <script>alert(1)</script>');
+  assert.ok(!/<script>/.test(html));
+  assert.ok(/&lt;script&gt;/.test(html));
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

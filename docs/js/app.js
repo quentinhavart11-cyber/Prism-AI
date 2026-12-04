@@ -30,6 +30,7 @@
     controller: null,
     streamingText: '',
     streamingMessageIndex: -1,
+    lastFailedText: null,
     lastPersistAt: 0,
   };
 
@@ -99,7 +100,7 @@
     for (var i = 0; i < segments.length; i++) {
       var seg = segments[i];
       if (seg.text !== undefined && seg.text !== null) {
-        html += '<div class="seg-text">' + H.escapeHtml(seg.text) + '</div>';
+        html += P.formatText(seg.text);
       } else if (seg.code !== undefined && seg.code !== null) {
         html += codeBlockHtml(seg.code, seg.language);
       }
@@ -142,12 +143,24 @@
     list.innerHTML = html;
   }
 
+  var pendingStreamFrame = 0;
+
+  function scheduleFrame(callback) {
+    if (typeof window !== 'undefined' && window.requestAnimationFrame) {
+      return window.requestAnimationFrame(callback);
+    }
+    return setTimeout(callback, 16);
+  }
+
   function updateStreamingBubble() {
-    var list = $('message-list');
-    var body = list.querySelector('.bubble-body[data-streaming="1"]');
-    if (!body) return;
-    body.innerHTML = segmentsHtml(state.streamingText, true);
-    scrollToBottom(false);
+    if (pendingStreamFrame) return;
+    pendingStreamFrame = scheduleFrame(function () {
+      pendingStreamFrame = 0;
+      var body = $('message-list').querySelector('.bubble-body[data-streaming="1"]');
+      if (!body) return;
+      body.innerHTML = segmentsHtml(state.streamingText, true);
+      scrollToBottom(false);
+    });
   }
 
   /* ---------- Routage ---------- */
@@ -156,10 +169,11 @@
     $('view-conversations').classList.toggle('hidden', name !== 'conversations');
     $('view-chat').classList.toggle('hidden', name !== 'chat');
     $('view-settings').classList.toggle('hidden', name !== 'settings');
+    $('view-help').classList.toggle('hidden', name !== 'help');
     $('btn-back').classList.toggle('hidden', name === 'conversations');
     $('btn-settings').classList.toggle('hidden', name === 'settings');
     $('btn-export').classList.toggle('hidden', name !== 'chat');
-    var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages' };
+    var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide' };
     $('topbar-title').textContent = titles[name];
     $('btn-new-conversation').classList.toggle('hidden', name !== 'conversations');
   }
@@ -178,6 +192,9 @@
       state.activeId = null;
       showView('settings');
       renderSettings();
+    } else if (hash === '#/help') {
+      state.activeId = null;
+      showView('help');
     } else {
       state.activeId = null;
       showView('conversations');
@@ -193,6 +210,14 @@
     var settings = S.loadSettings();
 
     $('onboarding').classList.toggle('hidden', !!settings.apiKey);
+
+    var searchEl = $('conv-search');
+    var query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    if (query) {
+      conversations = conversations.filter(function (c) {
+        return c.title.toLowerCase().indexOf(query) !== -1;
+      });
+    }
     $('empty-conversations').classList.toggle('hidden', conversations.length > 0);
 
     var html = '';
@@ -220,6 +245,8 @@
     state.messages = S.loadMessages(conversation.id);
     sealPendingToolMessage();
     state.streamingText = '';
+    state.lastFailedText = null;
+    updateRetryBar();
     showView('chat');
     $('topbar-title').textContent = conversation.title;
     renderMessages();
@@ -333,6 +360,18 @@
     if (changed) S.saveMessages(state.activeId, state.messages);
   }
 
+  function lastUserText() {
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      if (state.messages[i].role === 'user') return state.messages[i].content || '';
+    }
+    return '';
+  }
+
+  function updateRetryBar() {
+    var bar = $('retry-bar');
+    if (bar) bar.classList.toggle('hidden', !state.lastFailedText);
+  }
+
   function lastAssistantIndex() {
     for (var i = state.messages.length - 1; i >= 0; i--) {
       if (state.messages[i].role === 'assistant') return i;
@@ -343,6 +382,8 @@
   function handleStreamError(err) {
     sealPendingToolMessage();
     var prismaError = err && err.prismaError ? err.prismaError : { type: 'unknown' };
+    if (prismaError.type !== 'cancelled') state.lastFailedText = lastUserText();
+    updateRetryBar();
     var lastIndex = lastAssistantIndex();
     var lastAssistant = lastIndex >= 0 ? state.messages[lastIndex] : null;
     var isLastMessage = lastIndex === state.messages.length - 1;
@@ -505,6 +546,8 @@
       sealPendingToolMessage();
       S.saveMessages(state.activeId, state.messages);
       S.touchConversation(state.activeId);
+      state.lastFailedText = null;
+      updateRetryBar();
     } catch (err) {
       handleStreamError(err);
     } finally {
@@ -633,9 +676,30 @@
 
     $('btn-new-conversation').addEventListener('click', startNewConversation);
     $('btn-onboarding-settings').addEventListener('click', function () { location.hash = '#/settings'; });
+    $('btn-onboarding-help').addEventListener('click', function () { location.hash = '#/help'; });
+    $('btn-help').addEventListener('click', function () { location.hash = '#/help'; });
     $('btn-settings').addEventListener('click', function () { location.hash = '#/settings'; });
     $('btn-back').addEventListener('click', function () { location.hash = ''; });
     $('btn-export').addEventListener('click', exportConversation);
+
+    var searchEl = $('conv-search');
+    if (searchEl) {
+      searchEl.addEventListener('input', function () {
+        renderConversations();
+        $('empty-conversations').classList.toggle('hidden',
+          S.loadConversations().filter(function (c) {
+            return c.title.toLowerCase().indexOf(searchEl.value.trim().toLowerCase()) !== -1;
+          }).length > 0);
+      });
+    }
+    $('btn-retry').addEventListener('click', function () {
+      if (!state.lastFailedText || state.streaming) return;
+      var input = $('message-input');
+      input.value = state.lastFailedText;
+      autoResizeInput();
+      updateSendButtonState();
+      sendCurrentInput();
+    });
 
     $('conversation-list').addEventListener('click', function (event) {
       var del = event.target.closest('.conv-delete');

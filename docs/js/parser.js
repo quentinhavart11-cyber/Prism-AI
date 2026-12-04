@@ -66,7 +66,90 @@
     return t.length > 48 ? t.slice(0, 48) + '…' : t;
   }
 
-  var api = { parseMessage: parseMessage, parseSseLine: parseSseLine, deriveTitle: deriveTitle };
+  /* ---------- Rendu Markdown (texte brut -> HTML sûr) ---------- */
+
+  var INLINE_CODE_RE = /`([^`\n]+)`/g;
+  var LINK_RE = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
+  var BOLD_RE = /\*\*([^*\n]+)\*\*/g;
+  var ITALIC_RE = /(^|[\s(])\*([^\s*][^*\n]*?)\*(?=$|[\s).,!?;:])/g;
+
+  function escapeHtmlText(text) {
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderInline(text) {
+    var escaped = escapeHtmlText(text);
+    var codes = [];
+    escaped = escaped.replace(INLINE_CODE_RE, function (m, code) {
+      codes.push('<code class="inline-code">' + code + '</code>');
+      return '\u0000' + (codes.length - 1) + '\u0000';
+    });
+    escaped = escaped.replace(LINK_RE, function (m, label, url) {
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+    });
+    escaped = escaped.replace(BOLD_RE, '<strong>$1</strong>');
+    escaped = escaped.replace(ITALIC_RE, '$1<em>$2</em>');
+    escaped = escaped.replace(/\u0000(\d+)\u0000/g, function (m, i) { return codes[Number(i)]; });
+    return escaped;
+  }
+
+  function formatText(text) {
+    var lines = String(text || '').split('\n');
+    var html = '';
+    var listType = null;
+    var paragraph = [];
+
+    function flushParagraph() {
+      if (!paragraph.length) return;
+      html += '<div class="seg-text">' + renderInline(paragraph.join('\n')) + '</div>';
+      paragraph = [];
+    }
+    function flushList() {
+      if (!listType) return;
+      html += listType === 'ul' ? '</ul>' : '</ol>';
+      listType = null;
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var trimmed = line.trim();
+      var heading = trimmed.match(/^(#{1,4})\s+(.*)$/);
+      var ul = trimmed.match(/^[-*]\s+(.*)$/);
+      var ol = trimmed.match(/^\d+[.)]\s+(.*)$/);
+      if (heading) {
+        flushParagraph(); flushList();
+        html += '<div class="md-heading md-h' + heading[1].length + '">' + renderInline(heading[2]) + '</div>';
+      } else if (ul) {
+        flushParagraph();
+        if (listType !== 'ul') { flushList(); html += '<ul class="md-list">'; listType = 'ul'; }
+        html += '<li>' + renderInline(ul[1]) + '</li>';
+      } else if (ol) {
+        flushParagraph();
+        if (listType !== 'ol') { flushList(); html += '<ol class="md-list">'; listType = 'ol'; }
+        html += '<li>' + renderInline(ol[1]) + '</li>';
+      } else if (!trimmed) {
+        flushParagraph(); flushList();
+      } else {
+        flushList();
+        paragraph.push(line);
+      }
+    }
+    flushParagraph(); flushList();
+    return html;
+  }
+
+  var api = {
+    parseMessage: parseMessage,
+    parseSseLine: parseSseLine,
+    deriveTitle: deriveTitle,
+    renderInline: renderInline,
+    formatText: formatText,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.PrismParser = api;
 })(typeof window !== 'undefined' ? window : globalThis);
