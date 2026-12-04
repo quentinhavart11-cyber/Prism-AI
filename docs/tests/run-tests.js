@@ -517,6 +517,21 @@ test('clearAllData : vide le contenu mais garde les réglages', () => {
   S.saveSettings({ pseudo: pseudo || '' });
 });
 
+console.log('\n— Jeu Prism Flame —');
+
+test('jeu.html : script syntaxiquement valide et IDs essentiels présents', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
+  const match = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(match, 'script trouv\u00e9');
+  new Function(match[1].replace(/^\(function \(\) \{/, '').replace(/\}\)\(\);$/, 'return;'));
+  for (const id of ['cv', 'hud', 'hud-score', 'hud-lives', 'btn-play', 'btn-retry', 'btn-share', 'btn-pause', 'btn-resume', 'btn-sound', 'screen-start', 'screen-over', 'screen-pause']) {
+    assert.ok(html.includes('id="' + id + '"'), 'id pr\u00e9sent : ' + id);
+  }
+  assert.ok(html.includes('POWER_TYPES'), 'power-ups pr\u00e9sents');
+  assert.ok(html.includes('prism_flame_top'), 'top scores persistants');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

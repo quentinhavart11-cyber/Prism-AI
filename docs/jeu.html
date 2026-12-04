@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0b12">
-  <meta name="description" content="Prism Flame — le jeu d'arcade de l'univers Prism. Attrape les braises, esquive les éclats.">
+  <meta name="description" content="Prism Flame — le jeu d'arcade de l'univers Prism. Attrape les braises, esquive les éclats, attrape les bonus.">
   <title>Prism Flame 🔥</title>
   <link rel="icon" type="image/png" href="icons/logo.png">
   <style>
@@ -21,24 +21,25 @@
     .overlay {
       position: fixed; inset: 0; z-index: 10;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 18px; padding: 24px; text-align: center;
+      gap: 16px; padding: 24px; text-align: center;
       background: radial-gradient(120% 90% at 50% 0%, rgba(28, 16, 12, 0.92) 0%, rgba(11, 11, 18, 0.97) 70%);
       transition: opacity 0.25s ease;
+      overflow-y: auto;
     }
     .overlay.hidden { opacity: 0; pointer-events: none; }
-    .logo { width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 0 40px rgba(230, 57, 70, 0.35); }
+    .logo { width: 92px; height: 92px; border-radius: 24px; box-shadow: 0 0 40px rgba(230, 57, 70, 0.35); }
     h1 {
       font-size: 34px; font-weight: 900; letter-spacing: 1px;
       background: linear-gradient(90deg, #ffd166, #ff8c42 45%, #e63946);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    .sub { color: #8d8578; font-size: 14px; max-width: 320px; line-height: 1.5; }
+    .sub { color: #8d8578; font-size: 14px; max-width: 330px; line-height: 1.55; }
     .btn {
       border: none; cursor: pointer; font-family: inherit; font-weight: 900;
       font-size: 18px; color: #fff; padding: 16px 44px; border-radius: 999px;
       background: linear-gradient(135deg, #d62828, #e63946 35%, #ff8c42 75%, #ffd166);
       box-shadow: 0 8px 28px rgba(230, 57, 70, 0.45);
-      transition: transform 0.12s ease, box-shadow 0.2s ease;
+      transition: transform 0.12s ease;
     }
     .btn:active { transform: scale(0.95); }
     .btn.ghost {
@@ -46,14 +47,16 @@
       box-shadow: none; font-size: 14px; padding: 12px 26px; color: #ffb997;
     }
     .score-line { font-size: 15px; color: #c9beb2; }
-    .score-line b { color: #ffd166; font-size: 22px; }
+    .score-line b { color: #ffd166; font-size: 24px; }
     .lives { font-size: 20px; letter-spacing: 4px; }
     .hud {
       position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 14px; right: 14px;
-      display: flex; align-items: center; justify-content: space-between; z-index: 5;
+      display: flex; align-items: flex-start; justify-content: space-between; z-index: 5;
       pointer-events: none; font-weight: 900;
     }
+    .hud-left { display: flex; flex-direction: column; gap: 4px; }
     .hud-score { font-size: 22px; color: #ffd166; text-shadow: 0 0 14px rgba(255, 209, 102, 0.4); }
+    .fx-line { font-size: 13px; color: #ffb997; min-height: 18px; }
     .hud-right { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
     .combo {
       position: fixed; top: 26%; left: 50%; transform: translateX(-50%);
@@ -63,10 +66,20 @@
     }
     .combo.show { opacity: 1; }
     .combo small { display: block; font-size: 12px; color: #ffb997; text-align: center; }
-    .ctrl-hint { color: #6f695e; font-size: 12.5px; }
     .best { color: #8d8578; font-size: 13px; }
     .best b { color: #ff8c42; }
+    .top-scores {
+      display: flex; gap: 8px; align-items: center; justify-content: center;
+      flex-wrap: wrap; font-size: 12.5px; color: #8d8578;
+    }
+    .top-scores span {
+      background: rgba(255, 140, 66, 0.08); border: 1px solid rgba(255, 140, 66, 0.2);
+      padding: 4px 10px; border-radius: 999px; color: #d8cfc4;
+    }
+    .top-scores span b { color: #ffd166; }
     .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .fx-legend { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: 12px; color: #8d8578; }
+    .fx-legend span { background: rgba(255, 255, 255, 0.04); border-radius: 8px; padding: 4px 8px; }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
@@ -74,7 +87,10 @@
   <div id="stage"><canvas id="cv" aria-label="Zone de jeu"></canvas></div>
 
   <div class="hud hidden" id="hud">
-    <div class="hud-score" id="hud-score">0</div>
+    <div class="hud-left">
+      <div class="hud-score" id="hud-score">0</div>
+      <div class="fx-line" id="hud-fx"></div>
+    </div>
     <div class="hud-right">
       <div class="lives" id="hud-lives">❤️❤️❤️</div>
       <button class="ghost btn" id="btn-pause" style="padding:6px 14px;font-size:13px;" aria-label="Pause">⏸</button>
@@ -83,17 +99,27 @@
   <div class="combo" id="combo"></div>
 
   <div class="overlay" id="screen-start">
-    <img class="logo" src="icons/logo.png" alt="Prism Flame" width="96" height="96">
+    <img class="logo" src="icons/logo.png" alt="Prism Flame" width="92" height="92">
     <h1>PRISM FLAME</h1>
-    <p class="sub">Glisse ton doigt pour déplacer la flamme.<br>🔥 Attrape les braises · 💥 Évite les éclats noirs<br>Les combos multiplient ton score !</p>
+    <p class="sub">🔥 Attrape les braises · 💥 Évite les éclats noirs<br>🛡️ Bouclier · 🧲 Aimant · ✨ Score x2</p>
+    <div class="fx-legend">
+      <span>🛡️ pare un coup</span>
+      <span>🧲 attire les braises</span>
+      <span>✨ points doublés</span>
+    </div>
     <button class="btn" id="btn-play">JOUER</button>
     <p class="best" id="start-best"></p>
-    <a class="btn ghost" href="index.html" style="text-decoration:none;">← Retour à Prism AI</a>
+    <div class="top-scores" id="top-scores"></div>
+    <div class="row">
+      <button class="btn ghost" id="btn-sound">🔊 Son</button>
+      <a class="btn ghost" href="index.html" style="text-decoration:none;">← Prism AI</a>
+    </div>
   </div>
 
   <div class="overlay hidden" id="screen-over">
     <h1 style="font-size:28px;">GAME OVER</h1>
     <p class="score-line">Score : <b id="over-score">0</b><br><span class="best" id="over-best"></span></p>
+    <div class="top-scores" id="over-top"></div>
     <div class="row">
       <button class="btn" id="btn-retry">REJOUER</button>
       <button class="btn ghost" id="btn-share">📤 Partager</button>
@@ -119,6 +145,7 @@
     hud: document.getElementById('hud'),
     hudScore: document.getElementById('hud-score'),
     hudLives: document.getElementById('hud-lives'),
+    hudFx: document.getElementById('hud-fx'),
     combo: document.getElementById('combo'),
     start: document.getElementById('screen-start'),
     over: document.getElementById('screen-over'),
@@ -126,18 +153,29 @@
     overScore: document.getElementById('over-score'),
     overBest: document.getElementById('over-best'),
     startBest: document.getElementById('start-best'),
+    topScores: document.getElementById('top-scores'),
+    overTop: document.getElementById('over-top'),
   };
 
   var STATE = { MENU: 0, PLAY: 1, PAUSE: 2, OVER: 3 };
   var state = STATE.MENU;
 
   var KEY_BEST = 'prism_flame_best';
+  var KEY_TOP = 'prism_flame_top';
+  var KEY_SOUND = 'prism_flame_sound';
   var best = 0;
-  try { best = Number(localStorage.getItem(KEY_BEST)) || 0; } catch (e) { best = 0; }
+  var topScores = [];
+  try {
+    best = Number(localStorage.getItem(KEY_BEST)) || 0;
+    topScores = JSON.parse(localStorage.getItem(KEY_TOP) || '[]');
+    if (!Array.isArray(topScores)) topScores = [];
+    topScores = topScores.filter(function (s) { return typeof s === 'number' && s >= 0; }).slice(0, 5);
+  } catch (e) { topScores = []; }
 
   var player = null;
   var embers = [];
   var shards = [];
+  var powerups = [];
   var particles = [];
   var score = 0;
   var lives = 3;
@@ -146,11 +184,14 @@
   var speed = 1;
   var spawnEmber = 0;
   var spawnShard = 0;
+  var spawnPower = 0;
   var invincible = 0;
   var shake = 0;
   var last = 0;
   var targetX = 0.5;
+  var fx = { shield: false, magnet: 0, dbl: 0 };
   var soundOn = true;
+  try { soundOn = localStorage.getItem(KEY_SOUND) !== 'off'; } catch (e) {}
 
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -164,13 +205,14 @@
   resize();
 
   function makePlayer() {
-    return { x: W / 2, y: H * 0.78, r: 20, glow: 0 };
+    return { x: W / 2, y: H * 0.78, r: 20, glow: 0, shield: false };
   }
 
   function resetGame() {
     player = makePlayer();
     embers = [];
     shards = [];
+    powerups = [];
     particles = [];
     score = 0;
     lives = 3;
@@ -179,9 +221,11 @@
     speed = 1;
     spawnEmber = 0;
     spawnShard = 0;
+    spawnPower = 7;
     invincible = 0;
     shake = 0;
     targetX = 0.5;
+    fx = { shield: false, magnet: 0, dbl: 0 };
     updateHud();
   }
 
@@ -190,6 +234,14 @@
     var hearts = '';
     for (var i = 0; i < 3; i++) hearts += i < lives ? '❤️' : '🖤';
     el.hudLives.textContent = hearts;
+  }
+
+  function updateFxHud() {
+    var parts = [];
+    if (fx.shield) parts.push('🛡️');
+    if (fx.magnet > 0) parts.push('🧲 ' + Math.ceil(fx.magnet) + 's');
+    if (fx.dbl > 0) parts.push('✨x2 ' + Math.ceil(fx.dbl) + 's');
+    el.hudFx.textContent = parts.join(' · ');
   }
 
   function showCombo(text, sub) {
@@ -232,6 +284,33 @@
     }
   }
 
+  /* ---------- Records ---------- */
+  function saveTopScores() {
+    try { localStorage.setItem(KEY_TOP, JSON.stringify(topScores)); } catch (e) {}
+  }
+
+  function recordScore(value) {
+    topScores.push(value);
+    topScores.sort(function (a, b) { return b - a; });
+    topScores = topScores.slice(0, 5);
+    saveTopScores();
+    return topScores.indexOf(value) === 0;
+  }
+
+  function renderTop(container) {
+    if (!container) return;
+    if (!topScores.length) {
+      container.innerHTML = '<span>Aucun record — lance la première partie !</span>';
+      return;
+    }
+    var medals = ['🥇', '🥈', '🥉', '4.', '5.'];
+    var html = '';
+    for (var i = 0; i < topScores.length; i++) {
+      html += '<span>' + medals[i] + ' <b>' + topScores[i] + '</b></span>';
+    }
+    container.innerHTML = html;
+  }
+
   /* ---------- Entrées ---------- */
   function pointerX(event) {
     var touch = event.touches ? event.touches[0] : event;
@@ -252,9 +331,12 @@
   });
 
   /* ---------- Boucle ---------- */
+  var POWER_TYPES = ['shield', 'magnet', 'dbl'];
+
   function spawnWave(dt) {
     spawnEmber -= dt;
     spawnShard -= dt;
+    spawnPower -= dt;
     if (spawnEmber <= 0) {
       embers.push({ x: Math.random() * (W - 60) + 30, y: -30, vy: 150 + 90 * speed, r: 11, bob: Math.random() * Math.PI * 2 });
       spawnEmber = Math.max(0.32, 0.9 - 0.07 * speed);
@@ -266,10 +348,34 @@
       }
       spawnShard = Math.max(0.5, 1.6 - 0.13 * speed);
     }
+    if (spawnPower <= 0) {
+      var type = POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)];
+      powerups.push({ x: Math.random() * (W - 60) + 30, y: -30, vy: 120 + 60 * speed, r: 16, type: type, bob: Math.random() * Math.PI * 2 });
+      spawnPower = 9 + Math.random() * 5;
+    }
+  }
+
+  function applyPower(type) {
+    if (type === 'shield') {
+      fx.shield = true;
+      showCombo('🛡️ BOUCLIER', 'pare le prochain coup');
+      beep(720, 0.15, 'triangle', 0.07);
+    } else if (type === 'magnet') {
+      fx.magnet = 6;
+      showCombo('🧲 AIMANT', '6 s d\u2019attraction');
+      beep(560, 0.15, 'triangle', 0.07);
+    } else {
+      fx.dbl = 8;
+      showCombo('✨ SCORE x2', '8 secondes');
+      beep(880, 0.15, 'triangle', 0.07);
+    }
   }
 
   function update(dt) {
     speed += dt * 0.12;
+
+    if (fx.magnet > 0) fx.magnet -= dt;
+    if (fx.dbl > 0) fx.dbl -= dt;
 
     player.x += (targetX * W - player.x) * Math.min(1, dt * 10);
     player.x = Math.max(player.r, Math.min(W - player.r, player.x));
@@ -282,17 +388,26 @@
 
     spawnWave(dt);
 
-    var i, obj;
+    var i, obj, dx, dy;
     for (i = embers.length - 1; i >= 0; i--) {
       obj = embers[i];
-      obj.y += obj.vy * dt;
+      if (fx.magnet > 0) {
+        dx = player.x - obj.x;
+        dy = player.y - obj.y;
+        var d = Math.sqrt(dx * dx + dy * dy) || 1;
+        var pull = 900 * dt;
+        obj.x += (dx / d) * pull;
+        obj.y += (dy / d) * pull;
+      } else {
+        obj.y += obj.vy * dt;
+      }
       obj.bob += dt * 6;
-      var dx = obj.x - player.x, dy = obj.y - player.y;
+      dx = obj.x - player.x; dy = obj.y - player.y;
       if (dx * dx + dy * dy < (obj.r + player.r) * (obj.r + player.r)) {
         combo++;
         comboTimer = 2.2;
         var mult = Math.min(5, 1 + Math.floor(combo / 4));
-        score += 1 * mult;
+        score += (fx.dbl > 0 ? 2 : 1) * mult;
         player.glow = 1;
         burst(obj.x, obj.y, ['#ffd166', '#ff8c42', '#e63946'], 14, 190);
         beep(520 + combo * 24, 0.12, 'triangle', 0.07);
@@ -310,18 +425,40 @@
       obj.rot += obj.vr * dt;
       dx = obj.x - player.x; dy = obj.y - player.y;
       if (invincible <= 0 && dx * dx + dy * dy < (obj.r + player.r * 0.8) * (obj.r + player.r * 0.8)) {
-        lives--;
-        combo = 0;
-        invincible = 1.6;
-        shake = 0.3;
-        burst(obj.x, obj.y, ['#5a5a6e', '#3a3a4e', '#8d8578'], 20, 240);
-        beep(130, 0.3, 'sawtooth', 0.1);
+        if (fx.shield) {
+          fx.shield = false;
+          invincible = 1.2;
+          burst(obj.x, obj.y, ['#7dd3fc', '#bae6fd', '#ffffff'], 18, 220);
+          showCombo('🛡️ PARE !', 'le bouclier a sauvé ta vie');
+          beep(440, 0.2, 'triangle', 0.08);
+        } else {
+          lives--;
+          combo = 0;
+          invincible = 1.6;
+          shake = 0.3;
+          burst(obj.x, obj.y, ['#5a5a6e', '#3a3a4e', '#8d8578'], 20, 240);
+          beep(130, 0.3, 'sawtooth', 0.1);
+        }
         shards.splice(i, 1);
         updateHud();
         if (lives <= 0) { gameOver(); return; }
         continue;
       }
       if (obj.y > H + 60) shards.splice(i, 1);
+    }
+
+    for (i = powerups.length - 1; i >= 0; i--) {
+      obj = powerups[i];
+      obj.y += obj.vy * dt;
+      obj.bob += dt * 5;
+      dx = obj.x - player.x; dy = obj.y - player.y;
+      if (dx * dx + dy * dy < (obj.r + player.r) * (obj.r + player.r)) {
+        applyPower(obj.type);
+        burst(obj.x, obj.y, ['#ffffff', '#ffd166', '#7dd3fc'], 16, 200);
+        powerups.splice(i, 1);
+        continue;
+      }
+      if (obj.y > H + 60) powerups.splice(i, 1);
     }
 
     for (i = particles.length - 1; i >= 0; i--) {
@@ -334,6 +471,7 @@
     }
 
     if (player.glow > 0) player.glow -= dt * 3;
+    updateFxHud();
   }
 
   function draw() {
@@ -364,6 +502,26 @@
       ctx.beginPath();
       ctx.arc(-3, -3, p.r * 0.4, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    var powerEmoji = { shield: '🛡️', magnet: '🧲', dbl: '✨' };
+    for (i = 0; i < powerups.length; i++) {
+      p = powerups[i];
+      ctx.save();
+      ctx.translate(p.x, p.y + Math.sin(p.bob) * 3);
+      ctx.shadowColor = '#7dd3fc';
+      ctx.shadowBlur = 16;
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.font = '18px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(powerEmoji[p.type] || '✨', 0, 1);
       ctx.restore();
     }
 
@@ -401,6 +559,16 @@
     if (!blink) {
       ctx.save();
       ctx.translate(player.x, player.y);
+      if (fx.shield) {
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.8)';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = '#7dd3fc';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(0, 0, player.r * 1.7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
       var g = ctx.createRadialGradient(0, 0, 2, 0, 0, player.r * (2.2 + player.glow));
       g.addColorStop(0, 'rgba(255, 209, 102, 0.9)');
       g.addColorStop(0.4, 'rgba(255, 140, 66, 0.5)');
@@ -472,11 +640,12 @@
     state = STATE.OVER;
     el.hud.classList.add('hidden');
     el.overScore.textContent = String(score);
-    var isRecord = score > best;
-    if (isRecord) { best = score; try { localStorage.setItem(KEY_BEST, String(best)); } catch (e) {} }
+    var isRecord = score > 0 && recordScore(score);
+    if (score > best) { best = score; try { localStorage.setItem(KEY_BEST, String(best)); } catch (e) {} }
     el.overBest.innerHTML = isRecord
       ? '🏆 <b style="color:#ffd166">NOUVEAU RECORD !</b>'
       : 'Record : <b>' + best + '</b>';
+    renderTop(el.overTop);
     el.over.classList.remove('hidden');
     beep(180, 0.5, 'sawtooth', 0.09);
   }
@@ -495,12 +664,16 @@
   }
 
   function shareScore() {
-    var text = 'J\'ai marqué ' + score + ' points sur Prism Flame 🔥 — bats mon score !';
+    var text = 'J\u2019ai marqu\u00e9 ' + score + ' points sur Prism Flame \uD83D\uDD25 \u2014 bats mon score !';
     if (navigator.share) {
       navigator.share({ title: 'Prism Flame', text: text, url: location.href }).catch(function () {});
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text + ' ' + location.href).then(function () { alert('Score copié ! Colle-le où tu veux.'); }, function () {});
+      navigator.clipboard.writeText(text + ' ' + location.href).then(function () { alert('Score copi\u00e9 ! Colle-le o\u00f9 tu veux.'); }, function () {});
     }
+  }
+
+  function refreshSoundButton() {
+    document.getElementById('btn-sound').textContent = soundOn ? '\uD83D\uDD0A Son' : '\uD83D\uDD07 Muet';
   }
 
   document.getElementById('btn-play').addEventListener('click', startGame);
@@ -508,21 +681,30 @@
   document.getElementById('btn-share').addEventListener('click', shareScore);
   document.getElementById('btn-pause').addEventListener('click', pauseGame);
   document.getElementById('btn-resume').addEventListener('click', resumeGame);
+  document.getElementById('btn-sound').addEventListener('click', function () {
+    soundOn = !soundOn;
+    try { localStorage.setItem(KEY_SOUND, soundOn ? 'on' : 'off'); } catch (e) {}
+    refreshSoundButton();
+    if (soundOn) beep(660, 0.1, 'triangle', 0.06);
+  });
   document.getElementById('btn-quit').addEventListener('click', function () {
     state = STATE.MENU;
     el.pause.classList.add('hidden');
     el.hud.classList.add('hidden');
     el.start.classList.remove('hidden');
     refreshBest();
+    renderTop(el.topScores);
   });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && state === STATE.PLAY) pauseGame();
   });
 
   function refreshBest() {
-    el.startBest.innerHTML = best > 0 ? 'Ton record : <b>' + best + '</b>' : 'Première partie ? Tente de battre 50 !';
+    el.startBest.innerHTML = best > 0 ? 'Ton record : <b>' + best + '</b>' : 'Premi\u00e8re partie ? Tente de battre 50 !';
   }
   refreshBest();
+  renderTop(el.topScores);
+  refreshSoundButton();
   requestAnimationFrame(frame);
 })();
 </script>
