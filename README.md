@@ -117,7 +117,22 @@ La version web est une **PWA complète** :
 
 - **Renommage inline** des conversations (crayon → Enter pour valider, Échap pour annuler)
 - **Export** d'une conversation en `.txt` (bouton flèche dans le chat)
-- **CI GitHub Actions** : syntaxe + 26 tests unitaires rejoués automatiquement à chaque push sur `docs/` (`.github/workflows/web-tests.yml`)
+- **CI GitHub Actions** : syntaxe + 26 tests unitaires + 18 tests mode agent rejoués automatiquement à chaque push sur `docs/` (`.github/workflows/web-tests.yml`)
+
+# 🤖 Mode agent (v1.2) — l'IA exécute réellement du code
+
+Quand le **mode agent** est activé (Réglages → « Capacités agent », activé par défaut) :
+
+1. Prism écrit un bloc ` ```run-js ` quand un calcul est nécessaire (maths, traitement de données, simulation, vérification) ;
+2. l'app exécute ce code **réellement** dans un **Web Worker jetable** (jamais sur le thread principal, timeout 5 s → termination, donc une boucle infinie ne fige jamais l'interface) ;
+3. le résultat (valeur `result` + `console.log`) est réinjecté au modèle, qui continue jusqu'à sa réponse finale (jusqu'à 4 tours) ;
+4. chaque exécution apparaît dans la conversation sous forme de bloc repliable « ⚙️ Exécution de code » avec le code coloré et la sortie.
+
+**Conséquence : l'IA n'invente plus jamais un résultat de calcul — elle l'exécute.** Le toggle se trouve dans Réglages si tu veux désactiver le comportement.
+
+- Code d'exécution : `docs/js/runner.js` — boucle agent : `docs/js/agent.js`
+- **18 tests dédiés** (`node docs/tests/run-agent-tests.js`), aussi lancés par la CI
+- Sécurité : le code tourne dans un worker isolé, sans accès au DOM ni au localStorage ; la clé API n'y est jamais injectée
 
 # 🔒 Limites de l'environnement (transparence)
 

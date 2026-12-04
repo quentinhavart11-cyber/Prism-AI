@@ -469,6 +469,40 @@ input[type="range"] {
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* ---- Outils agent ---- */
+.tool-event {
+  margin: 10px 0;
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  overflow: hidden;
+}
+.tool-event summary {
+  cursor: pointer;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--amber);
+  list-style: none;
+  user-select: none;
+}
+.tool-event summary::-webkit-details-marker { display: none; }
+.tool-event summary::before { content: '\25B8\00A0'; }
+.tool-event[open] summary::before { content: '\25BE\00A0'; }
+.tool-event--error summary { color: var(--ember); }
+.tool-event .codeblock { margin: 0 10px; }
+.tool-output {
+  margin: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: 8px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+}
+
 /* ---- Scrollbars ---- */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--outline); border-radius: 4px; }

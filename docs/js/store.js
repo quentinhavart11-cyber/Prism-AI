@@ -17,6 +17,7 @@
     model: 'codestral-latest',
     personaId: 'developer',
     temperature: 0.7,
+    agentMode: true,
   };
 
   var MODELS = [

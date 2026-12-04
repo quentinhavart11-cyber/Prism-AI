@@ -9,8 +9,10 @@
   var H = window.PrismHighlighter;
   var S = window.PrismStore;
   var M = window.PrismMistral;
+  var R = window.PrismRunner;
+  var A = window.PrismAgent;
 
-  if (!P || !H || !S || !M) {
+  if (!P || !H || !S || !M || !R || !A) {
     document.addEventListener('DOMContentLoaded', function () {
       var list = document.getElementById('message-list');
       if (list) list.textContent = "Erreur de chargement des modules de l'application.";
@@ -107,6 +109,16 @@
   }
 
   function messageHtml(message, isStreamingMessage) {
+    if (message.role === 'tool') {
+      var status = (message.ok === null || message.ok === undefined)
+        ? 'en cours\u2026'
+        : (message.ok ? 'termin\u00e9' : 'erreur');
+      return '<details class="tool-event' + (message.ok === false ? ' tool-event--error' : '') + '">' +
+        '<summary>\u2699\ufe0f Ex\u00e9cution de code \u00b7 ' + status + '</summary>' +
+        codeBlockHtml(message.code || '', 'javascript') +
+        '<div class="tool-output">' + H.escapeHtml(message.output || '') + '</div>' +
+        '</details>';
+    }
     if (message.role === 'user') {
       return '<div class="bubble bubble--user">' + H.escapeHtml(message.content) + '</div>';
     }
@@ -287,36 +299,125 @@
   function buildApiMessages(conversation, history) {
     var persona = S.personaById(conversation.personaId);
     var payload = [{ role: 'system', content: persona.systemPrompt }];
-    var trimmed = history.filter(function (m) { return m.content && m.content.trim(); })
-      .slice(-MAX_HISTORY_MESSAGES);
+    var trimmed = history.filter(function (m) {
+      if (m.role === 'tool') return true;
+      return m.content && m.content.trim();
+    }).slice(-MAX_HISTORY_MESSAGES);
     for (var i = 0; i < trimmed.length; i++) {
-      payload.push({ role: trimmed[i].role, content: trimmed[i].content });
+      if (trimmed[i].role === 'tool') {
+        payload.push({
+          role: 'user',
+          content: 'Résultat de l\'exécution de ton code :\n' +
+            (trimmed[i].output || 'Interrompu.') +
+            '\n\nDonne maintenant ta r\u00e9ponse finale en fran\u00e7ais.',
+        });
+      } else {
+        payload.push({ role: trimmed[i].role, content: trimmed[i].content });
+      }
     }
     return payload;
   }
 
-  function handleStreamError(err) {
-    var prismaError = err && err.prismaError ? err.prismaError : { type: 'unknown' };
-    if (prismaError.type === 'cancelled') {
-      if (state.streamingText) {
-        state.messages[state.messages.length - 1].content = state.streamingText;
-        S.saveMessages(state.activeId, state.messages);
-      } else if (state.messages.length && state.messages[state.messages.length - 1].role === 'assistant') {
-        state.messages.pop();
-        S.saveMessages(state.activeId, state.messages);
+  function sealPendingToolMessage() {
+    var changed = false;
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      var m = state.messages[i];
+      if (m.role !== 'tool') break;
+      if (m.ok === null || m.ok === undefined) {
+        m.ok = false;
+        m.output = 'Interrompu.';
+        changed = true;
       }
-      toast(errorToFrench(prismaError));
-    } else {
-      if (state.messages.length && state.messages[state.messages.length - 1].role === 'assistant') {
+    }
+    if (changed) S.saveMessages(state.activeId, state.messages);
+  }
+
+  function lastAssistantIndex() {
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      if (state.messages[i].role === 'assistant') return i;
+    }
+    return -1;
+  }
+
+  function handleStreamError(err) {
+    sealPendingToolMessage();
+    var prismaError = err && err.prismaError ? err.prismaError : { type: 'unknown' };
+    var lastIndex = lastAssistantIndex();
+    var lastAssistant = lastIndex >= 0 ? state.messages[lastIndex] : null;
+    var isLastMessage = lastIndex === state.messages.length - 1;
+    if (prismaError.type === 'cancelled') {
+      if (lastAssistant && isLastMessage) {
         if (state.streamingText) {
-          state.messages[state.messages.length - 1].content = state.streamingText;
+          lastAssistant.content = state.streamingText;
         } else {
           state.messages.pop();
         }
-        S.saveMessages(state.activeId, state.messages);
       }
+      S.saveMessages(state.activeId, state.messages);
+      toast(errorToFrench(prismaError));
+    } else {
+      if (lastAssistant && isLastMessage) {
+        if (state.streamingText) {
+          lastAssistant.content = state.streamingText;
+        } else {
+          state.messages.pop();
+        }
+      }
+      S.saveMessages(state.activeId, state.messages);
       toast(errorToFrench(prismaError));
     }
+  }
+
+  async function runAgentTurn(conversation, settings) {
+    var apiMessages = buildApiMessages(conversation, state.messages.slice(0, -1));
+    if (apiMessages.length && apiMessages[0].role === 'system') {
+      apiMessages[0].content += A.TOOL_INSTRUCTIONS;
+    }
+    await A.runAgentLoop({
+      apiMessages: apiMessages,
+      runJavaScript: R.runJavaScript,
+      maxRounds: 4,
+      streamFn: async function (messages, onChunk) {
+        state.streamingText = '';
+        var idx = lastAssistantIndex();
+        if (idx >= 0) state.messages[idx].content = '';
+        renderMessages();
+        var lastBubble = $('message-list').querySelector('.bubble--assistant:last-child .bubble-body');
+        if (lastBubble) lastBubble.setAttribute('data-streaming', '1');
+        await M.streamChat({
+          apiKey: settings.apiKey,
+          model: conversation.model,
+          messages: messages,
+          temperature: settings.temperature,
+          signal: state.controller.signal,
+          onDelta: onChunk,
+        });
+      },
+      onDelta: function (chunk) {
+        state.streamingText += chunk;
+        var idx = lastAssistantIndex();
+        if (idx >= 0) state.messages[idx].content = state.streamingText;
+        updateStreamingBubble();
+      },
+      onToolStart: function (tool) {
+        var idx = lastAssistantIndex();
+        if (idx >= 0) state.messages[idx].content = state.streamingText;
+        state.messages.push({ role: 'tool', code: tool.code, output: '', ok: null, createdAt: Date.now() });
+        S.saveMessages(state.activeId, state.messages);
+        renderMessages();
+        scrollToBottom(true);
+      },
+      onToolEnd: function (tool, result) {
+        var toolMsg = state.messages[state.messages.length - 1];
+        if (toolMsg && toolMsg.role === 'tool') {
+          toolMsg.ok = !!result.ok;
+          toolMsg.output = A.formatToolResult(result);
+          S.saveMessages(state.activeId, state.messages);
+        }
+        renderMessages();
+        scrollToBottom(true);
+      },
+    });
   }
 
   async function sendCurrentInput() {
@@ -374,7 +475,10 @@
     } catch (e) { bodyEl = null; }
 
     try {
-      await M.streamChat({
+      if (settings.agentMode) {
+        await runAgentTurn(conversation, settings);
+      } else {
+        await M.streamChat({
         apiKey: settings.apiKey,
         model: conversation.model,
         messages: buildApiMessages(conversation, state.messages.slice(0, -1)),
@@ -392,9 +496,12 @@
             updateStreamingBubble();
           }
         },
-      });
+        });
+      }
 
-      state.messages[state.messages.length - 1].content = state.streamingText;
+      var finalIdx = lastAssistantIndex();
+      if (finalIdx >= 0) state.messages[finalIdx].content = state.streamingText;
+      sealPendingToolMessage();
       S.saveMessages(state.activeId, state.messages);
       S.touchConversation(state.activeId);
     } catch (err) {
@@ -435,6 +542,9 @@
         '" data-persona="' + H.escapeHtml(p.id) + '" type="button">' + H.escapeHtml(p.label) + '</button>';
     }
     personaChips.innerHTML = personaHtml;
+
+    var agentChip = $('chip-agent');
+    if (agentChip) agentChip.classList.toggle('chip--selected', !!settings.agentMode);
 
     var slider = $('temperature-slider');
     slider.value = String(settings.temperature);
@@ -587,6 +697,14 @@
       if (!chip) return;
       updateSetting({ personaId: chip.getAttribute('data-persona') });
       renderSettings();
+    });
+    $('chip-agent').addEventListener('click', function () {
+      var settings = S.loadSettings();
+      updateSetting({ agentMode: !settings.agentMode });
+      renderSettings();
+      toast(settings.agentMode
+        ? 'Mode agent activ\u00e9 : Prism ex\u00e9cute du code.'
+        : 'Mode agent d\u00e9sactiv\u00e9.');
     });
     $('temperature-slider').addEventListener('input', function (event) {
       var value = Number(event.target.value);

@@ -83,6 +83,12 @@
         <h2>Température : <span id="temperature-value">0.7</span></h2>
         <input type="range" id="temperature-slider" min="0" max="1" step="0.1" value="0.7" aria-label="Température">
       </div>
+
+      <div class="settings-card">
+        <h2>Capacités agent</h2>
+        <button class="chip" id="chip-agent" type="button">Exécution de code JavaScript (mode agent)</button>
+        <p class="hint">Quand c'est activé, Prism peut écrire du code, l'exécuter réellement et utiliser le résultat pour répondre, au lieu d'inventer des calculs.</p>
+      </div>
     </section>
   </main>
 
@@ -92,6 +98,8 @@
   <script src="js/highlight.js"></script>
   <script src="js/store.js"></script>
   <script src="js/mistral.js"></script>
+  <script src="js/runner.js"></script>
+  <script src="js/agent.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

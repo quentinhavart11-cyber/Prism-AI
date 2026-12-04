@@ -23,3 +23,5 @@ jobs:
           done
       - name: Tests unitaires
         run: node docs/tests/run-tests.js
+      - name: Tests mode agent
+        run: node docs/tests/run-agent-tests.js
