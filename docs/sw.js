@@ -6,7 +6,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'prism-ai-v31';
+var CACHE_NAME = 'prism-ai-v32';
 var SHELL = [
   './',
   './index.html',
@@ -23,6 +23,7 @@ var SHELL = [
   './js/app.js',
   './manifest.webmanifest',
   './icons/icon.svg',
+  './icons/logo.png',
 ];
 
 self.addEventListener('install', function (event) {

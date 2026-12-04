@@ -212,10 +212,11 @@
     $('view-chat').classList.toggle('hidden', name !== 'chat');
     $('view-settings').classList.toggle('hidden', name !== 'settings');
     $('view-help').classList.toggle('hidden', name !== 'help');
+    $('view-download').classList.toggle('hidden', name !== 'download');
     $('btn-back').classList.toggle('hidden', name === 'conversations');
     $('btn-settings').classList.toggle('hidden', name === 'settings');
     $('btn-export').classList.toggle('hidden', name !== 'chat');
-    var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide' };
+    var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger' };
     $('topbar-title').textContent = titles[name];
     $('btn-new-conversation').classList.toggle('hidden', name !== 'conversations');
     var tabbar = $('tabbar');
@@ -223,6 +224,7 @@
       tabbar.classList.toggle('hidden', name === 'chat');
       var activeTab = name === 'settings' ? 'tab-settings'
         : name === 'help' ? 'tab-help'
+        : name === 'download' ? 'tab-download'
         : 'tab-conv';
       var tabs = tabbar.querySelectorAll('.tab');
       for (var t = 0; t < tabs.length; t++) {
@@ -248,6 +250,10 @@
     } else if (hash === '#/help') {
       state.activeId = null;
       showView('help');
+    } else if (hash === '#/download') {
+      state.activeId = null;
+      showView('download');
+      renderDownloadView();
     } else {
       state.activeId = null;
       showView('conversations');
@@ -757,6 +763,63 @@
     }
   }
 
+  /* ---------- Téléchargement (PWA) ---------- */
+
+  var deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferredInstall = event;
+  });
+
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      || window.navigator.standalone === true;
+  }
+
+  function renderDownloadView() {
+    var done = $('install-done');
+    var fallback = $('install-fallback');
+    if (!done || !fallback) return;
+    done.classList.toggle('hidden', !isStandalone());
+    fallback.classList.toggle('hidden', isStandalone());
+  }
+
+  function bindDownloadView() {
+    var installBtn = $('btn-install-pwa');
+    if (installBtn) {
+      installBtn.addEventListener('click', function () {
+        if (isStandalone()) {
+          renderDownloadView();
+          return;
+        }
+        if (deferredInstall) {
+          deferredInstall.prompt();
+          deferredInstall.userChoice.then(function () { deferredInstall = null; }).catch(function () { deferredInstall = null; });
+          return;
+        }
+        var fallback = $('install-fallback');
+        if (fallback) {
+          fallback.classList.remove('hidden');
+          toast('Suis les étapes ci-dessous pour installer Prism.');
+        }
+      });
+    }
+    var copyBtn = $('btn-copy-link');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function () {
+        var input = $('dl-link');
+        var link = input ? input.value : '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).then(function () {
+            toast('Lien copié ! Partage-le 🚀');
+          }).catch(function () { toast(link); });
+        } else {
+          toast(link);
+        }
+      });
+    }
+  }
+
   /* ---------- Réglages ---------- */
 
   function renderSettings() {
@@ -896,6 +959,7 @@
     $('btn-onboarding-help').addEventListener('click', function () { location.hash = '#/help'; });
     $('btn-help').addEventListener('click', function () { location.hash = '#/help'; });
     $('btn-settings').addEventListener('click', function () { location.hash = '#/settings'; });
+    bindDownloadView();
 
     var tabbar = $('tabbar');
     if (tabbar) {

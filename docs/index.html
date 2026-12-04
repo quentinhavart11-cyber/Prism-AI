@@ -8,9 +8,12 @@
   <meta name="theme-color" content="#0b0b12">
   <title>Prism AI</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 10 L52 52 L12 52 Z' fill='none' stroke='%23FF8C42' stroke-width='3'/%3E%3Cpath d='M32 10 L32 52' stroke='%23E63946' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="icons/logo.png">
+  <link rel="apple-touch-icon" href="icons/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://text.pollinations.ai" crossorigin>
+  <link rel="dns-prefetch" href="https://text.pollinations.ai">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -23,7 +26,7 @@
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
     </button>
     <div class="brand" id="brand">
-      <span class="brand-mark" aria-hidden="true"></span>
+      <img class="brand-logo" src="icons/logo.png" alt="Logo Prism AI">
       <h1 class="brand-title" id="topbar-title">Prism AI</h1>
     </div>
     <button class="icon-btn hidden" id="btn-export" aria-label="Exporter la conversation">
@@ -37,6 +40,7 @@
   <main id="main">
     <section id="view-conversations" class="view" aria-label="Conversations">
       <div id="onboarding" class="onboarding hidden">
+        <img class="onboarding-logo" src="icons/logo.png" alt="Logo Prism AI">
         <h2>Bienvenue sur Prism 👋</h2>
         <p>Ton assistant IA qui code, explique et <strong>exécute réellement le code</strong>. Choisis ton mode :</p>
         <button class="btn-primary" id="btn-onboarding-local" type="button">🚀 Commencer maintenant <span class="btn-note">gratuit, sans clé, sans installation — réponses en ligne</span></button>
@@ -185,6 +189,29 @@
         <p class="hint">» « Clé API refusée » : la clé est incomplète ou expirée — recolle-la.<br>» « Pas de connexion réseau » : vérifie Internet.<br>» « Trop de requêtes » : patiente 1 minute.<br>» « Serveur IA (code 402) » : ton compte cloud n'a pas de crédits activés — active le plan gratuit sur la console du fournisseur (lien dans Réglages), ou passe en mode sans compte.<br>» Page blanche : recharge 2 fois la page (mise à jour).</p>
       </div>
     </section>
+
+    <section id="view-download" class="view hidden" aria-label="Télécharger l'application">
+      <div class="settings-card settings-card--hero dl-hero">
+        <img class="dl-logo" src="icons/logo.png" alt="Logo Prism AI">
+        <h2>Installe Prism sur ton appareil 📲</h2>
+        <p class="card-sub">Une vraie app sur ton écran d'accueil : plein écran, sans barre de navigateur, démarrage instantané.</p>
+        <button class="btn-primary" id="btn-install-pwa" type="button">📲 Installer maintenant</button>
+        <p class="hint hidden" id="install-done">✅ Prism est déjà installé — ouvre-le depuis ton écran d'accueil !</p>
+        <p class="hint hidden" id="install-fallback">📲 <strong>Android</strong> (Chrome / Brave) : menu ⋮ → « Installer l'application » ou « Ajouter à l'écran d'accueil ».<br>💻 <strong>Ordinateur</strong> : icône d'installation dans la barre d'adresse → Installer.</p>
+      </div>
+      <div class="settings-card">
+        <h2>🔗 Lien direct</h2>
+        <p class="card-sub">Partage Prism en un copier-coller</p>
+        <div class="dl-link-row">
+          <input id="dl-link" readonly value="https://quentinhavart11-cyber.github.io/Prism-AI/" aria-label="Adresse de Prism AI">
+          <button class="chip" id="btn-copy-link" type="button">Copier</button>
+        </div>
+      </div>
+      <div class="settings-card">
+        <h2>💡 Pourquoi installer ?</h2>
+        <p class="hint">✨ S'ouvre en plein écran, comme une vraie application<br>⚡ Démarrage plus rapide grâce à la mise en cache<br>📶 Supporte les connexions instables<br>🚀 Gratuit, sans clé, sans compte — comme toujours</p>
+      </div>
+    </section>
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -201,6 +228,7 @@
   <nav class="tabbar" id="tabbar" aria-label="Navigation principale">
     <button class="tab" id="tab-conv" data-nav="#" type="button"><span class="tab-ico">💬</span><span class="tab-label">Chats</span></button>
     <button class="tab tab--action" id="tab-new" data-nav="new" type="button" aria-label="Nouvelle conversation"><span class="tab-ico tab-ico--plus">＋</span><span class="tab-label">Nouveau</span></button>
+    <button class="tab" id="tab-download" data-nav="#/download" type="button"><span class="tab-ico">📥</span><span class="tab-label">App</span></button>
     <button class="tab" id="tab-settings" data-nav="#/settings" type="button"><span class="tab-ico">⚙️</span><span class="tab-label">Réglages</span></button>
     <button class="tab" id="tab-help" data-nav="#/help" type="button"><span class="tab-ico">📖</span><span class="tab-label">Aide</span></button>
   </nav>
