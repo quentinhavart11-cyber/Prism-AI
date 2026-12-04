@@ -554,6 +554,13 @@
   function updateKeyStatus(ok) {
     var status = $('api-key-input');
     status.classList.toggle('key-status--ok', false);
+    var badge = $('key-status');
+    if (badge) {
+      badge.textContent = ok
+        ? '\u2713 Cl\u00e9 enregistr\u00e9e \u2014 tu peux discuter d\u00e8s maintenant'
+        : 'Cl\u00e9 manquante \u2014 colle ta cl\u00e9 ci-dessus';
+      badge.classList.toggle('key-status--ok', ok);
+    }
     var hint = document.querySelector('#view-settings .hint');
     if (hint) hint.textContent = ok
       ? 'Clé enregistrée sur cet appareil. Elle ne quitte jamais l\'appareil sauf vers api.mistral.ai.'

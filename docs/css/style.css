@@ -469,6 +469,15 @@ input[type="range"] {
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* ---- Statut de la clé API ---- */
+.key-status {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--amber);
+}
+.key-status--ok { color: #4ade80; }
+
 /* ---- Outils agent ---- */
 .tool-event {
   margin: 10px 0;
