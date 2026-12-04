@@ -453,6 +453,22 @@ test('togglePin : id inconnu → null sans exception', () => {
   assert.strictEqual(S.togglePin(null), null);
 });
 
+test('duplicateConversation : copie titre et messages, id différent', () => {
+  const conv = S.createConversation(S.loadSettings());
+  S.saveMessages(conv.id, [{ role: 'user', content: 'bonjour' }]);
+  const copy = S.duplicateConversation(conv.id);
+  assert.ok(copy && copy.id !== conv.id);
+  assert.ok(copy.title.endsWith('(copie)'));
+  assert.strictEqual(S.loadMessages(copy.id).length, 1);
+  assert.strictEqual(S.loadMessages(copy.id)[0].content, 'bonjour');
+  S.deleteConversation(conv.id);
+  S.deleteConversation(copy.id);
+});
+
+test('duplicateConversation : id inconnu → null', () => {
+  assert.strictEqual(S.duplicateConversation('inexistant'), null);
+});
+
 console.log('\n— Statistiques et nettoyage —');
 
 test('getStats : compte conversations, messages et feedback', () => {

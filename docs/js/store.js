@@ -207,6 +207,25 @@
     return touchConversation(id, { pinned: !conversation.pinned });
   }
 
+  function duplicateConversation(id) {
+    var source = getConversation(id);
+    if (!source) return null;
+    var copy = {
+      id: 'c' + Date.now() + Math.random().toString(36).slice(2, 7),
+      title: (source.title || 'Conversation') + ' (copie)',
+      model: source.model,
+      personaId: source.personaId,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      pinned: false,
+    };
+    var list = loadConversations();
+    list.unshift(copy);
+    saveConversations(list);
+    saveMessages(copy.id, loadMessages(id).slice());
+    return copy;
+  }
+
   function deleteConversation(id) {
     saveConversations(loadConversations().filter(function (c) { return c.id !== id; }));
     storageRemove(KEYS.messages + id);
@@ -396,6 +415,7 @@
     getConversation: getConversation,
     touchConversation: touchConversation,
     togglePin: togglePin,
+    duplicateConversation: duplicateConversation,
     deleteConversation: deleteConversation,
     loadMessages: loadMessages,
     saveMessages: saveMessages,
