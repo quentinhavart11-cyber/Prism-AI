@@ -78,6 +78,16 @@
     }
   }
 
+  function formatTime(ts) {
+    try {
+      var d = new Date(ts);
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      return pad(d.getHours()) + ':' + pad(d.getMinutes());
+    } catch (e) {
+      return '';
+    }
+  }
+
   function formatDate(ts) {
     try {
       var d = new Date(ts);
@@ -138,7 +148,8 @@
         '</details>';
     }
     if (message.role === 'user') {
-      return '<div class="bubble bubble--user">' + H.escapeHtml(message.content) + '</div>';
+      return '<div class="bubble bubble--user">' + H.escapeHtml(message.content) +
+        (message.createdAt ? '<span class="bubble-time">' + formatTime(message.createdAt) + '</span>' : '') + '</div>';
     }
     var actions = (!isStreamingMessage && message.content && message.content.trim()) ?
       '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button>' +
@@ -154,7 +165,9 @@
     return '<div class="bubble bubble--assistant">' +
       '<div class="bubble-body" data-msg-index="' + message._index + '">' +
       segmentsHtml(message.content, isStreamingMessage) +
-      '</div>' + actions + quick + '</div>';
+      '</div>' +
+      (message.createdAt && !isStreamingMessage ? '<div class="bubble-time">' + formatTime(message.createdAt) + '</div>' : '') +
+      actions + quick + '</div>';
   }
 
   function renderMessages() {
@@ -318,7 +331,7 @@
         '<span class="conv-accent" aria-hidden="true"></span>' +
         '<div class="conv-main">' +
         '<div class="conv-title">' + (c.pinned ? '📌 ' : '') + H.escapeHtml(c.title) + '</div>' +
-        '<div class="conv-meta"><span class="conv-tag">' + H.escapeHtml(metaLabel) + '</span>' + ' · ' + formatDate(c.updatedAt) + '</div>' +
+        '<div class="conv-meta"><span class="conv-tag">' + H.escapeHtml(metaLabel) + '</span>' + ' · ' + S.loadMessages(c.id).length + ' msg · ' + formatDate(c.updatedAt) + '</div>' +
         '</div>' +
         '<button class="icon-btn conv-pin' + (c.pinned ? ' conv-pin--active' : '') + '" data-pin-id="' + H.escapeHtml(c.id) + '" aria-label="' + (c.pinned ? 'Désépingler' : 'Épingler') + ' la conversation">' +
         '<svg viewBox="0 0 24 24" width="18" height="18" fill="' + (c.pinned ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>' +
