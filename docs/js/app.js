@@ -333,7 +333,11 @@
     $('topbar-title').textContent = conversation.title;
     renderMessages();
     scrollToBottom(true);
-    $('message-input').focus();
+    var inputEl = $('message-input');
+    inputEl.value = S.loadDraft(conversation.id);
+    autoResizeInput();
+    updateSendButtonState();
+    inputEl.focus();
   }
 
   function startNewConversation() {
@@ -374,18 +378,20 @@
   function exportConversation() {
     var conversation = S.getConversation(state.activeId);
     if (!conversation) return;
-    var lines = ['Prism AI — ' + conversation.title, 'Exporté le ' + new Date().toLocaleString('fr-FR'), ''];
+    var lines = ['# ' + conversation.title, '', '_Prism AI — exporté le ' + new Date().toLocaleString('fr-FR') + '_', ''];
     for (var i = 0; i < state.messages.length; i++) {
       var m = state.messages[i];
-      lines.push(m.role === 'user' ? '— Vous —' : '— Prism —');
-      lines.push(m.content);
+      if (m.role === 'tool') continue;
+      lines.push(m.role === 'user' ? '👥 Vous' : '✨ Prism');
+      lines.push('');
+      lines.push(m.content || '_(vide)_');
       lines.push('');
     }
-    var blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    var blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');
     link.href = url;
-    link.download = 'prism-ai-' + conversation.title.toLowerCase().replace(/[^a-z0-9\-_ ]/g, '').trim().replace(/\s+/g, '-') + '.txt';
+    link.download = 'prism-ai-' + conversation.title.toLowerCase().replace(/[^a-z0-9\-_ ]/g, '').trim().replace(/\s+/g, '-') + '.md';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -747,6 +753,7 @@
     input.value = '';
     autoResizeInput();
     buzz(8);
+    S.clearDraft(state.activeId);
 
     state.messages.push({ role: 'user', content: text, createdAt: Date.now() });
     state.messages.push({ role: 'assistant', content: '', createdAt: Date.now() });
@@ -933,6 +940,25 @@
       engineChips.innerHTML = engineHtml;
     }
 
+    var themeChips = $('theme-chips');
+    if (themeChips) {
+      var themes = S.THEME_OPTIONS;
+      var themeHtml = '';
+      for (var th = 0; th < themes.length; th++) {
+        themeHtml += '<button class="chip' + (settings.theme === themes[th].id ? ' chip--selected' : '') +
+          '" data-theme-set="' + themes[th].id + '" type="button">' + themes[th].label + '</button>';
+      }
+      themeChips.innerHTML = themeHtml;
+    }
+
+    var statsEl = $('stats-line');
+    if (statsEl) {
+      var stats = S.getStats();
+      statsEl.textContent = stats.conversations + ' conversation' + (stats.conversations > 1 ? 's' : '') +
+        ' · ' + stats.messages + ' message' + (stats.messages > 1 ? 's' : '') +
+        ' · ' + stats.feedback + ' avis donné' + (stats.feedback > 1 ? 's' : '');
+    }
+
     var styleChips = $('style-chips');
     if (styleChips) {
       var options = S.STYLE_OPTIONS;
@@ -981,10 +1007,15 @@
     if (!$('view-conversations').classList.contains('hidden')) renderConversations();
   }
 
+  function applyTheme(theme) {
+    document.body.classList.toggle('theme-ocean', theme === 'ocean');
+  }
+
   function updateSetting(patch) {
     var settings = S.loadSettings();
     Object.assign(settings, patch);
     S.saveSettings(settings);
+    if (patch.theme) applyTheme(settings.theme);
   }
 
   /* ---------- Saisie ---------- */
@@ -1189,6 +1220,7 @@
     input.addEventListener('input', function () {
       autoResizeInput();
       updateSendButtonState();
+      S.saveDraft(state.activeId, input.value);
     });
     input.addEventListener('keydown', function (event) {
       if (event.key === 'Enter' && !event.shiftKey) {
@@ -1286,6 +1318,26 @@
           ? 'Mode hors-ligne activ\u00e9 : l\'IA tourne dans ton t\u00e9l\u00e9phone (1er d\u00e9marrage long).'
           : 'Mode cl\u00e9 API activ\u00e9.');
     });
+    $('theme-chips').addEventListener('click', function (event) {
+      var chip = event.target.closest('[data-theme-set]');
+      if (!chip) return;
+      updateSetting({ theme: chip.getAttribute('data-theme-set') });
+      renderSettings();
+      toast('Thème changé ✨');
+    });
+    var clearBtn = $('btn-clear-all');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        if (!window.confirm('Supprimer TOUTES les conversations ? Cette action est définitive.')) return;
+        if (!window.confirm('Vraiment sûr ? Il n’y a pas de retour en arrière.')) return;
+        S.clearAllData();
+        state.activeId = null;
+        state.messages = [];
+        renderConversations();
+        location.hash = '';
+        toast('Tout est effacé. Nouveau départ 🌟');
+      });
+    }
     $('style-chips').addEventListener('click', function (event) {
       var chip = event.target.closest('[data-style]');
       if (!chip) return;
@@ -1311,6 +1363,7 @@
   /* ---------- Démarrage ---------- */
 
   function init() {
+    applyTheme(S.loadSettings().theme);
     bindEvents();
     route();
     if ('serviceWorker' in navigator &&

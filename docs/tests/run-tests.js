@@ -398,6 +398,77 @@ test('chunkText : découpe finie qui reconstitue exactement le texte', () => {
   assert.deepStrictEqual(F.chunkText(''), []);
 });
 
+console.log('\n— Thèmes —');
+
+test('THEME_OPTIONS : deux thèmes avec ids valides', () => {
+  assert.strictEqual(S.THEME_OPTIONS.length, 2);
+  assert.ok(S.THEME_OPTIONS.every((t) => t.id && t.label));
+});
+
+test('themeById : existe, et null si inconnu', () => {
+  assert.strictEqual(S.themeById('ocean').id, 'ocean');
+  assert.strictEqual(S.themeById('ember').id, 'ember');
+  assert.strictEqual(S.themeById('x'), null);
+  assert.strictEqual(S.themeById(null), null);
+});
+
+test('réglages : thème invalide → repli ember', () => {
+  S.saveSettings({ theme: 'bizarre' });
+  assert.strictEqual(S.loadSettings().theme, 'ember');
+  S.saveSettings({});
+});
+
+console.log('\n— Brouillons —');
+
+test('saveDraft / loadDraft : aller-retour', () => {
+  S.saveDraft('test-id', 'coucou');
+  assert.strictEqual(S.loadDraft('test-id'), 'coucou');
+  S.saveDraft('test-id', 'deuxième version');
+  assert.strictEqual(S.loadDraft('test-id'), 'deuxième version');
+  S.clearDraft('test-id');
+  assert.strictEqual(S.loadDraft('test-id'), '');
+});
+
+test('loadDraft : jamais d\'exception sur entrées invalides', () => {
+  S.saveDraft('test-id-2', 'texte');
+  assert.strictEqual(S.loadDraft(null), '');
+  assert.strictEqual(S.loadDraft(''), '');
+  S.clearDraft('test-id-2');
+  assert.strictEqual(S.loadDraft('test-id-2'), '');
+});
+
+console.log('\n— Statistiques et nettoyage —');
+
+test('getStats : compte conversations, messages et feedback', () => {
+  const before = S.getStats();
+  const conv = S.createConversation(S.loadSettings());
+  const msgs = S.loadMessages(conv.id);
+  msgs.push({ role: 'user', content: 'q' });
+  msgs.push({ role: 'assistant', content: 'r' });
+  S.saveMessages(conv.id, msgs);
+  const after = S.getStats();
+  assert.strictEqual(after.conversations, before.conversations + 1);
+  assert.strictEqual(after.messages, before.messages + 2);
+  assert.strictEqual(typeof after.feedback, 'number');
+  S.deleteConversation(conv.id);
+  assert.strictEqual(S.getStats().conversations, before.conversations);
+});
+
+test('clearAllData : vide le contenu mais garde les réglages', () => {
+  const pseudo = S.loadSettings().pseudo;
+  S.saveSettings({ pseudo: 'TestNettoyage' });
+  const conv = S.createConversation(S.loadSettings());
+  S.saveMessages(conv.id, [{ role: 'user', content: 'q' }]);
+  S.saveDraft('test-clear', 'brouillon');
+  S.clearAllData();
+  const stats = S.getStats();
+  assert.strictEqual(stats.conversations, 0);
+  assert.strictEqual(stats.messages, 0);
+  assert.strictEqual(S.loadDraft('test-clear'), '');
+  assert.strictEqual(S.loadSettings().pseudo, 'TestNettoyage');
+  S.saveSettings({ pseudo: pseudo || '' });
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

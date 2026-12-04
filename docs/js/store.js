@@ -11,6 +11,7 @@
     conversations: 'prism_conversations',
     messages: 'prism_messages_',
     feedback: 'prism_feedback',
+    drafts: 'prism_drafts',
   };
 
   var DEFAULT_SETTINGS = {
@@ -22,7 +23,13 @@
     engine: 'free',
     pseudo: '',
     style: 'normal',
+    theme: 'ember',
   };
+
+  var THEME_OPTIONS = [
+    { id: 'ember', label: '🔥 Braise' },
+    { id: 'ocean', label: '🌊 Océan' },
+  ];
 
   var STYLE_OPTIONS = [
     { id: 'concise', label: '⚡ Court et direct', hint: 'L\u2019essentiel, sans d\u00e9tour' },
@@ -146,6 +153,7 @@
       saveSettings(merged);
     }
     if (!styleById(merged.style)) merged.style = 'normal';
+    if (!themeById(merged.theme)) merged.theme = 'ember';
     return merged;
   }
 
@@ -306,6 +314,55 @@
     return null;
   }
 
+  function themeById(id) {
+    for (var i = 0; i < THEME_OPTIONS.length; i++) {
+      if (THEME_OPTIONS[i].id === id) return THEME_OPTIONS[i];
+    }
+    return null;
+  }
+
+  function saveDraft(conversationId, text) {
+    if (!conversationId) return;
+    var drafts = readJson(KEYS.drafts, {});
+    if (text && text.trim()) drafts[conversationId] = text;
+    else delete drafts[conversationId];
+    storageSet(KEYS.drafts, JSON.stringify(drafts));
+  }
+
+  function loadDraft(conversationId) {
+    var drafts = readJson(KEYS.drafts, {});
+    return drafts[conversationId] || '';
+  }
+
+  function clearDraft(conversationId) {
+    saveDraft(conversationId, '');
+  }
+
+  function getStats() {
+    var conversations = loadConversations();
+    var messageCount = 0;
+    for (var i = 0; i < conversations.length; i++) {
+      var msgs = loadMessages(conversations[i].id);
+      messageCount += msgs.length;
+    }
+    var feedback = loadFeedback();
+    return {
+      conversations: conversations.length,
+      messages: messageCount,
+      feedback: feedback.length,
+    };
+  }
+
+  function clearAllData() {
+    var conversations = loadConversations();
+    for (var i = 0; i < conversations.length; i++) {
+      storageRemove(KEYS.messages + conversations[i].id);
+    }
+    storageRemove(KEYS.conversations);
+    storageRemove(KEYS.drafts);
+    storageRemove(KEYS.feedback);
+  }
+
   function personaById(id) {
     return PERSONAS.find(function (p) { return p.id === id; }) || PERSONAS[0];
   }
@@ -331,6 +388,13 @@
     personaById: personaById,
     STYLE_OPTIONS: STYLE_OPTIONS,
     styleById: styleById,
+    THEME_OPTIONS: THEME_OPTIONS,
+    themeById: themeById,
+    saveDraft: saveDraft,
+    loadDraft: loadDraft,
+    clearDraft: clearDraft,
+    getStats: getStats,
+    clearAllData: clearAllData,
     modelById: modelById,
     exportAll: exportAll,
     importAll: importAll,
