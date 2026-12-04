@@ -153,6 +153,7 @@
     }
     var actions = (!isStreamingMessage && message.content && message.content.trim()) ?
       '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button>' +
+      '<button class="copy-msg regen-btn" type="button" data-regen="1">R\u00e9g\u00e9n\u00e9rer</button>' +
       '<button class="fb-btn" type="button" data-fb="up" data-msg-index="' + message._index + '" aria-label="Bonne r\u00e9ponse">\uD83D\uDC4D</button>' +
       '<button class="fb-btn" type="button" data-fb="down" data-msg-index="' + message._index + '" aria-label="Mauvaise r\u00e9ponse">\uD83D\uDC4E</button>' +
       '</div>' : '';
@@ -768,7 +769,14 @@
     var input = $('message-input');
     var text = input.value.trim();
     if (!text) return;
+    input.value = '';
+    autoResizeInput();
+    buzz(8);
+    S.clearDraft(state.activeId);
+    await runTurn(text);
+  }
 
+  async function runTurn(text) {
     var settings = S.loadSettings();
     if (settings.engine === 'cloud' && !settings.apiKey.trim()) {
       toast(errorToFrench({ type: 'missing_key' }));
@@ -782,11 +790,6 @@
       location.hash = '';
       return;
     }
-
-    input.value = '';
-    autoResizeInput();
-    buzz(8);
-    S.clearDraft(state.activeId);
 
     state.messages.push({ role: 'user', content: text, createdAt: Date.now() });
     state.messages.push({ role: 'assistant', content: '', createdAt: Date.now() });
@@ -872,6 +875,22 @@
       scrollToBottom(false);
       $('message-input').focus();
     }
+  }
+
+  async function regenerateLast() {
+    if (state.streaming) return;
+    var lastUserIdx = -1;
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      if (state.messages[i].role === 'user' && state.messages[i].content && state.messages[i].content.trim()) {
+        lastUserIdx = i;
+        break;
+      }
+    }
+    if (lastUserIdx === -1) return;
+    var text = state.messages[lastUserIdx].content.trim();
+    state.messages = state.messages.slice(0, lastUserIdx + 1);
+    buzz(8);
+    await runTurn(text);
   }
 
   /* ---------- Téléchargement (PWA) ---------- */
@@ -1259,6 +1278,12 @@
       if (copyBtn) {
         var codeEl = copyBtn.closest('.codeblock').querySelector('code');
         copyText(codeEl.textContent, copyBtn);
+        return;
+      }
+      var regen = event.target.closest('.regen-btn');
+      if (regen) {
+        if (state.streaming) return;
+        regenerateLast();
         return;
       }
       var msgCopy = event.target.closest('.copy-msg');
