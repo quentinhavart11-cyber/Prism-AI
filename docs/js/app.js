@@ -146,6 +146,7 @@
     $('view-settings').classList.toggle('hidden', name !== 'settings');
     $('btn-back').classList.toggle('hidden', name === 'conversations');
     $('btn-settings').classList.toggle('hidden', name === 'settings');
+    $('btn-export').classList.toggle('hidden', name !== 'chat');
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages' };
     $('topbar-title').textContent = titles[name];
     $('btn-new-conversation').classList.toggle('hidden', name !== 'conversations');
@@ -191,6 +192,9 @@
         '<div class="conv-title">' + H.escapeHtml(c.title) + '</div>' +
         '<div class="conv-meta">' + H.escapeHtml(modelLabel) + ' · ' + formatDate(c.updatedAt) + '</div>' +
         '</div>' +
+        '<button class="icon-btn conv-rename" data-rename-id="' + H.escapeHtml(c.id) + '" aria-label="Renommer la conversation">' +
+        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>' +
+        '</button>' +
         '<button class="icon-btn conv-delete" data-del-id="' + H.escapeHtml(c.id) + '" aria-label="Supprimer la conversation">' +
         '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
         '</button>' +
@@ -214,6 +218,57 @@
     var settings = S.loadSettings();
     var conversation = S.createConversation(settings);
     location.hash = '#/chat/' + conversation.id;
+  }
+
+  function startInlineRename(card) {
+    var id = card.getAttribute('data-conv-id');
+    var titleEl = card.querySelector('.conv-title');
+    if (!titleEl || card.querySelector('.rename-input')) return;
+    var current = S.getConversation(id);
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'rename-input';
+    input.value = current ? current.title : '';
+    input.setAttribute('aria-label', 'Nouveau titre de la conversation');
+    titleEl.style.display = 'none';
+    titleEl.parentNode.insertBefore(input, titleEl);
+    input.focus();
+    input.select();
+
+    var commit = function () {
+      var value = input.value.trim();
+      if (value && current) {
+        S.touchConversation(id, { title: value });
+      }
+      renderConversations();
+    };
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') { event.preventDefault(); input.blur(); }
+      if (event.key === 'Escape') { input.value = current ? current.title : ''; input.blur(); }
+    });
+    input.addEventListener('blur', commit);
+  }
+
+  function exportConversation() {
+    var conversation = S.getConversation(state.activeId);
+    if (!conversation) return;
+    var lines = ['Prism AI — ' + conversation.title, 'Exporté le ' + new Date().toLocaleString('fr-FR'), ''];
+    for (var i = 0; i < state.messages.length; i++) {
+      var m = state.messages[i];
+      lines.push(m.role === 'user' ? '— Vous —' : '— Prism —');
+      lines.push(m.content);
+      lines.push('');
+    }
+    var blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'prism-ai-' + conversation.title.toLowerCase().replace(/[^a-z0-9\-_ ]/g, '').trim().replace(/\s+/g, '-') + '.txt';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('Conversation exportée en .txt.');
   }
 
   /* ---------- Envoi + streaming ---------- */
@@ -462,6 +517,7 @@
     $('btn-onboarding-settings').addEventListener('click', function () { location.hash = '#/settings'; });
     $('btn-settings').addEventListener('click', function () { location.hash = '#/settings'; });
     $('btn-back').addEventListener('click', function () { location.hash = ''; });
+    $('btn-export').addEventListener('click', exportConversation);
 
     $('conversation-list').addEventListener('click', function (event) {
       var del = event.target.closest('.conv-delete');
@@ -471,6 +527,12 @@
         S.deleteConversation(idToDelete);
         renderConversations();
         toast('Conversation supprimée.');
+        return;
+      }
+      var rename = event.target.closest('.conv-rename');
+      if (rename) {
+        event.stopPropagation();
+        startInlineRename(rename.closest('.conversation-card'));
         return;
       }
       var card = event.target.closest('.conversation-card');
@@ -538,6 +600,10 @@
   function init() {
     bindEvents();
     route();
+    if ('serviceWorker' in navigator &&
+        (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
   }
 
   if (document.readyState === 'loading') {

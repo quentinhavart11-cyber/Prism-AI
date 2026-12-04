@@ -103,3 +103,25 @@ Smoke test HTTP : 7/7 ressources servies avec contenu attendu
 1. Ouvre l'app → bannière « Configurer ma clé »
 2. Colle ta clé de [console.mistral.ai](https://console.mistral.ai) (gratuite)
 3. Discute — le mode Code est le persona « Développeur » avec le modèle **Codestral**
+
+---
+
+# 📲 PWA — installable comme une vraie application
+
+La version web est une **PWA complète** :
+- Installable depuis Chrome/Edge/Samsung Internet (« Installer Prism AI » dans le menu)
+- Fonctionne **hors-ligne** pour toute l'interface (service worker : shell en cache, les appels API ne sont jamais mis en cache)
+- Icône, écran de démarrage, mode plein écran standalone
+
+# ✨ Fonctionnalités web v1.1
+
+- **Renommage inline** des conversations (crayon → Enter pour valider, Échap pour annuler)
+- **Export** d'une conversation en `.txt` (bouton flèche dans le chat)
+- **CI GitHub Actions** : syntaxe + 26 tests unitaires rejoués automatiquement à chaque push sur `docs/` (`.github/workflows/web-tests.yml`)
+
+# 🔒 Limites de l'environnement (transparence)
+
+Les actions suivantes sont bloquées par la sandbox de l'agent, indépendamment des autorisations :
+1. Activation de GitHub Pages (appel d'écriture à l'API GitHub) → 2 clics : Settings → Pages → branch `main`, dossier `/docs`
+2. Création de dépôts et publication sur le Play Store
+3. Toute écriture sur l'API GitHub (PR, commentaires…)

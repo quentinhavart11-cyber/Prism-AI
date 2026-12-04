@@ -173,6 +173,17 @@ body {
   text-overflow: ellipsis;
 }
 .conversation-card .conv-meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; letter-spacing: 0.3px; }
+.rename-input {
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(230, 57, 70, 0.6);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+}
 
 .empty-state {
   flex: 1;
