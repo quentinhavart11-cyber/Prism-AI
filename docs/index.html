@@ -39,7 +39,7 @@
       <div id="onboarding" class="onboarding hidden">
         <h2>Bienvenue sur Prism 👋</h2>
         <p>Ton assistant IA qui code, explique et <strong>exécute réellement le code</strong>. Choisis ton mode :</p>
-        <button class="btn-primary" id="btn-onboarding-local" type="button">🚀 Commencer maintenant <span class="btn-note">sans clé, sans inscription, illimité — tout se passe dans ton appareil</span></button>
+        <button class="btn-primary" id="btn-onboarding-local" type="button">🚀 Commencer maintenant <span class="btn-note">gratuit, sans clé, sans installation — réponses en ligne</span></button>
         <button class="chip" id="btn-onboarding-help" type="button">📖 Guide complet</button>
         <p class="hint">🔒 Aucune clé demandée pour utiliser Prism. Les pros peuvent brancher un service cloud en option (Réglages → Moteur IA).</p>
       </div>
@@ -63,7 +63,7 @@
         <button class="demo-chip" type="button" data-prompt="Corrige les erreurs de ce code : [colle ton code ici]">🔧 Corrige mon code</button>
       </div>
       <div id="payment-bar" class="retry-bar hidden">
-        <button class="retry-btn" id="btn-pay-local" type="button">🚀 Passer au mode sans compte</button>
+        <button class="retry-btn" id="btn-pay-local" type="button">🚀 Passer au mode gratuit</button>
         <a class="retry-btn" id="link-payment" href="https://console.mistral.ai" target="_blank" rel="noopener">⚡ Activer le plan gratuit ↗</a>
       </div>
       <div id="retry-bar" class="retry-bar hidden">
@@ -104,7 +104,7 @@
         <h2>🚀 Moteur IA</h2>
         <p class="card-sub">Comment Prism réfléchit — le choix le plus important</p>
         <div class="chip-row" id="engine-chips"></div>
-        <p class="hint">🔥 <strong>Sans compte</strong> : l'IA vit dans ton téléphone — illimité, gratuit, marche même hors-ligne (téléchargement unique ~350 Mo, Wi-Fi conseillé).<br>⚡ <strong>Avec clé</strong> : réponses plus puissantes, via Internet (plan gratuit du fournisseur).</p>
+        <p class="hint">☁️ <strong>Gratuit (recommandé)</strong> : vraies réponses en ligne, sans clé, rien à installer.<br>🔥 <strong>Hors-ligne (optionnel)</strong> : l'IA vit dans ton téléphone — illimité, marche sans Internet (téléchargement unique ~350 Mo, 1er démarrage long).<br>🔑 <strong>Avec clé (pro)</strong> : réponses les plus puissantes, via Internet.</p>
       </div>
 
       <div class="settings-card">
@@ -153,8 +153,8 @@
 
     <section id="view-help" class="view hidden" aria-label="Guide">
       <div class="settings-card">
-        <h2>0 · Le plus rapide : sans aucun compte</h2>
-        <p class="hint">Réglages → Moteur IA → « Local (sans compte) ». L'IA tourne alors entièrement dans ton téléphone : rien à créer, illimité, gratuit. Il faut juste Internet la toute première fois pour télécharger le modèle (~350 Mo).</p>
+        <h2>0 · Le plus simple : rien à configurer</h2>
+        <p class="hint">Prism répond déjà grâce au <strong>mode gratuit</strong> : pas de clé, pas de compte, pas d'installation. Écris simplement ta question.<br>🔥 <strong>Option hors-ligne</strong> : Réglages → Moteur IA → « Hors-ligne ». L'IA tourne alors entièrement dans ton téléphone : illimité, marche sans Internet (téléchargement unique ~350 Mo, 1er démarrage jusqu'à 3 minutes).</p>
       </div>
       <div class="settings-card">
         <h2>1 · (Optionnel) Brancher un service cloud</h2>
@@ -196,6 +196,7 @@
   <script src="js/runner.js"></script>
   <script src="js/agent.js"></script>
   <script src="js/local.js"></script>
+  <script src="js/free.js"></script>
   <script src="js/search.js"></script>
   <nav class="tabbar" id="tabbar" aria-label="Navigation principale">
     <button class="tab" id="tab-conv" data-nav="#" type="button"><span class="tab-ico">💬</span><span class="tab-label">Chats</span></button>

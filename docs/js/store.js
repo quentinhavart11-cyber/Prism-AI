@@ -19,7 +19,7 @@
     personaId: 'developer',
     temperature: 0.7,
     agentMode: true,
-    engine: 'local',
+    engine: 'free',
     pseudo: '',
   };
 

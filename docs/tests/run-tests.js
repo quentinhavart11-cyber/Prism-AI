@@ -288,6 +288,44 @@ test('injection dans un titre est échappée', () => {
   assert.ok(/&lt;script&gt;/.test(html));
 });
 
+console.log('\n— Moteur gratuit (free.js) —');
+
+const F = require(path.join(__dirname, '..', 'js', 'free.js'));
+
+test('extractContent : choix.message.content en chaîne', () => {
+  assert.strictEqual(F.extractContent({ choices: [{ message: { content: '  Bonjour !  ' } }] }), 'Bonjour !');
+});
+
+test('extractContent : contenu en tableau de parties', () => {
+  const data = { choices: [{ message: { content: [{ text: 'Hello ' }, { text: 'world' }] } }] };
+  assert.strictEqual(F.extractContent(data), 'Hello world');
+});
+
+test('extractContent : réponse invalide ou vide → chaîne vide', () => {
+  assert.strictEqual(F.extractContent(null), '');
+  assert.strictEqual(F.extractContent({}), '');
+  assert.strictEqual(F.extractContent({ choices: [] }), '');
+  assert.strictEqual(F.extractContent({ choices: [{ message: { content: '   ' } }] }), '');
+});
+
+test('buildRequestBody : modèle gratuit, pas de clé, temperature par défaut', () => {
+  const body = F.buildRequestBody([{ role: 'user', content: 'salut' }]);
+  assert.strictEqual(body.model, F.MODEL);
+  assert.strictEqual(body.temperature, 0.7);
+  assert.ok(!('apiKey' in body));
+  assert.ok(Array.isArray(body.messages) && body.messages.length === 1);
+  const body2 = F.buildRequestBody([], 0.2);
+  assert.strictEqual(body2.temperature, 0.2);
+});
+
+test('chunkText : découpe finie qui reconstitue exactement le texte', () => {
+  const text = 'Voici une réponse complète avec du code :```js\nlet a = 1;\n```';
+  const chunks = F.chunkText(text);
+  assert.ok(chunks.length > 1);
+  assert.strictEqual(chunks.join(''), text);
+  assert.deepStrictEqual(F.chunkText(''), []);
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

@@ -12,8 +12,9 @@
   var R = window.PrismRunner;
   var A = window.PrismAgent;
   var L = window.PrismLocal;
+  var F = window.PrismFree;
 
-  if (!P || !H || !S || !M || !R || !A || !L) {
+  if (!P || !H || !S || !M || !R || !A || !L || !F) {
     document.addEventListener('DOMContentLoaded', function () {
       var list = document.getElementById('message-list');
       if (list) list.textContent = "Erreur de chargement des modules de l'application.";
@@ -59,6 +60,8 @@
       case 'local_download': return "Premi\u00e8re utilisation du mode sans compte : il faut Internet une fois pour t\u00e9l\u00e9charger le mod\u00e8le (~350 Mo). Reconnecte-toi puis r\u00e9essaie.";
       case 'local_runtime': return "Le moteur local a rencontr\u00e9 un probl\u00e8me. R\u00e9essaie, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
       case 'local_timeout': return "Le d\u00e9marrage de l'IA a trop dur\u00e9 (plus de 3 minutes). Appuie sur \u00ab \u21bb R\u00e9essayer \u00bb : la deuxi\u00e8me fois est plus rapide, le mod\u00e8le est d\u00e9j\u00e0 t\u00e9l\u00e9charg\u00e9.";
+      case 'free_rate': return "Le service gratuit est un peu occup\u00e9. Attends " + Math.max(5, Math.ceil(error.retryAfterSeconds || 20)) + " secondes puis r\u00e9essaie.";
+      case 'free_server': return "Le service gratuit r\u00e9pond mal pour l'instant. R\u00e9essaie dans quelques secondes \u2014 ou passe en mode hors-ligne dans R\u00e9glages.";
       case 'payment': return "Ton compte cloud n'a pas de cr\u00e9dits activ\u00e9s. Active le plan gratuit sur la console du fournisseur \u2014 ou appuie sur \u00ab Passer au mode sans compte \u00bb ci-dessous.";
       case 'server': return "Le serveur IA rencontre un problème (code " + (error.status || '?') + "). Réessaie.";
       case 'network': return "Pas de connexion réseau. Vérifie Internet puis réessaie.";
@@ -469,12 +472,12 @@
       S.saveMessages(state.activeId, state.messages);
       toast(errorToFrench(prismaError));
     }
-    if (prismaError.type === 'payment' && L.isSupported()) {
-      updateSetting({ engine: 'local' });
+    if (prismaError.type === 'payment' && F.isSupported()) {
+      updateSetting({ engine: 'free' });
       state.lastFailedText = lastUserText();
       updateRetryBar();
       updatePaymentBar(false);
-      toast('Compte IA sans cr\u00e9dits : bascule automatique vers le mode sans compte.');
+      toast('Compte IA sans cr\u00e9dits : bascule automatique vers le mode gratuit.');
       setTimeout(function () { state.retryLastFailed && state.retryLastFailed(); }, 600);
     }
   }
@@ -530,6 +533,37 @@
         }
         renderMessages();
         scrollToBottom(true);
+      },
+    });
+  }
+
+  var freePatienceTimer = null;
+
+  function stopFreePatienceTimer() {
+    if (freePatienceTimer) { clearTimeout(freePatienceTimer); freePatienceTimer = null; }
+  }
+
+  async function streamFreeTurn(conversation, settings) {
+    var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
+    if (messages.length > 21) messages = [messages[0]].concat(messages.slice(-20));
+    stopFreePatienceTimer();
+    freePatienceTimer = setTimeout(function () {
+      if (state.statusText) {
+        state.statusText = '\u23f3 Le service gratuit met parfois ~20 secondes\u2026 patience \u2728';
+        updateStreamStatus();
+      }
+    }, 25000);
+    await F.streamFree({
+      messages: messages,
+      temperature: settings.temperature,
+      signal: state.controller.signal,
+      onDelta: function (chunk) {
+        stopFreePatienceTimer();
+        clearStreamStatus();
+        state.streamingText += chunk;
+        var idx = lastAssistantIndex();
+        if (idx >= 0) state.messages[idx].content = state.streamingText;
+        updateStreamingBubble();
       },
     });
   }
@@ -605,7 +639,7 @@
     if (!text) return;
 
     var settings = S.loadSettings();
-    if (settings.engine !== 'local' && !settings.apiKey.trim()) {
+    if (settings.engine === 'cloud' && !settings.apiKey.trim()) {
       toast(errorToFrench({ type: 'missing_key' }));
       location.hash = '#/settings';
       return;
@@ -655,6 +689,8 @@
     try {
       if (settings.engine === 'local') {
         await streamLocalTurn(conversation, settings);
+      } else if (settings.engine === 'free') {
+        await streamFreeTurn(conversation, settings);
       } else if (settings.agentMode) {
         await runAgentTurn(conversation, settings);
       } else {
@@ -691,6 +727,7 @@
     } catch (err) {
       handleStreamError(err);
     } finally {
+      stopFreePatienceTimer();
       stopInstallTimer();
       if (localFirstTokenTimer) { clearTimeout(localFirstTokenTimer); localFirstTokenTimer = null; }
       state.controller = null;
@@ -731,8 +768,9 @@
     personaChips.innerHTML = personaHtml;
 
     var engines = [
-      { id: 'cloud', label: 'Avec cl\u00e9 API (puissant)' },
-      { id: 'local', label: 'Sans compte (dans ton t\u00e9l\u00e9phone)' },
+      { id: 'free', label: '\u2601\ufe0f Gratuit (recommand\u00e9)' },
+      { id: 'local', label: '\ud83d\udcf1 Hors-ligne (optionnel)' },
+      { id: 'cloud', label: '\ud83d\udd11 Cl\u00e9 API (pro)' },
     ];
     var engineChips = $('engine-chips');
     if (engineChips) {
@@ -834,12 +872,8 @@
     $('btn-new-conversation').addEventListener('click', startNewConversation);
     if ($('btn-onboarding-settings')) $('btn-onboarding-settings').addEventListener('click', function () { location.hash = '#/settings'; });
     $('btn-onboarding-local').addEventListener('click', function () {
-      if (!L.isSupported()) {
-        toast(errorToFrench({ type: 'unsupported' }));
-        return;
-      }
-      updateSetting({ engine: 'local' });
-      toast('Mode sans compte activ\u00e9 : premi\u00e8re r\u00e9ponse en attendant le t\u00e9l\u00e9chargement du mod\u00e8le.');
+      updateSetting({ engine: 'free' });
+      toast('C\u2019est parti ! R\u00e9ponses gratuites en ligne, sans installation.');
       startNewConversation();
     });
     $('btn-onboarding-help').addEventListener('click', function () { location.hash = '#/help'; });
@@ -921,9 +955,9 @@
     state.retryLastFailed = retryLastFailed;
     $('btn-retry').addEventListener('click', retryLastFailed);
     $('btn-pay-local').addEventListener('click', function () {
-      updateSetting({ engine: 'local' });
+      updateSetting({ engine: 'free' });
       updatePaymentBar(false);
-      toast('Mode sans compte activ\u00e9.');
+      toast('Mode gratuit activ\u00e9.');
       retryLastFailed();
     });
     updatePaymentBar(false);
@@ -1060,9 +1094,11 @@
       }
       updateSetting({ engine: engine });
       renderSettings();
-      toast(engine === 'local'
-        ? 'Mode sans compte activ\u00e9 : l\'IA tourne dans ton t\u00e9l\u00e9phone.'
-        : 'Mode cl\u00e9 API activ\u00e9.');
+      toast(engine === 'free'
+        ? 'Mode gratuit activ\u00e9 : r\u00e9ponses en ligne, sans cl\u00e9, sans installation.'
+        : engine === 'local'
+          ? 'Mode hors-ligne activ\u00e9 : l\'IA tourne dans ton t\u00e9l\u00e9phone (1er d\u00e9marrage long).'
+          : 'Mode cl\u00e9 API activ\u00e9.');
     });
     $('chip-agent').addEventListener('click', function () {
       var settings = S.loadSettings();
