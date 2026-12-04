@@ -422,6 +422,14 @@
       S.saveMessages(state.activeId, state.messages);
       toast(errorToFrench(prismaError));
     }
+    if (prismaError.type === 'payment' && L.isSupported()) {
+      updateSetting({ engine: 'local' });
+      state.lastFailedText = lastUserText();
+      updateRetryBar();
+      updatePaymentBar(false);
+      toast('Compte IA sans cr\u00e9dits : bascule automatique vers le mode sans compte.');
+      setTimeout(function () { state.retryLastFailed && state.retryLastFailed(); }, 600);
+    }
   }
 
   async function runAgentTurn(conversation, settings) {
@@ -766,13 +774,30 @@
         input.focus();
       });
     }
-    $('btn-retry').addEventListener('click', function () {
+    function retryLastFailed() {
       if (!state.lastFailedText || state.streaming) return;
+      var text = state.lastFailedText;
+      while (state.messages.length && state.messages[state.messages.length - 1].role !== 'user') {
+        state.messages.pop();
+      }
+      if (state.messages.length && state.messages[state.messages.length - 1].role === 'user') {
+        state.messages.pop();
+      }
+      S.saveMessages(state.activeId, state.messages);
+      renderMessages();
       var input = $('message-input');
-      input.value = state.lastFailedText;
+      input.value = text;
       autoResizeInput();
       updateSendButtonState();
       sendCurrentInput();
+    }
+    state.retryLastFailed = retryLastFailed;
+    $('btn-retry').addEventListener('click', retryLastFailed);
+    $('btn-pay-local').addEventListener('click', function () {
+      updateSetting({ engine: 'local' });
+      updatePaymentBar(false);
+      toast('Mode sans compte activ\u00e9.');
+      retryLastFailed();
     });
     updatePaymentBar(false);
 

@@ -18,7 +18,7 @@
     personaId: 'developer',
     temperature: 0.7,
     agentMode: true,
-    engine: 'cloud',
+    engine: 'local',
   };
 
   var MODELS = [
