@@ -1,0 +1,548 @@
+/*
+ * Prism AI — application (routage par hash, rendu, streaming, erreurs).
+ * Modules requis chargés avant : parser.js, highlight.js, store.js, mistral.js.
+ */
+(function () {
+  'use strict';
+
+  var P = window.PrismParser;
+  var H = window.PrismHighlighter;
+  var S = window.PrismStore;
+  var M = window.PrismMistral;
+
+  if (!P || !H || !S || !M) {
+    document.addEventListener('DOMContentLoaded', function () {
+      var list = document.getElementById('message-list');
+      if (list) list.textContent = "Erreur de chargement des modules de l'application.";
+    });
+    return;
+  }
+
+  var MAX_HISTORY_MESSAGES = 30;
+  var PERSIST_INTERVAL_MS = 250;
+
+  var state = {
+    activeId: null,
+    messages: [],
+    streaming: false,
+    controller: null,
+    streamingText: '',
+    streamingMessageIndex: -1,
+    lastPersistAt: 0,
+  };
+
+  /* ---------- Utilitaires ---------- */
+
+  function $(id) { return document.getElementById(id); }
+
+  var toastTimer = null;
+  function toast(message) {
+    var el = $('toast');
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 4200);
+  }
+
+  function errorToFrench(error) {
+    var type = error && error.type ? error.type : 'unknown';
+    switch (type) {
+      case 'missing_key': return "Ajoute ta clé API Mistral dans les réglages pour discuter.";
+      case 'auth': return "Clé API refusée. Vérifie-la dans les réglages.";
+      case 'rate_limit': return "Trop de requêtes. Patiente quelques instants.";
+      case 'server': return "Le serveur IA rencontre un problème (code " + (error.status || '?') + "). Réessaie.";
+      case 'network': return "Pas de connexion réseau. Vérifie Internet puis réessaie.";
+      case 'parsing': return "Réponse illisible du serveur. Réessaie.";
+      case 'cancelled': return "Génération interrompue.";
+      default: return "Une erreur inattendue est survenue.";
+    }
+  }
+
+  function formatDate(ts) {
+    try {
+      var d = new Date(ts);
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function isNearBottom(el) {
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+  }
+
+  function scrollToBottom(force) {
+    var list = $('message-list');
+    if (force || isNearBottom(list)) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }
+
+  /* ---------- Rendu des segments ---------- */
+
+  function codeBlockHtml(code, language) {
+    return '<div class="codeblock">' +
+      '<div class="code-head">' +
+      '<span class="code-lang">' + H.escapeHtml(language || 'text') + '</span>' +
+      '<button class="code-copy" type="button">Copier</button>' +
+      '</div>' +
+      '<pre><code>' + H.highlight(code) + '</code></pre>' +
+      '</div>';
+  }
+
+  function segmentsHtml(content, streaming) {
+    var segments = P.parseMessage(content, { streaming: streaming });
+    var html = '';
+    for (var i = 0; i < segments.length; i++) {
+      var seg = segments[i];
+      if (seg.text !== undefined && seg.text !== null) {
+        html += '<div class="seg-text">' + H.escapeHtml(seg.text) + '</div>';
+      } else if (seg.code !== undefined && seg.code !== null) {
+        html += codeBlockHtml(seg.code, seg.language);
+      }
+    }
+    if (streaming) html += '<span class="stream-cursor" aria-hidden="true"></span>';
+    return html || '<div class="seg-text"></div>' + (streaming ? '<span class="stream-cursor"></span>' : '');
+  }
+
+  function messageHtml(message, isStreamingMessage) {
+    if (message.role === 'user') {
+      return '<div class="bubble bubble--user">' + H.escapeHtml(message.content) + '</div>';
+    }
+    var actions = isStreamingMessage ? '' :
+      '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button></div>';
+    return '<div class="bubble bubble--assistant">' +
+      '<div class="bubble-body" data-msg-index="' + message._index + '">' +
+      segmentsHtml(message.content, isStreamingMessage) +
+      '</div>' + actions + '</div>';
+  }
+
+  function renderMessages() {
+    var list = $('message-list');
+    var html = '';
+    for (var i = 0; i < state.messages.length; i++) {
+      var m = state.messages[i];
+      m._index = i;
+      var isStreamingMessage = state.streaming && i === state.messages.length - 1 && m.role === 'assistant';
+      html += messageHtml(m, isStreamingMessage);
+    }
+    list.innerHTML = html;
+  }
+
+  function updateStreamingBubble() {
+    var list = $('message-list');
+    var body = list.querySelector('.bubble-body[data-streaming="1"]');
+    if (!body) return;
+    body.innerHTML = segmentsHtml(state.streamingText, true);
+    scrollToBottom(false);
+  }
+
+  /* ---------- Routage ---------- */
+
+  function showView(name) {
+    $('view-conversations').classList.toggle('hidden', name !== 'conversations');
+    $('view-chat').classList.toggle('hidden', name !== 'chat');
+    $('view-settings').classList.toggle('hidden', name !== 'settings');
+    $('btn-back').classList.toggle('hidden', name === 'conversations');
+    $('btn-settings').classList.toggle('hidden', name === 'settings');
+    var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages' };
+    $('topbar-title').textContent = titles[name];
+    $('btn-new-conversation').classList.toggle('hidden', name !== 'conversations');
+  }
+
+  function route() {
+    var hash = location.hash || '';
+    if (hash.indexOf('#/chat/') === 0) {
+      var id = hash.slice('#/chat/'.length);
+      var conversation = S.getConversation(id);
+      if (!conversation) {
+        location.hash = '';
+        return;
+      }
+      openChat(conversation);
+    } else if (hash === '#/settings') {
+      state.activeId = null;
+      showView('settings');
+      renderSettings();
+    } else {
+      state.activeId = null;
+      showView('conversations');
+      renderConversations();
+    }
+  }
+
+  /* ---------- Conversations ---------- */
+
+  function renderConversations() {
+    var conversations = S.loadConversations();
+    var listEl = $('conversation-list');
+    var settings = S.loadSettings();
+
+    $('onboarding').classList.toggle('hidden', !!settings.apiKey);
+    $('empty-conversations').classList.toggle('hidden', conversations.length > 0);
+
+    var html = '';
+    for (var i = 0; i < conversations.length; i++) {
+      var c = conversations[i];
+      var modelLabel = S.modelById(c.model).label;
+      html += '<div class="conversation-card" role="listitem" data-conv-id="' + H.escapeHtml(c.id) + '">' +
+        '<div class="conv-main">' +
+        '<div class="conv-title">' + H.escapeHtml(c.title) + '</div>' +
+        '<div class="conv-meta">' + H.escapeHtml(modelLabel) + ' · ' + formatDate(c.updatedAt) + '</div>' +
+        '</div>' +
+        '<button class="icon-btn conv-delete" data-del-id="' + H.escapeHtml(c.id) + '" aria-label="Supprimer la conversation">' +
+        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
+        '</button>' +
+        '</div>';
+    }
+    listEl.innerHTML = html;
+  }
+
+  function openChat(conversation) {
+    state.activeId = conversation.id;
+    state.messages = S.loadMessages(conversation.id);
+    state.streamingText = '';
+    showView('chat');
+    $('topbar-title').textContent = conversation.title;
+    renderMessages();
+    scrollToBottom(true);
+    $('message-input').focus();
+  }
+
+  function startNewConversation() {
+    var settings = S.loadSettings();
+    var conversation = S.createConversation(settings);
+    location.hash = '#/chat/' + conversation.id;
+  }
+
+  /* ---------- Envoi + streaming ---------- */
+
+  function setStreamingUi(streaming) {
+    state.streaming = streaming;
+    var btn = $('btn-send');
+    var input = $('message-input');
+    btn.classList.toggle('send-btn--stop', streaming);
+    $('icon-send').classList.toggle('hidden', streaming);
+    $('icon-stop').classList.toggle('hidden', !streaming);
+    btn.disabled = streaming ? false : input.value.trim().length === 0;
+    btn.setAttribute('aria-label', streaming ? 'Arrêter' : 'Envoyer');
+  }
+
+  function buildApiMessages(conversation, history) {
+    var persona = S.personaById(conversation.personaId);
+    var payload = [{ role: 'system', content: persona.systemPrompt }];
+    var trimmed = history.filter(function (m) { return m.content && m.content.trim(); })
+      .slice(-MAX_HISTORY_MESSAGES);
+    for (var i = 0; i < trimmed.length; i++) {
+      payload.push({ role: trimmed[i].role, content: trimmed[i].content });
+    }
+    return payload;
+  }
+
+  function handleStreamError(err) {
+    var prismaError = err && err.prismaError ? err.prismaError : { type: 'unknown' };
+    if (prismaError.type === 'cancelled') {
+      if (state.streamingText) {
+        state.messages[state.messages.length - 1].content = state.streamingText;
+        S.saveMessages(state.activeId, state.messages);
+      } else if (state.messages.length && state.messages[state.messages.length - 1].role === 'assistant') {
+        state.messages.pop();
+        S.saveMessages(state.activeId, state.messages);
+      }
+      toast(errorToFrench(prismaError));
+    } else {
+      if (state.messages.length && state.messages[state.messages.length - 1].role === 'assistant') {
+        if (state.streamingText) {
+          state.messages[state.messages.length - 1].content = state.streamingText;
+        } else {
+          state.messages.pop();
+        }
+        S.saveMessages(state.activeId, state.messages);
+      }
+      toast(errorToFrench(prismaError));
+    }
+  }
+
+  async function sendCurrentInput() {
+    if (state.streaming) {
+      if (state.controller) state.controller.abort();
+      return;
+    }
+
+    var input = $('message-input');
+    var text = input.value.trim();
+    if (!text) return;
+
+    var settings = S.loadSettings();
+    if (!settings.apiKey.trim()) {
+      toast(errorToFrench({ type: 'missing_key' }));
+      location.hash = '#/settings';
+      return;
+    }
+
+    var conversation = S.getConversation(state.activeId);
+    if (!conversation) {
+      toast('Conversation introuvable.');
+      location.hash = '';
+      return;
+    }
+
+    input.value = '';
+    autoResizeInput();
+
+    state.messages.push({ role: 'user', content: text, createdAt: Date.now() });
+    state.messages.push({ role: 'assistant', content: '', createdAt: Date.now() });
+    S.saveMessages(state.activeId, state.messages);
+
+    var isFirstExchange = conversation.title === 'Nouvelle conversation';
+    if (isFirstExchange) {
+      var title = P.deriveTitle(text);
+      S.touchConversation(conversation.id, { title: title });
+      $('topbar-title').textContent = title;
+    }
+
+    renderMessages();
+    scrollToBottom(true);
+    setStreamingUi(true);
+    state.streamingText = '';
+    state.lastPersistAt = Date.now();
+    state.controller = new AbortController();
+
+    var bodyEl = null;
+    try {
+      var lastBubble = $('message-list').querySelector('.bubble--assistant:last-child .bubble-body');
+      if (lastBubble) {
+        lastBubble.setAttribute('data-streaming', '1');
+        bodyEl = lastBubble;
+      }
+    } catch (e) { bodyEl = null; }
+
+    try {
+      await M.streamChat({
+        apiKey: settings.apiKey,
+        model: conversation.model,
+        messages: buildApiMessages(conversation, state.messages.slice(0, -1)),
+        temperature: settings.temperature,
+        signal: state.controller.signal,
+        onDelta: function (chunk) {
+          state.streamingText += chunk;
+          if (bodyEl) {
+            var now = Date.now();
+            if (now - state.lastPersistAt > PERSIST_INTERVAL_MS) {
+              state.messages[state.messages.length - 1].content = state.streamingText;
+              S.saveMessages(state.activeId, state.messages);
+              state.lastPersistAt = now;
+            }
+            updateStreamingBubble();
+          }
+        },
+      });
+
+      state.messages[state.messages.length - 1].content = state.streamingText;
+      S.saveMessages(state.activeId, state.messages);
+      S.touchConversation(state.activeId);
+    } catch (err) {
+      handleStreamError(err);
+    } finally {
+      state.controller = null;
+      state.streamingText = '';
+      setStreamingUi(false);
+      renderMessages();
+      scrollToBottom(false);
+      $('message-input').focus();
+    }
+  }
+
+  /* ---------- Réglages ---------- */
+
+  function renderSettings() {
+    var settings = S.loadSettings();
+    var keyInput = $('api-key-input');
+    keyInput.value = settings.apiKey;
+    updateKeyStatus(settings.apiKey.trim().length > 0);
+
+    var modelChips = $('model-chips');
+    var modelHtml = '';
+    for (var i = 0; i < S.MODELS.length; i++) {
+      var m = S.MODELS[i];
+      modelHtml += '<button class="chip' + (settings.model === m.id ? ' chip--selected' : '') +
+        '" data-model="' + H.escapeHtml(m.id) + '" type="button">' + H.escapeHtml(m.label) +
+        '<span class="chip-hint">' + H.escapeHtml(m.hint) + '</span></button>';
+    }
+    modelChips.innerHTML = modelHtml;
+
+    var personaChips = $('persona-chips');
+    var personaHtml = '';
+    for (var j = 0; j < S.PERSONAS.length; j++) {
+      var p = S.PERSONAS[j];
+      personaHtml += '<button class="chip' + (settings.personaId === p.id ? ' chip--selected' : '') +
+        '" data-persona="' + H.escapeHtml(p.id) + '" type="button">' + H.escapeHtml(p.label) + '</button>';
+    }
+    personaChips.innerHTML = personaHtml;
+
+    var slider = $('temperature-slider');
+    slider.value = String(settings.temperature);
+    $('temperature-value').textContent = Number(settings.temperature).toFixed(1);
+  }
+
+  function updateKeyStatus(ok) {
+    var status = $('api-key-input');
+    status.classList.toggle('key-status--ok', false);
+    var hint = document.querySelector('#view-settings .hint');
+    if (hint) hint.textContent = ok
+      ? 'Clé enregistrée sur cet appareil. Elle ne quitte jamais l\'appareil sauf vers api.mistral.ai.'
+      : 'Stockée uniquement sur cet appareil, jamais envoyée ailleurs qu\'à api.mistral.ai.';
+    hint.classList.toggle('key-status--ok', ok);
+  }
+
+  function saveApiKey(value) {
+    var settings = S.loadSettings();
+    settings.apiKey = String(value || '').trim();
+    S.saveSettings(settings);
+    updateKeyStatus(settings.apiKey.length > 0);
+    renderConversationsIfVisible();
+  }
+
+  function renderConversationsIfVisible() {
+    if (!$('view-conversations').classList.contains('hidden')) renderConversations();
+  }
+
+  function updateSetting(patch) {
+    var settings = S.loadSettings();
+    Object.assign(settings, patch);
+    S.saveSettings(settings);
+  }
+
+  /* ---------- Saisie ---------- */
+
+  function autoResizeInput() {
+    var input = $('message-input');
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+  }
+
+  function updateSendButtonState() {
+    if (!state.streaming) {
+      $('btn-send').disabled = $('message-input').value.trim().length === 0;
+    }
+  }
+
+  /* ---------- Événements ---------- */
+
+  function copyText(text, button) {
+    var done = function () {
+      var previous = button.textContent;
+      button.textContent = 'Copié !';
+      setTimeout(function () { button.textContent = previous; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand('copy'); } catch (e) { toast('Copie impossible dans ce navigateur.'); }
+    document.body.removeChild(area);
+    done();
+  }
+
+  function bindEvents() {
+    window.addEventListener('hashchange', route);
+
+    $('btn-new-conversation').addEventListener('click', startNewConversation);
+    $('btn-onboarding-settings').addEventListener('click', function () { location.hash = '#/settings'; });
+    $('btn-settings').addEventListener('click', function () { location.hash = '#/settings'; });
+    $('btn-back').addEventListener('click', function () { location.hash = ''; });
+
+    $('conversation-list').addEventListener('click', function (event) {
+      var del = event.target.closest('.conv-delete');
+      if (del) {
+        event.stopPropagation();
+        var idToDelete = del.getAttribute('data-del-id');
+        S.deleteConversation(idToDelete);
+        renderConversations();
+        toast('Conversation supprimée.');
+        return;
+      }
+      var card = event.target.closest('.conversation-card');
+      if (card) location.hash = '#/chat/' + card.getAttribute('data-conv-id');
+    });
+
+    $('message-list').addEventListener('click', function (event) {
+      var copyBtn = event.target.closest('.code-copy');
+      if (copyBtn) {
+        var codeEl = copyBtn.closest('.codeblock').querySelector('code');
+        copyText(codeEl.textContent, copyBtn);
+        return;
+      }
+      var msgCopy = event.target.closest('.copy-msg');
+      if (msgCopy) {
+        var bubble = msgCopy.closest('.bubble--assistant');
+        var index = Number(bubble.querySelector('.bubble-body').getAttribute('data-msg-index'));
+        copyText(state.messages[index] ? state.messages[index].content : '', msgCopy);
+      }
+    });
+
+    $('btn-send').addEventListener('click', sendCurrentInput);
+
+    var input = $('message-input');
+    input.addEventListener('input', function () {
+      autoResizeInput();
+      updateSendButtonState();
+    });
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendCurrentInput();
+      }
+    });
+
+    $('api-key-input').addEventListener('input', function (event) {
+      saveApiKey(event.target.value);
+    });
+    $('btn-toggle-key').addEventListener('click', function () {
+      var keyInput = $('api-key-input');
+      keyInput.type = keyInput.type === 'password' ? 'text' : 'password';
+    });
+
+    $('model-chips').addEventListener('click', function (event) {
+      var chip = event.target.closest('[data-model]');
+      if (!chip) return;
+      updateSetting({ model: chip.getAttribute('data-model') });
+      renderSettings();
+    });
+    $('persona-chips').addEventListener('click', function (event) {
+      var chip = event.target.closest('[data-persona]');
+      if (!chip) return;
+      updateSetting({ personaId: chip.getAttribute('data-persona') });
+      renderSettings();
+    });
+    $('temperature-slider').addEventListener('input', function (event) {
+      var value = Number(event.target.value);
+      $('temperature-value').textContent = value.toFixed(1);
+      updateSetting({ temperature: value });
+    });
+  }
+
+  /* ---------- Démarrage ---------- */
+
+  function init() {
+    bindEvents();
+    route();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Prism AI — chatbot IA codeur propulsé par Mistral.">
+  <meta name="color-scheme" content="dark">
+  <title>Prism AI</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 10 L52 52 L12 52 Z' fill='none' stroke='%23FF8C42' stroke-width='3'/%3E%3Cpath d='M32 10 L32 52' stroke='%23E63946' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-glow bg-glow--ember" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow--amber" aria-hidden="true"></div>
+
+  <header class="topbar" id="topbar">
+    <button class="icon-btn hidden" id="btn-back" aria-label="Retour">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="brand" id="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <h1 class="brand-title" id="topbar-title">Prism AI</h1>
+    </div>
+    <button class="icon-btn" id="btn-settings" aria-label="Réglages">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <section id="view-conversations" class="view" aria-label="Conversations">
+      <div id="onboarding" class="onboarding hidden">
+        <p>Pour discuter, colle ta clé API Mistral (gratuite sur console.mistral.ai).</p>
+        <button class="btn-primary" id="btn-onboarding-settings">Configurer ma clé</button>
+      </div>
+      <div id="conversation-list" class="conversation-list" role="list"></div>
+      <div id="empty-conversations" class="empty-state hidden">
+        <span class="empty-mark" aria-hidden="true"></span>
+        <p>Aucune conversation.<br>Touche le bouton + pour commencer.</p>
+      </div>
+      <button class="fab" id="btn-new-conversation" aria-label="Nouvelle conversation">+</button>
+    </section>
+
+    <section id="view-chat" class="view hidden" aria-label="Conversation">
+      <div id="message-list" class="message-list" role="log" aria-live="polite"></div>
+      <div class="input-bar">
+        <textarea id="message-input" rows="1" placeholder="Pose ta question, colle ton code…" aria-label="Message"></textarea>
+        <button class="send-btn" id="btn-send" aria-label="Envoyer" disabled>
+          <svg id="icon-send" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          <svg id="icon-stop" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view hidden" aria-label="Réglages">
+      <div class="settings-card">
+        <h2>Clé API Mistral</h2>
+        <div class="key-row">
+          <input type="password" id="api-key-input" placeholder="Colle ta clé ici (sk-…)" autocomplete="off" spellcheck="false">
+          <button class="icon-btn" id="btn-toggle-key" aria-label="Afficher ou masquer la clé">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <p class="hint">Stockée uniquement sur cet appareil, jamais envoyée ailleurs qu'à api.mistral.ai.</p>
+        <p class="hint"><a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">Obtenir une clé sur console.mistral.ai →</a></p>
+      </div>
+
+      <div class="settings-card">
+        <h2>Modèle par défaut</h2>
+        <div class="chip-row" id="model-chips"></div>
+      </div>
+
+      <div class="settings-card">
+        <h2>Persona</h2>
+        <div class="chip-row chip-column" id="persona-chips"></div>
+      </div>
+
+      <div class="settings-card">
+        <h2>Température : <span id="temperature-value">0.7</span></h2>
+        <input type="range" id="temperature-slider" min="0" max="1" step="0.1" value="0.7" aria-label="Température">
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/parser.js"></script>
+  <script src="js/highlight.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/mistral.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

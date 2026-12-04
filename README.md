@@ -67,3 +67,39 @@ Voir [docs/PLAY_STORE_CHECKLIST.md](docs/PLAY_STORE_CHECKLIST.md) et le modèle 
 
 - API : [Mistral AI](https://mistral.ai) — conditions d'utilisation de l'API applicables à ta clé
 - Univers visuel : inspiration esthétique originale (aucun asset du jeu Shadow Fight n'est utilisé)
+
+---
+
+# 🌐 Version Web (dans le navigateur)
+
+Une **version web complète** de Prism AI vit dans `docs/` — mêmes fonctionnalités, même univers visuel « Shadow Fight », **zéro dépendance, zéro build** : HTML + CSS + JS vanilla.
+
+## Ouvrir l'application
+
+- **En ligne** : https://quentinhavart11-cyber.github.io/Prism-AI/ (GitHub Pages, servi depuis `docs/`)
+- **En local** : double-clic sur `docs/index.html`, ou `python3 -m http.server -d docs 8080` puis http://localhost:8080
+
+## Fonctionnalités web (identiques à la v1 Android)
+
+- Conversations multiples persistantes (localStorage, repli mémoire si stockage indisponible)
+- Streaming SSE temps réel avec curseur clignotant et **bouton stop** (AbortController)
+- Mode Code : coloration syntaxique, blocs copiables, détection des blocs en cours d'écriture
+- Personas (Développeur, Débogueur, Reviseur, Assistant), modèle (Codestral / Large / Small), température
+- Clé API par l'utilisateur, stockée localement uniquement
+- Erreurs typées traduites en français (clé manquante, clé refusée, quota, réseau, serveur, parsing, annulation)
+- Animations GPU (lueurs de fond, entrée des bulles), `prefers-reduced-motion` respecté
+- Sécurité : tout contenu du modèle est échappé HTML (anti-injection), testé
+
+## Vérifications exécutées
+
+```
+node docs/tests/run-tests.js   # 26 tests unitaires (parseurs, coloration, erreurs, réglages)
+node --check sur chaque fichier JS
+Smoke test HTTP : 7/7 ressources servies avec contenu attendu
+```
+
+## Utilisation
+
+1. Ouvre l'app → bannière « Configurer ma clé »
+2. Colle ta clé de [console.mistral.ai](https://console.mistral.ai) (gratuite)
+3. Discute — le mode Code est le persona « Développeur » avec le modèle **Codestral**

@@ -1,0 +1,197 @@
+/*
+ * Prism AI — tests unitaires (exécution : node docs/tests/run-tests.js)
+ * Couvre : parseur de messages, parseur SSE, coloration syntaxique,
+ * classification d'erreurs, réglages par défaut.
+ */
+'use strict';
+
+const assert = require('assert');
+const path = require('path');
+
+const P = require(path.join(__dirname, '..', 'js', 'parser.js'));
+const H = require(path.join(__dirname, '..', 'js', 'highlight.js'));
+const M = require(path.join(__dirname, '..', 'js', 'mistral.js'));
+const S = require(path.join(__dirname, '..', 'js', 'store.js'));
+
+let passed = 0;
+let failed = 0;
+const failures = [];
+
+function test(name, fn) {
+  try {
+    fn();
+    passed++;
+    console.log('  ✓ ' + name);
+  } catch (e) {
+    failed++;
+    failures.push(name + ' → ' + e.message);
+    console.log('  ✗ ' + name + '\n    ' + e.message);
+  }
+}
+
+console.log('\n— Parseur de messages —');
+
+test('contenu vide → aucun segment', () => {
+  assert.deepStrictEqual(P.parseMessage(''), []);
+  assert.deepStrictEqual(P.parseMessage('   \n  '), []);
+});
+
+test('texte simple → un segment texte', () => {
+  const segments = P.parseMessage('Bonjour, voici une réponse.');
+  assert.strictEqual(segments.length, 1);
+  assert.strictEqual(segments[0].text, 'Bonjour, voici une réponse.');
+});
+
+test('texte + bloc de code avec langage', () => {
+  const segments = P.parseMessage('Voici :\n```kotlin\nfun main() {}\n```\nBonne chance.');
+  assert.strictEqual(segments.length, 3);
+  assert.strictEqual(segments[0].text, 'Voici :\n');
+  assert.strictEqual(segments[1].code, 'fun main() {}');
+  assert.strictEqual(segments[1].language, 'kotlin');
+  assert.strictEqual(segments[2].text, '\nBonne chance.');
+});
+
+test('bloc non terminé (streaming) → segment code', () => {
+  const segments = P.parseMessage("Voici :\n```python\nprint('hello')", { streaming: true });
+  const last = segments[segments.length - 1];
+  assert.strictEqual(last.language, 'python');
+  assert.strictEqual(last.code, "print('hello')");
+  assert.strictEqual(last.streaming, true);
+});
+
+test('plusieurs blocs de code', () => {
+  const segments = P.parseMessage('```js\na()\n```\nmilieu\n```python\nb()\n```');
+  assert.strictEqual(segments.length, 3);
+  assert.strictEqual(segments[0].language, 'js');
+  assert.strictEqual(segments[2].language, 'python');
+});
+
+test('titre dérivé du premier message', () => {
+  assert.strictEqual(P.deriveTitle('  Salut   toi  '), 'Salut toi');
+  assert.strictEqual(P.deriveTitle('x'.repeat(60)), 'x'.repeat(48) + '…');
+  assert.strictEqual(P.deriveTitle(''), 'Nouvelle conversation');
+});
+
+console.log('\n— Parseur SSE —');
+
+test('delta parsé', () => {
+  const r = P.parseSseLine('data: {"id":"1","choices":[{"index":0,"delta":{"content":"Bonjour"}}]}');
+  assert.strictEqual(r.type, 'delta');
+  assert.strictEqual(r.content, 'Bonjour');
+});
+
+test('marqueur [DONE]', () => {
+  assert.strictEqual(P.parseSseLine('data: [DONE]').type, 'done');
+});
+
+test('lignes non-data ignorées', () => {
+  assert.strictEqual(P.parseSseLine(': keep-alive').type, 'ignored');
+  assert.strictEqual(P.parseSseLine('event: ping').type, 'ignored');
+  assert.strictEqual(P.parseSseLine('').type, 'ignored');
+  assert.strictEqual(P.parseSseLine(null).type, 'ignored');
+});
+
+test('JSON malformé ignoré (jamais de crash)', () => {
+  assert.strictEqual(P.parseSseLine('data: {not-json}').type, 'ignored');
+});
+
+test('delta sans contenu ignoré', () => {
+  const r = P.parseSseLine('data: {"id":"1","choices":[{"index":0,"delta":{"role":"assistant"}}]}');
+  assert.strictEqual(r.type, 'ignored');
+});
+
+test('champs inconnus tolérés', () => {
+  const r = P.parseSseLine('data: {"id":"1","model":"x","usage":{},"choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":null}]}');
+  assert.strictEqual(r.type, 'delta');
+  assert.strictEqual(r.content, 'ok');
+});
+
+console.log('\n— Coloration syntaxique —');
+
+test('mots-clés colorés', () => {
+  const html = H.highlight('fun main() {}');
+  assert.ok(html.includes('<span class="tok-kw">fun</span>'), html);
+});
+
+test('chaînes colorées', () => {
+  const html = H.highlight('val s = "hello"');
+  assert.ok(html.includes('<span class="tok-str">&quot;hello&quot;</span>'), html);
+});
+
+test('commentaires colorés', () => {
+  const html = H.highlight('// note\nfun a()');
+  assert.ok(html.includes('tok-com'), html);
+});
+
+test('nombres et hexadécimal', () => {
+  const html = H.highlight('val x = 0xFF + 42');
+  assert.ok(html.includes('<span class="tok-num">0xFF</span>'), html);
+  assert.ok(html.includes('<span class="tok-num">42</span>'), html);
+});
+
+test('échappement HTML (sécurité anti-injection)', () => {
+  const html = H.highlight('<script>alert(1)</script>');
+  assert.ok(!html.includes('<script>'), html);
+  assert.ok(html.includes('&lt;script&gt;'), html);
+});
+
+test('le texte est préservé (aucune perte)', () => {
+  const code = 'class A { fun b() = 1 } // c';
+  const html = H.highlight(code);
+  const plain = html.replace(/<[^>]+>/g, '');
+  assert.strictEqual(plain, code);
+});
+
+console.log('\n— Classification des erreurs —');
+
+test('HTTP 401/403 → auth', () => {
+  assert.strictEqual(M.classifyHttpError(401, '{}').type, 'auth');
+  assert.strictEqual(M.classifyHttpError(403, null).type, 'auth');
+});
+
+test('HTTP 429 → rate_limit', () => {
+  assert.strictEqual(M.classifyHttpError(429, '').type, 'rate_limit');
+});
+
+test('HTTP 500 → server avec code et message parsé', () => {
+  const e = M.classifyHttpError(500, '{"message":"kaput"}');
+  assert.strictEqual(e.type, 'server');
+  assert.strictEqual(e.status, 500);
+  assert.strictEqual(e.message, 'kaput');
+});
+
+test('AbortError → cancelled', () => {
+  const err = new Error('aborted');
+  err.name = 'AbortError';
+  assert.strictEqual(M.classifyException(err).type, 'cancelled');
+});
+
+test('Erreur réseau → network', () => {
+  assert.strictEqual(M.classifyException(new TypeError('fetch failed')).type, 'network');
+});
+
+console.log('\n— Réglages et modèles —');
+
+test('modèle et persona par défaut valides', () => {
+  const settings = S.DEFAULT_SETTINGS;
+  assert.ok(S.MODELS.some((m) => m.id === settings.model));
+  assert.ok(S.PERSONAS.some((p) => p.id === settings.personaId));
+});
+
+test('persona inconnu → repli sur le premier', () => {
+  assert.strictEqual(S.personaById('inexistant').id, S.PERSONAS[0].id);
+  assert.strictEqual(S.modelById('inexistant').id, S.MODELS[0].id);
+});
+
+test('température bornée [0,1]', () => {
+  assert.strictEqual(S.loadSettings().temperature >= 0 && S.loadSettings().temperature <= 1, true);
+});
+
+console.log('\n========================================');
+console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
+console.log('========================================\n');
+
+if (failed > 0) {
+  failures.forEach((f) => console.log('ÉCHEC : ' + f));
+  process.exit(1);
+}
