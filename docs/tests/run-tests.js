@@ -449,6 +449,7 @@ test('getStats : compte conversations, messages et feedback', () => {
   const after = S.getStats();
   assert.strictEqual(after.conversations, before.conversations + 1);
   assert.strictEqual(after.messages, before.messages + 2);
+  assert.strictEqual(after.words, before.words + 2);
   assert.strictEqual(typeof after.feedback, 'number');
   S.deleteConversation(conv.id);
   assert.strictEqual(S.getStats().conversations, before.conversations);

@@ -956,6 +956,7 @@
       var stats = S.getStats();
       statsEl.textContent = stats.conversations + ' conversation' + (stats.conversations > 1 ? 's' : '') +
         ' · ' + stats.messages + ' message' + (stats.messages > 1 ? 's' : '') +
+        ' · ' + stats.words.toLocaleString('fr-FR') + ' mot' + (stats.words > 1 ? 's' : '') +
         ' · ' + stats.feedback + ' avis donné' + (stats.feedback > 1 ? 's' : '');
     }
 

@@ -341,14 +341,21 @@
   function getStats() {
     var conversations = loadConversations();
     var messageCount = 0;
+    var wordCount = 0;
     for (var i = 0; i < conversations.length; i++) {
       var msgs = loadMessages(conversations[i].id);
       messageCount += msgs.length;
+      for (var j = 0; j < msgs.length; j++) {
+        var content = msgs[j] && typeof msgs[j].content === 'string' ? msgs[j].content : '';
+        var words = content.trim().split(/\s+/).filter(Boolean);
+        wordCount += words.length;
+      }
     }
     var feedback = loadFeedback();
     return {
       conversations: conversations.length,
       messages: messageCount,
+      words: wordCount,
       feedback: feedback.length,
     };
   }
