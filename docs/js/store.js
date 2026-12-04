@@ -10,6 +10,7 @@
     settings: 'prism_settings',
     conversations: 'prism_conversations',
     messages: 'prism_messages_',
+    feedback: 'prism_feedback',
   };
 
   var DEFAULT_SETTINGS = {
@@ -70,29 +71,50 @@
     },
   ];
 
-  function storageGet(key) {
-    try {
-      return global.localStorage.getItem(key);
-    } catch (e) {
-      return null;
-    }
-  }
+  var memoryStore = {};
 
-  function storageSet(key, value) {
+  function hasLocalStorage() {
     try {
-      global.localStorage.setItem(key, value);
-      return true;
+      return typeof global.localStorage !== 'undefined' && global.localStorage !== null;
     } catch (e) {
       return false;
     }
   }
 
-  function storageRemove(key) {
-    try {
-      global.localStorage.removeItem(key);
-    } catch (e) {
-      /* stockage indisponible : ignoré */
+  function storageGet(key) {
+    if (hasLocalStorage()) {
+      try {
+        return global.localStorage.getItem(key);
+      } catch (e) {
+        /* repli mémoire */
+      }
     }
+    return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+  }
+
+  function storageSet(key, value) {
+    if (hasLocalStorage()) {
+      try {
+        global.localStorage.setItem(key, value);
+        return true;
+      } catch (e) {
+        /* repli mémoire */
+      }
+    }
+    memoryStore[key] = value;
+    return true;
+  }
+
+  function storageRemove(key) {
+    if (hasLocalStorage()) {
+      try {
+        global.localStorage.removeItem(key);
+        return;
+      } catch (e) {
+        /* repli mémoire */
+      }
+    }
+    delete memoryStore[key];
   }
 
   function readJson(key, fallback) {
@@ -227,6 +249,29 @@
     return 'PRISM1.' + toBase64(JSON.stringify(exportAll()));
   }
 
+  function loadFeedback() {
+    var list = readJson(KEYS.feedback, []);
+    return Array.isArray(list) ? list : [];
+  }
+
+  function addFeedback(rating, text) {
+    var list = loadFeedback();
+    list.push({ rating: rating === 'up' ? 'up' : 'down', text: String(text || '').slice(0, 600), at: Date.now() });
+    if (list.length > 20) list = list.slice(-20);
+    storageSet(KEYS.feedback, JSON.stringify(list));
+    return list;
+  }
+
+  function buildImprovementNotes() {
+    var downs = loadFeedback().filter(function (f) { return f.rating === 'down'; });
+    if (!downs.length) return '';
+    var notes = downs.slice(-5).map(function (f) {
+      return '- "' + String(f.text).slice(0, 160) + '"';
+    }).join('\n');
+    return 'Notes d\u2019am\u00e9lioration : ces r\u00e9ponses pr\u00e9c\u00e9dentes ont \u00e9t\u00e9 jug\u00e9es insatisfaisantes par l\'utilisateur. ' +
+      'Tiens-en compte et fais mieux cette fois (plus complet, plus pr\u00e9cis, mieux structur\u00e9) :\n' + notes;
+  }
+
   function restoreFromCode(code) {
     try {
       var clean = String(code || '').trim();
@@ -269,6 +314,9 @@
     importAll: importAll,
     backupCode: backupCode,
     restoreFromCode: restoreFromCode,
+    loadFeedback: loadFeedback,
+    addFeedback: addFeedback,
+    buildImprovementNotes: buildImprovementNotes,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

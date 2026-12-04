@@ -191,6 +191,16 @@ test('mode éducatif (Prof) présent et socratique', () => {
   assert.ok(teacher.systemPrompt.includes('encourageante'));
 });
 
+test('auto-amélioration : le retour négatif génère des notes pour les prochaines réponses', () => {
+  assert.strictEqual(S.buildImprovementNotes(), '');
+  S.addFeedback('down', 'réponse trop courte sur les boucles');
+  S.addFeedback('up', 'super explication');
+  const notes = S.buildImprovementNotes();
+  assert.ok(notes.includes('trop courte'));
+  assert.ok(!notes.includes('super explication'));
+  assert.ok(notes.includes('jugées insatisfaisantes'));
+});
+
 test('température bornée [0,1]', () => {
   assert.strictEqual(S.loadSettings().temperature >= 0 && S.loadSettings().temperature <= 1, true);
 });

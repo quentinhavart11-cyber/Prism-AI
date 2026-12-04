@@ -459,6 +459,19 @@ body:has(#tabbar:not(.hidden)) .view { min-height: calc(100vh - 66px - 76px); }
 }
 .copy-msg:hover { color: var(--amber); border-color: rgba(255, 140, 66, 0.45); }
 .copy-msg:active { transform: scale(0.92); }
+.fb-btn {
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 8px;
+  opacity: 0.45;
+  transition: opacity 0.15s ease, transform 0.12s ease, background 0.15s ease;
+}
+.fb-btn:hover { opacity: 1; transform: scale(1.15); }
+.fb-btn:active { transform: scale(0.9); }
+.fb-btn--picked { opacity: 1; background: rgba(255, 140, 66, 0.15); }
 
 /* ---- Blocs de code ---- */
 .codeblock {

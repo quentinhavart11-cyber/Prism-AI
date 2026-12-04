@@ -130,7 +130,10 @@
       return '<div class="bubble bubble--user">' + H.escapeHtml(message.content) + '</div>';
     }
     var actions = (!isStreamingMessage && message.content && message.content.trim()) ?
-      '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button></div>' : '';
+      '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button>' +
+      '<button class="fb-btn" type="button" data-fb="up" data-msg-index="' + message._index + '" aria-label="Bonne r\u00e9ponse">\uD83D\uDC4D</button>' +
+      '<button class="fb-btn" type="button" data-fb="down" data-msg-index="' + message._index + '" aria-label="Mauvaise r\u00e9ponse">\uD83D\uDC4E</button>' +
+      '</div>' : '';
     return '<div class="bubble bubble--assistant">' +
       '<div class="bubble-body" data-msg-index="' + message._index + '">' +
       segmentsHtml(message.content, isStreamingMessage) +
@@ -374,7 +377,10 @@
 
   function buildApiMessages(conversation, history) {
     var persona = S.personaById(conversation.personaId);
-    var payload = [{ role: 'system', content: persona.systemPrompt }];
+    var systemContent = persona.systemPrompt;
+    var notes = S.buildImprovementNotes ? S.buildImprovementNotes() : '';
+    if (notes) systemContent += ' ' + notes;
+    var payload = [{ role: 'system', content: systemContent }];
     var trimmed = history.filter(function (m) {
       if (m.role === 'tool') return true;
       return m.content && m.content.trim();
@@ -842,6 +848,19 @@
           }).length > 0);
       });
     }
+    $('message-list').addEventListener('click', function (event) {
+      var fb = event.target.closest('.fb-btn');
+      if (!fb) return;
+      var idx = Number(fb.getAttribute('data-msg-index'));
+      var msg = state.messages[idx];
+      if (!msg || !msg.content) return;
+      S.addFeedback(fb.getAttribute('data-fb'), msg.content);
+      fb.classList.add('fb-btn--picked');
+      toast(fb.getAttribute('data-fb') === 'down'
+        ? 'Merci ! Prism apprend de cette r\u00e9ponse et fera mieux.'
+        : 'Merci pour ton retour !');
+    });
+
     var demoChips = document.querySelectorAll('.demo-chip');
     for (var d = 0; d < demoChips.length; d++) {
       demoChips[d].addEventListener('click', function (event) {
