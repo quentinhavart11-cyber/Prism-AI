@@ -131,7 +131,7 @@ Quand le **mode agent** est activé (Réglages → « Capacités agent », activ
 **Conséquence : l'IA n'invente plus jamais un résultat de calcul — elle l'exécute.** Le toggle se trouve dans Réglages si tu veux désactiver le comportement.
 
 - Code d'exécution : `docs/js/runner.js` — boucle agent : `docs/js/agent.js`
-- **18 tests dédiés** (`node docs/tests/run-agent-tests.js`), aussi lancés par la CI
+- **18 tests dédiés** (`node docs/tests/run-agent-tests.js`) + **7 tests d'intégration** avec serveur Mistral simulé (`node docs/tests/run-integration-tests.js`), tous lancés par la CI
 - Sécurité : le code tourne dans un worker isolé, sans accès au DOM ni au localStorage ; la clé API n'y est jamais injectée
 
 # 🔒 Limites de l'environnement (transparence)

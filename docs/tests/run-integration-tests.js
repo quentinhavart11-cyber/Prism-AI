@@ -1,0 +1,175 @@
+/*
+ * Prism AI — tests d'intégration (exécution : node docs/tests/run-integration-tests.js)
+ * Le client de streaming est branché sur un serveur HTTP local qui simule
+ * l'API Mistral : SSE nominal, erreurs HTTP, annulation, lignes illisibles.
+ */
+'use strict';
+
+const http = require('http');
+const assert = require('assert');
+const path = require('path');
+
+const M = require(path.join(__dirname, '..', 'js', 'mistral.js'));
+
+let passed = 0;
+let failed = 0;
+const failures = [];
+const originalEndpoint = M.ENDPOINT;
+
+function test(name, fn) {
+  return Promise.resolve()
+    .then(fn)
+    .then(() => {
+      passed++;
+      console.log('  ✓ ' + name);
+    })
+    .catch((e) => {
+      failed++;
+      failures.push(name + ' → ' + e.message);
+      console.log('  ✗ ' + name + '\n    ' + e.message);
+    });
+}
+
+function sseBody(chunks) {
+  let out = '';
+  for (const c of chunks) {
+    out += 'data: ' + JSON.stringify({ choices: [{ delta: { content: c } }] }) + '\n\n';
+  }
+  out += 'data: [DONE]\n\n';
+  return out;
+}
+
+function startServer(handler) {
+  return new Promise((resolve) => {
+    const server = http.createServer(handler);
+    server.listen(0, '127.0.0.1', () => resolve({ server, url: 'http://127.0.0.1:' + server.address().port + '/v1/chat/completions' }));
+  });
+}
+
+async function run() {
+  console.log('\n— Client de streaming (serveur simulé) —');
+
+  await test('flux SSE nominal → texte reconstitué', async () => {
+    const { server, url } = await startServer((req, res) => {
+      assert.strictEqual(req.headers.authorization, 'Bearer sk-test');
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.end(sseBody(['Bonjour', ' le', ' monde']));
+    });
+    M.ENDPOINT = url;
+    const deltas = [];
+    await M.streamChat({ apiKey: 'sk-test', model: 'codestral-latest', messages: [{ role: 'user', content: 'salut' }], onDelta: (c) => deltas.push(c) });
+    assert.strictEqual(deltas.join(''), 'Bonjour le monde');
+    M.ENDPOINT = originalEndpoint;
+    server.close();
+  });
+
+  await test('clé manquante → erreur missing_key', async () => {
+    try {
+      await M.streamChat({ apiKey: '  ', messages: [], onDelta: () => {} });
+      assert.fail('aurait dû échouer');
+    } catch (e) {
+      assert.strictEqual(e.prismaError.type, 'missing_key');
+    }
+  });
+
+  await test('HTTP 401 → erreur auth', async () => {
+    const { server, url } = await startServer((req, res) => {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ message: 'Unauthorized' }));
+    });
+    M.ENDPOINT = url;
+    try {
+      await M.streamChat({ apiKey: 'sk-bad', messages: [], onDelta: () => {} });
+      assert.fail('aurait dû échouer');
+    } catch (e) {
+      assert.strictEqual(e.prismaError.type, 'auth');
+    }
+    M.ENDPOINT = originalEndpoint;
+    server.close();
+  });
+
+  await test('HTTP 429 → erreur rate_limit', async () => {
+    const { server, url } = await startServer((req, res) => {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ message: 'Too Many Requests' }));
+    });
+    M.ENDPOINT = url;
+    try {
+      await M.streamChat({ apiKey: 'sk-test', messages: [], onDelta: () => {} });
+      assert.fail('aurait dû échouer');
+    } catch (e) {
+      assert.strictEqual(e.prismaError.type, 'rate_limit');
+    }
+    M.ENDPOINT = originalEndpoint;
+    server.close();
+  });
+
+  await test('HTTP 500 → erreur server avec code', async () => {
+    const { server, url } = await startServer((req, res) => {
+      res.writeHead(500, { 'Content-Type': 'text/plain' });
+      res.end('oops');
+    });
+    M.ENDPOINT = url;
+    try {
+      await M.streamChat({ apiKey: 'sk-test', messages: [], onDelta: () => {} });
+      assert.fail('aurait dû échouer');
+    } catch (e) {
+      assert.strictEqual(e.prismaError.type, 'server');
+      assert.strictEqual(e.prismaError.status, 500);
+    }
+    M.ENDPOINT = originalEndpoint;
+    server.close();
+  });
+
+  await test('JSON illisible ignoré sans casser le flux', async () => {
+    const { server, url } = await startServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.end('data: not-json\n\ndata: {"choices":[{"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n');
+    });
+    M.ENDPOINT = url;
+    const deltas = [];
+    await M.streamChat({ apiKey: 'sk-test', messages: [], onDelta: (c) => deltas.push(c) });
+    assert.strictEqual(deltas.join(''), 'ok');
+    M.ENDPOINT = originalEndpoint;
+    server.close();
+  });
+
+  await test('arrêt en cours de génération → cancelled, delta partiels conservés', async () => {
+    const { server, url } = await startServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: 'debut' } }] }) + '\n\n');
+      const timer = setInterval(() => {
+        res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: 'suite' } }] }) + '\n\n');
+      }, 50);
+      req.on('close', () => clearInterval(timer));
+    });
+    M.ENDPOINT = url;
+    const controller = new AbortController();
+    const deltas = [];
+    const run = M.streamChat({ apiKey: 'sk-test', messages: [], signal: controller.signal, onDelta: (c) => deltas.push(c) });
+    await new Promise((r) => setTimeout(r, 120));
+    controller.abort();
+    try {
+      await run;
+      assert.fail('aurait dû échouer');
+    } catch (e) {
+      assert.strictEqual(e.prismaError.type, 'cancelled');
+      assert.ok(deltas.join('').length > 0);
+    }
+    M.ENDPOINT = originalEndpoint;
+    server.close();
+  });
+
+  console.log('\n— Résultat —');
+  console.log('  ' + passed + ' réussis, ' + failed + ' échoués');
+  if (failed > 0) {
+    console.log('\nÉchecs :');
+    for (const f of failures) console.log('  - ' + f);
+    process.exit(1);
+  }
+}
+
+run().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

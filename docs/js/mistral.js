@@ -48,7 +48,7 @@
 
     var response;
     try {
-      response = await fetch(ENDPOINT, {
+      response = await fetch(api.ENDPOINT, {
         method: 'POST',
         headers: {
           'Authorization': 'Bearer ' + String(apiKey).trim(),

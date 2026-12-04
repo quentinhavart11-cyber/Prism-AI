@@ -218,6 +218,7 @@
   function openChat(conversation) {
     state.activeId = conversation.id;
     state.messages = S.loadMessages(conversation.id);
+    sealPendingToolMessage();
     state.streamingText = '';
     showView('chat');
     $('topbar-title').textContent = conversation.title;

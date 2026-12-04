@@ -25,3 +25,5 @@ jobs:
         run: node docs/tests/run-tests.js
       - name: Tests mode agent
         run: node docs/tests/run-agent-tests.js
+      - name: Tests intégration (serveur simulé)
+        run: node docs/tests/run-integration-tests.js
