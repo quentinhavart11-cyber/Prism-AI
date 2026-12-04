@@ -8,7 +8,7 @@
 
   var CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3';
   var MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
-  var MAX_NEW_TOKENS = 320;
+  var MAX_NEW_TOKENS = 256;
 
   var libPromise = null;
   var generatorPromise = null;

@@ -181,8 +181,9 @@
       if (existing) existing.remove();
       return;
     }
-    var html = '<span class="status-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
-      H.escapeHtml(state.statusText);
+    var html = '<span class="status-orb" aria-hidden="true"></span>' +
+      H.escapeHtml(state.statusText) +
+      '<span class="status-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
     if (existing) { existing.innerHTML = html; return; }
     var el = document.createElement('div');
     el.className = 'stream-status';
@@ -516,14 +517,16 @@
     var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
     if (messages.length > 9) messages = [messages[0]].concat(messages.slice(-8));
     if (messages.length && messages[0].role === 'system') {
-      messages[0].content += ' R\u00e9ponds en fran\u00e7ais, de fa\u00e7on concise.';
+      messages[0].content += ' R\u00e9ponds en fran\u00e7ais, de fa\u00e7on tr\u00e8s courte et directe (2 \u00e0 4 phrases), sauf si on te demande du code d\u00e9taill\u00e9.';
     }
     await L.streamLocal({
       messages: messages,
       temperature: settings.temperature,
       signal: state.controller.signal,
       onProgress: function (p) {
-        state.statusText = '\u23f3 Pr\u00e9paration du moteur local : ' + Math.round(p * 100) + ' %';
+        state.statusText = p >= 1
+          ? '\uD83E\uDDE0 Mod\u00e8le en cours de chargement\u2026'
+          : '\u23f3 T\u00e9l\u00e9chargement du moteur : ' + Math.round(p * 100) + ' %';
         updateStreamStatus();
       },
       onReady: function () {
