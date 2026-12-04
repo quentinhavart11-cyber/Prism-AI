@@ -526,6 +526,8 @@
     });
   }
 
+  var localFirstTokenTimer = null;
+
   async function streamLocalTurn(conversation, settings) {
     var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
     if (messages.length > 9) messages = [messages[0]].concat(messages.slice(-8));
@@ -538,15 +540,22 @@
       signal: state.controller.signal,
       onProgress: function (p) {
         state.statusText = p >= 1
-          ? '\uD83E\uDDE0 Mod\u00e8le en cours de chargement\u2026'
-          : '\u23f3 T\u00e9l\u00e9chargement du moteur : ' + Math.round(p * 100) + ' %';
+          ? '\uD83E\uDDE0 L\'IA s\'installe dans ton t\u00e9l\u00e9phone\u2026'
+          : '\ud83d\udce5 T\u00e9l\u00e9chargement de l\'IA : ' + Math.round(p * 100) + ' % (une seule fois)';
         updateStreamStatus();
       },
       onReady: function () {
         state.statusText = '\u2728 R\u00e9fl\u00e9chit\u2026';
         updateStreamStatus();
+        localFirstTokenTimer = setTimeout(function () {
+          if (state.statusText) {
+            state.statusText = '\u23f3 La premi\u00e8re r\u00e9ponse est toujours la plus longue\u2026';
+            updateStreamStatus();
+          }
+        }, 60000);
       },
       onDelta: function (chunk) {
+        if (localFirstTokenTimer) { clearTimeout(localFirstTokenTimer); localFirstTokenTimer = null; }
         clearStreamStatus();
         state.streamingText += chunk;
         var idx = lastAssistantIndex();
@@ -600,7 +609,7 @@
     setStreamingUi(true);
     state.streamingText = '';
     state.statusText = settings.engine === 'local'
-      ? '\u23f3 Pr\u00e9paration du moteur local\u2026'
+      ? '\u23f3 Premier d\u00e9marrage : pr\u00e9paration de l\u2019IA\u2026'
       : '\u2728 R\u00e9fl\u00e9chit\u2026';
     state.lastPersistAt = Date.now();
     state.controller = new AbortController();
@@ -654,6 +663,7 @@
     } catch (err) {
       handleStreamError(err);
     } finally {
+      if (localFirstTokenTimer) { clearTimeout(localFirstTokenTimer); localFirstTokenTimer = null; }
       state.controller = null;
       state.streamingText = '';
       state.statusText = '';
