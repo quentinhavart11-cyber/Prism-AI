@@ -88,6 +88,22 @@ async function run() {
     server.close();
   });
 
+  await test('HTTP 402 → erreur payment (compte sans crédits)', async () => {
+    const { server, url } = await startServer((req, res) => {
+      res.writeHead(402, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ message: 'Payment Required' }));
+    });
+    M.ENDPOINT = url;
+    try {
+      await M.streamChat({ apiKey: 'sk-test', messages: [], onDelta: () => {} });
+      assert.fail('aurait dû échouer');
+    } catch (e) {
+      assert.strictEqual(e.prismaError.type, 'payment');
+    }
+    M.ENDPOINT = originalEndpoint;
+    server.close();
+  });
+
   await test('HTTP 429 → erreur rate_limit', async () => {
     const { server, url } = await startServer((req, res) => {
       res.writeHead(429, { 'Content-Type': 'application/json' });

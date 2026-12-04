@@ -52,7 +52,8 @@
     switch (type) {
       case 'missing_key': return "Ajoute ta clé API Mistral dans les réglages pour discuter.";
       case 'auth': return "Clé API refusée. Vérifie-la dans les réglages.";
-      case 'rate_limit': return "Trop de requêtes. Patiente quelques instants.";
+      case 'rate_limit': return "Trop de requ\u00eates. Patiente quelques instants.";
+      case 'payment': return "Ton compte Mistral n'a pas de cr\u00e9dits activ\u00e9s. Va sur console.mistral.ai \u2192 \u00ab Plans & Billing \u00bb et active le plan gratuit (ou ajoute une carte). Puis r\u00e9essaie ici.";
       case 'server': return "Le serveur IA rencontre un problème (code " + (error.status || '?') + "). Réessaie.";
       case 'network': return "Pas de connexion réseau. Vérifie Internet puis réessaie.";
       case 'parsing': return "Réponse illisible du serveur. Réessaie.";

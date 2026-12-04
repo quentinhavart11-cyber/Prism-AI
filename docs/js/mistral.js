@@ -16,6 +16,7 @@
       message = null;
     }
     if (status === 401 || status === 403) return { type: 'auth', message: message };
+    if (status === 402) return { type: 'payment', message: message };
     if (status === 429) return { type: 'rate_limit', message: message };
     return { type: 'server', status: status, message: message };
   }
