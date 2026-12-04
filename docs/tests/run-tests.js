@@ -330,6 +330,34 @@ test('parseSseLine : événements data valides, [DONE] et lignes parasites', () 
   assert.strictEqual(F.parseSseLine('event: tick'), null);
 });
 
+test('flattenForGet + buildGetUrl : prompt tronqué, système séparé, URL encodée', () => {
+  const messages = [
+    { role: 'system', content: 'Tu es Prism.' },
+    { role: 'user', content: 'Bonjour !' },
+    { role: 'assistant', content: 'Salut.' },
+    { role: 'user', content: 'Un code ?' },
+  ];
+  const flat = F.flattenForGet(messages);
+  assert.strictEqual(flat.system, 'Tu es Prism.');
+  assert.ok(flat.prompt.indexOf('Utilisateur : Bonjour !') !== -1);
+  assert.ok(flat.prompt.endsWith('Assistant :'));
+  const url = F.buildGetUrl(messages);
+  assert.ok(url.indexOf(F.HOST + '/') === 0);
+  assert.ok(url.indexOf('model=openai') !== -1);
+  assert.ok(url.indexOf('system=') !== -1);
+  const long = [];
+  for (let i = 0; i < 200; i++) long.push({ role: 'user', content: 'ligne ' + i });
+  assert.ok(F.flattenForGet(long).prompt.length <= 6100);
+});
+
+test('hasReasoningActivity : détecte le raisonnement silencieux', () => {
+  assert.strictEqual(F.hasReasoningActivity({ choices: [{ delta: { reasoning: 'je pense' } }] }), true);
+  assert.strictEqual(F.hasReasoningActivity({ choices: [{ delta: { reasoning_content: 'analyse' } }] }), true);
+  assert.strictEqual(F.hasReasoningActivity({ choices: [{ delta: { content: 'texte' } }] }), false);
+  assert.strictEqual(F.hasReasoningActivity({ choices: [{ delta: {} }] }), false);
+  assert.strictEqual(F.hasReasoningActivity(null), false);
+});
+
 test('extractDeltaContent : delta texte, parties multiples, objet sans contenu', () => {
   assert.strictEqual(F.extractDeltaContent({ choices: [{ delta: { content: 'Bonjour ' } }] }), 'Bonjour ');
   assert.strictEqual(

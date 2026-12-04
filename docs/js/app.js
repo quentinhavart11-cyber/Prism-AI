@@ -32,6 +32,7 @@
     controller: null,
     streamingText: '',
     statusText: '',
+    freeThinking: false,
     streamingMessageIndex: -1,
     lastFailedText: null,
     lastPersistAt: 0,
@@ -61,7 +62,7 @@
       case 'local_runtime': return "Le moteur local a rencontr\u00e9 un probl\u00e8me. R\u00e9essaie, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
       case 'local_timeout': return "Le d\u00e9marrage de l'IA a trop dur\u00e9 (plus de 3 minutes). Appuie sur \u00ab \u21bb R\u00e9essayer \u00bb : la deuxi\u00e8me fois est plus rapide, le mod\u00e8le est d\u00e9j\u00e0 t\u00e9l\u00e9charg\u00e9.";
       case 'free_rate': return "Le service gratuit est un peu occup\u00e9. Attends " + Math.max(5, Math.ceil(error.retryAfterSeconds || 20)) + " secondes puis r\u00e9essaie.";
-      case 'free_server': return "Le service gratuit r\u00e9pond mal pour l'instant. R\u00e9essaie dans quelques secondes \u2014 ou passe en mode hors-ligne dans R\u00e9glages.";
+      case 'free_server': return "Le service gratuit n'a pas r\u00e9pondu (3 m\u00e9thodes essay\u00e9es). Appuie sur \u00ab \u21bb R\u00e9essayer \u00bb \u2014 \u00e7a marche souvent au 2e coup.";
       case 'payment': return "Ton compte cloud n'a pas de cr\u00e9dits activ\u00e9s. Active le plan gratuit sur la console du fournisseur \u2014 ou appuie sur \u00ab Passer au mode sans compte \u00bb ci-dessous.";
       case 'server': return "Le serveur IA rencontre un problème (code " + (error.status || '?') + "). Réessaie.";
       case 'network': return "Pas de connexion réseau. Vérifie Internet puis réessaie.";
@@ -552,20 +553,26 @@
     }
     stopFreeStatusTimer();
     freeStatusStart = Date.now();
+    state.freeThinking = false;
     state.statusText = '\u2728 R\u00e9fl\u00e9chit\u2026 (0 s)';
     updateStreamStatus();
     freeStatusTimer = setInterval(function () {
       if (!state.statusText) return;
       var secs = Math.round((Date.now() - freeStatusStart) / 1000);
-      state.statusText = secs >= 30
-        ? '\u23f3 R\u00e9ponse de qualit\u00e9 en pr\u00e9paration\u2026 (' + secs + ' s)'
-        : '\u2728 R\u00e9fl\u00e9chit\u2026 (' + secs + ' s)';
+      if (state.freeThinking && secs < 90) {
+        state.statusText = '\ud83e\udde0 Analyse en profondeur\u2026 (' + secs + ' s)';
+      } else if (secs >= 30) {
+        state.statusText = '\u23f3 R\u00e9ponse de qualit\u00e9 en pr\u00e9paration\u2026 (' + secs + ' s)';
+      } else {
+        state.statusText = '\u2728 R\u00e9fl\u00e9chit\u2026 (' + secs + ' s)';
+      }
       updateStreamStatus();
     }, 1000);
     await F.streamFree({
       messages: messages,
       temperature: settings.temperature,
       signal: state.controller.signal,
+      onActivity: function () { state.freeThinking = true; },
       onDelta: function (chunk) {
         stopFreeStatusTimer();
         clearStreamStatus();
@@ -740,6 +747,7 @@
       stopInstallTimer();
       if (localFirstTokenTimer) { clearTimeout(localFirstTokenTimer); localFirstTokenTimer = null; }
       state.controller = null;
+      state.freeThinking = false;
       state.streamingText = '';
       state.statusText = '';
       setStreamingUi(false);

@@ -1,18 +1,23 @@
 /*
  * Prism AI — moteur IA gratuit en ligne (sans clé, sans inscription, sans installation).
- * Utilise une API ouverte compatible OpenAI, en streaming SSE quand c'est possible
- * (premiers mots visibles en quelques secondes), avec repli automatique sans streaming.
+ * Chaîne à 3 tentatives sur une API ouverte compatible OpenAI :
+ *   1. streaming SSE (premiers mots en quelques secondes) — tolère la phase de
+ *      « raisonnement » silencieux des modèles qui réfléchissent longtemps ;
+ *   2. réponse JSON complète ;
+ *   3. point d'entrée GET en texte brut (dernier recours).
  */
 (function (global) {
   'use strict';
 
-  var ENDPOINT = 'https://text.pollinations.ai/openai';
+  var HOST = 'https://text.pollinations.ai';
   var MODEL = 'openai';
-  var REQUEST_TIMEOUT_MS = 90000;
-  var OVERALL_TIMEOUT_MS = 170000;
-  var FIRST_BYTE_TIMEOUT_MS = 100000;
-  var STALL_TIMEOUT_MS = 60000;
+  var REQUEST_TIMEOUT_MS = 75000;
+  var OVERALL_TIMEOUT_MS = 150000;
+  var FIRST_BYTE_TIMEOUT_MS = 45000;
+  var STALL_TIMEOUT_MS = 45000;
+  var GET_TIMEOUT_MS = 60000;
   var TYPING_DELAY_MS = 12;
+  var GET_MAX_CHARS = 6000;
 
   function prismError(type, extra) {
     var err = new Error(type);
@@ -32,6 +37,28 @@
       stream: !!stream,
       referrer: 'prism-ai',
     };
+  }
+
+  function flattenForGet(messages) {
+    var system = '';
+    var dialogue = [];
+    for (var i = 0; i < messages.length; i++) {
+      var m = messages[i];
+      if (!m || typeof m.content !== 'string' || !m.content.trim()) continue;
+      if (m.role === 'system' && !system) { system = m.content.trim(); continue; }
+      var label = m.role === 'assistant' ? 'Assistant' : 'Utilisateur';
+      dialogue.push(label + ' : ' + m.content.trim());
+    }
+    var prompt = dialogue.join('\n\n');
+    if (prompt.length > GET_MAX_CHARS) prompt = prompt.slice(prompt.length - GET_MAX_CHARS);
+    return { system: system, prompt: prompt ? prompt + '\n\nAssistant :' : '' };
+  }
+
+  function buildGetUrl(messages) {
+    var flat = flattenForGet(messages);
+    var url = HOST + '/' + encodeURIComponent(flat.prompt) + '?model=' + MODEL + '&referrer=prism-ai';
+    if (flat.system) url += '&system=' + encodeURIComponent(flat.system);
+    return url;
   }
 
   function extractContent(data) {
@@ -73,6 +100,17 @@
     return '';
   }
 
+  function hasReasoningActivity(obj) {
+    try {
+      var choice = obj && obj.choices && obj.choices[0];
+      if (!choice) return false;
+      var delta = choice.delta || choice.message || {};
+      if (typeof delta.reasoning === 'string' && delta.reasoning) return true;
+      if (typeof delta.reasoning_content === 'string' && delta.reasoning_content) return true;
+      return false;
+    } catch (e) { return false; }
+  }
+
   function parseSseLine(line) {
     if (!line) return null;
     line = String(line).trim();
@@ -99,7 +137,15 @@
     throw prismError('free_server', { status: response.status });
   }
 
-  async function requestChatStream(messages, temperature, externalSignal, onDelta) {
+  function priority(err) {
+    var type = err && err.prismaError && err.prismaError.type;
+    if (type === 'free_rate') return 3;
+    if (type === 'parsing') return 2;
+    if (type === 'free_server') return 1;
+    return 0;
+  }
+
+  async function requestChatStream(messages, temperature, externalSignal, onDelta, onActivity) {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var overall = false;
     var watchFired = false;
@@ -110,14 +156,14 @@
       if (controller) controller.abort();
     }, OVERALL_TIMEOUT_MS);
     var watchTimer = null;
-    function armWatch(first) {
+    function armWatch() {
       if (watchTimer) clearTimeout(watchTimer);
       watchTimer = setTimeout(function () {
         watchFired = true;
         if (controller) controller.abort();
-      }, first ? FIRST_BYTE_TIMEOUT_MS : STALL_TIMEOUT_MS);
+      }, received ? STALL_TIMEOUT_MS : FIRST_BYTE_TIMEOUT_MS);
     }
-    armWatch(true);
+    armWatch();
     var cleanup = function () {
       clearTimeout(overallTimer);
       if (watchTimer) clearTimeout(watchTimer);
@@ -128,7 +174,7 @@
 
     var response;
     try {
-      response = await fetch(ENDPOINT, {
+      response = await fetch(HOST + '/openai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(buildRequestBody(messages, temperature, true)),
@@ -167,8 +213,12 @@
           if (obj.error) { cleanup(); mapErrorEvent(obj); }
           var chunk = extractDeltaContent(obj);
           if (chunk) {
-            if (!received) { received = true; armWatch(false); }
+            if (!received) received = true;
+            armWatch();
             onDelta(chunk);
+          } else if (hasReasoningActivity(obj)) {
+            armWatch();
+            if (onActivity) onActivity();
           }
         }
       }
@@ -190,32 +240,33 @@
     return received;
   }
 
-  async function requestChat(messages, temperature, externalSignal) {
+  async function fetchWithTimeout(url, options, timeoutMs, externalSignal) {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var timedOut = false;
     var timer = setTimeout(function () {
       timedOut = true;
       if (controller) controller.abort();
-    }, REQUEST_TIMEOUT_MS);
+    }, timeoutMs);
     if (externalSignal && externalSignal.addEventListener && !externalSignal.aborted) {
       externalSignal.addEventListener('abort', function () { if (controller) controller.abort(); });
     }
-
-    var response;
     try {
-      response = await fetch(ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildRequestBody(messages, temperature, false)),
-        signal: controller ? controller.signal : undefined,
-      });
+      return await fetch(url, Object.assign({}, options, { signal: controller ? controller.signal : undefined }));
     } catch (err) {
-      clearTimeout(timer);
       if (externalSignal && externalSignal.aborted) throw prismError('cancelled');
       if (timedOut) throw prismError('free_server', { status: 0, detail: 'timeout' });
       throw prismError('network', { detail: String((err && err.message) || err) });
+    } finally {
+      clearTimeout(timer);
     }
-    clearTimeout(timer);
+  }
+
+  async function requestChat(messages, temperature, externalSignal) {
+    var response = await fetchWithTimeout(HOST + '/openai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildRequestBody(messages, temperature, false)),
+    }, REQUEST_TIMEOUT_MS, externalSignal);
 
     if (!response.ok) mapHttpStatus(response);
 
@@ -232,6 +283,24 @@
     }
     if (text && text.trim()) return text.trim();
     throw prismError('parsing');
+  }
+
+  async function requestChatGet(messages, externalSignal) {
+    var response = await fetchWithTimeout(buildGetUrl(messages), {}, GET_TIMEOUT_MS, externalSignal);
+    if (!response.ok) mapHttpStatus(response);
+    var text;
+    try { text = await response.text(); } catch (err) { throw prismError('parsing'); }
+    var trimmed = String(text || '').trim();
+    if (!trimmed) throw prismError('parsing');
+    try {
+      var data = JSON.parse(trimmed);
+      if (data && data.error) mapErrorEvent(data);
+      var content = extractContent(data);
+      if (content) return content;
+    } catch (e) {
+      if (e && e.prismaError) throw e;
+    }
+    return trimmed;
   }
 
   function chunkText(text) {
@@ -252,6 +321,7 @@
     var signal = params.signal;
     var onDelta = params.onDelta;
     var onReady = params.onReady;
+    var onActivity = params.onActivity;
 
     var emitted = false;
     var announce = function (chunk) {
@@ -263,42 +333,68 @@
       if (onDelta) onDelta(chunk);
     };
 
-    var streamed = false;
+    var lastError = null;
+    var remember = function (err) {
+      if (err && err.prismaError && err.prismaError.type === 'cancelled') throw err;
+      if (!lastError || priority(err) > priority(lastError)) lastError = err;
+    };
+
     try {
-      streamed = await requestChatStream(messages, temperature, signal, announce);
+      var streamed = await requestChatStream(messages, temperature, signal, announce, onActivity);
+      if (!streamed && !emitted) remember(prismError('parsing'));
     } catch (err) {
-      var type = err && err.prismaError && err.prismaError.type;
-      if (type === 'cancelled' || type === 'free_rate') throw err;
-      if (type === 'free_server' && err.prismaError.status >= 400) throw err;
-      if (emitted) throw err;
-      streamed = false;
+      remember(err);
     }
 
-    if (!streamed && !emitted) {
-      var content = await requestChat(messages, temperature, signal);
-      if (onReady) { onReady('free'); onReady = null; }
-      if (!onDelta) return;
-      var chunks = chunkText(content);
-      for (var i = 0; i < chunks.length; i++) {
-        if (signal && signal.aborted) throw prismError('cancelled');
-        announce(chunks[i]);
-        if (i < chunks.length - 1) {
-          await new Promise(function (resolve) { setTimeout(resolve, TYPING_DELAY_MS); });
+    if (!emitted) {
+      try {
+        var content = await requestChat(messages, temperature, signal);
+        if (onReady) { onReady('free'); onReady = null; }
+        if (!onDelta) return;
+        var chunks = chunkText(content);
+        for (var j = 0; j < chunks.length; j++) {
+          if (signal && signal.aborted) throw prismError('cancelled');
+          announce(chunks[j]);
+          if (j < chunks.length - 1) {
+            await new Promise(function (resolve) { setTimeout(resolve, TYPING_DELAY_MS); });
+          }
         }
+      } catch (err) {
+        remember(err);
       }
     }
 
-    if (!emitted) throw prismError('parsing');
+    if (!emitted) {
+      try {
+        var text = await requestChatGet(messages, signal);
+        if (onReady) { onReady('free'); onReady = null; }
+        var getChunks = chunkText(text);
+        for (var k = 0; k < getChunks.length; k++) {
+          if (signal && signal.aborted) throw prismError('cancelled');
+          announce(getChunks[k]);
+          if (k < getChunks.length - 1) {
+            await new Promise(function (resolve) { setTimeout(resolve, TYPING_DELAY_MS); });
+          }
+        }
+      } catch (err) {
+        remember(err);
+      }
+    }
+
+    if (!emitted) throw lastError || prismError('free_server', { status: 0, detail: 'aucune réponse' });
   }
 
   var api = {
     isSupported: isSupported,
     streamFree: streamFree,
-    ENDPOINT: ENDPOINT,
+    HOST: HOST,
     MODEL: MODEL,
     buildRequestBody: buildRequestBody,
+    buildGetUrl: buildGetUrl,
+    flattenForGet: flattenForGet,
     extractContent: extractContent,
     extractDeltaContent: extractDeltaContent,
+    hasReasoningActivity: hasReasoningActivity,
     parseSseLine: parseSseLine,
     chunkText: chunkText,
   };
