@@ -1160,7 +1160,7 @@
     var counter = $('input-count');
     if (counter) {
       var value = $('message-input').value.trim();
-      counter.textContent = value.length > 0 ? value.split(/\s+/).filter(Boolean).length + ' mots' : '';
+      counter.textContent = value.length > 0 ? value.split(/\s+/).filter(Boolean).length + ' mots \u00b7 ' + value.length + ' car.' : '';
     }
   }
 
@@ -1278,6 +1278,19 @@
         renderConversations();
       });
     }
+    var chatList = $('message-list');
+    var scrollBtn = $('btn-scroll-bottom');
+    if (chatList && scrollBtn) {
+      chatList.addEventListener('scroll', function () {
+        scrollBtn.classList.toggle('hidden', isNearBottom(chatList));
+      });
+      scrollBtn.addEventListener('click', function () {
+        scrollToBottom(true);
+        scrollBtn.classList.add('hidden');
+      });
+    }
+    window.addEventListener('offline', function () { toast('Hors ligne : v\u00e9rifie ta connexion.'); });
+    window.addEventListener('online', function () { toast('Connexion retrouv\u00e9e \u2728'); });
     $('message-list').addEventListener('click', function (event) {
       var fb = event.target.closest('.fb-btn');
       if (!fb) return;

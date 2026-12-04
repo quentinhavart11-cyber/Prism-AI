@@ -70,6 +70,7 @@
 
   var INLINE_CODE_RE = /`([^`\n]+)`/g;
   var LINK_RE = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
+  var BARE_URL_RE = /(^|[\s(])((?:https?:\/\/)[^\s<)\]]+)/g;
   var BOLD_RE = /\*\*([^*\n]+)\*\*/g;
   var ITALIC_RE = /(^|[\s(])\*([^\s*][^*\n]*?)\*(?=$|[\s).,!?;:])/g;
 
@@ -91,6 +92,11 @@
     });
     escaped = escaped.replace(LINK_RE, function (m, label, url) {
       return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+    });
+    escaped = escaped.replace(BARE_URL_RE, function (m, pre, url) {
+      var trail = '';
+      var clean = url.replace(/[.,;:!?…]+$/, function (t) { trail = t; return ''; });
+      return pre + '<a href="' + clean + '" target="_blank" rel="noopener noreferrer">' + clean + '</a>' + trail;
     });
     escaped = escaped.replace(BOLD_RE, '<strong>$1</strong>');
     escaped = escaped.replace(ITALIC_RE, '$1<em>$2</em>');

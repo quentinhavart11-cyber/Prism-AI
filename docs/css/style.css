@@ -1140,3 +1140,19 @@ mark {
 .conv-import-row {
   margin-top: 10px;
 }
+
+.scroll-bottom {
+  position: fixed;
+  bottom: 118px;
+  right: 18px;
+  z-index: 6;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--glow-softer);
+  background: var(--bg-mid);
+  color: var(--text);
+  font-size: 1.15rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}

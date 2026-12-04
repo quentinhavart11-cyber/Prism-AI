@@ -36,6 +36,17 @@ test('contenu vide → aucun segment', () => {
   assert.deepStrictEqual(P.parseMessage('   \n  '), []);
 });
 
+test('URL brute : autolink avec lien cliquable', () => {
+  const html = P.formatText('Va sur https://example.com.');
+  assert.ok(html.indexOf('href="https://example.com"') !== -1);
+  assert.ok(html.indexOf('rel="noopener noreferrer"') !== -1);
+});
+
+test('URL brute : ponctuation finale exclue du lien', () => {
+  const html = P.formatText('Voir https://example.com.');
+  assert.ok(html.indexOf('href="https://example.com."') === -1);
+});
+
 test('texte simple → un segment texte', () => {
   const segments = P.parseMessage('Bonjour, voici une réponse.');
   assert.strictEqual(segments.length, 1);
