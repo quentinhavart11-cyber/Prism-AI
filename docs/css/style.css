@@ -469,6 +469,41 @@ input[type="range"] {
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* ---- Accueil débutant + suggestions ---- */
+.onboarding h2 { margin: 0 0 8px; font-size: 19px; }
+.onboarding-steps { margin: 8px 0 14px; padding-left: 20px; }
+.onboarding-steps li { margin: 6px 0; font-size: 13.5px; line-height: 1.5; color: var(--text); }
+.onboarding .btn-primary, .onboarding .onboarding-link {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  text-align: center;
+  text-decoration: none;
+}
+.onboarding .chip { width: 100%; margin: 8px 0 0; }
+.chat-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 18px 4px;
+}
+.chat-empty.hidden { display: none; }
+.chat-empty-title { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 4px; }
+.demo-chip {
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: var(--text);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+.demo-chip:hover { border-color: var(--amber); }
+.demo-chip:active { transform: scale(0.98); }
+
 /* ---- Markdown riche ---- */
 .inline-code {
   background: rgba(230, 57, 70, 0.12);

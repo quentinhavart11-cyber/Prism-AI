@@ -133,6 +133,8 @@
 
   function renderMessages() {
     var list = $('message-list');
+    var emptyEl = $('chat-empty');
+    if (emptyEl) emptyEl.classList.toggle('hidden', state.messages.length > 0);
     var html = '';
     for (var i = 0; i < state.messages.length; i++) {
       var m = state.messages[i];
@@ -690,6 +692,16 @@
           S.loadConversations().filter(function (c) {
             return c.title.toLowerCase().indexOf(searchEl.value.trim().toLowerCase()) !== -1;
           }).length > 0);
+      });
+    }
+    var demoChips = document.querySelectorAll('.demo-chip');
+    for (var d = 0; d < demoChips.length; d++) {
+      demoChips[d].addEventListener('click', function (event) {
+        var input = $('message-input');
+        input.value = event.currentTarget.getAttribute('data-prompt');
+        autoResizeInput();
+        updateSendButtonState();
+        input.focus();
       });
     }
     $('btn-retry').addEventListener('click', function () {

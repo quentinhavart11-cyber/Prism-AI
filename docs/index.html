@@ -34,9 +34,16 @@
   <main id="main">
     <section id="view-conversations" class="view" aria-label="Conversations">
       <div id="onboarding" class="onboarding hidden">
-        <p>Pour discuter, colle ta clé API Mistral (gratuite sur console.mistral.ai).</p>
-        <button class="btn-primary" id="btn-onboarding-settings">Configurer ma clé</button>
-        <button class="chip" id="btn-onboarding-help" type="button">📖 Ouvrir le guide</button>
+        <h2>Bienvenue sur Prism AI 👋</h2>
+        <p>Ton assistant IA qui code, explique et <strong>exécute réellement le code</strong>. Pour l'activer, il faut juste une clé gratuite (2 minutes, une seule fois) :</p>
+        <ol class="onboarding-steps">
+          <li><strong>Obtiens ta clé gratuite</strong> : appuie sur le bouton « 1 », crée un compte, puis « Create new key ». Copie la clé (elle commence par sk-).</li>
+          <li><strong>Colle-la dans Prism</strong> : appuie sur « 2 » et colle la clé dans le champ. Quand le message passe au vert, c'est prêt.</li>
+        </ol>
+        <a class="btn-primary onboarding-link" href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">1 · Obtenir ma clé gratuite</a>
+        <button class="btn-primary" id="btn-onboarding-settings" type="button">2 · Coller ma clé</button>
+        <button class="chip" id="btn-onboarding-help" type="button">📖 Guide complet (installation sur téléphone, dépannage…)</button>
+        <p class="hint">🔒 Ta clé reste sur ton appareil — jamais envoyée ailleurs qu'à Mistral.</p>
       </div>
       <input type="search" id="conv-search" class="conv-search" placeholder="Rechercher une conversation…" aria-label="Rechercher une conversation">
       <div id="conversation-list" class="conversation-list" role="list"></div>
@@ -49,6 +56,13 @@
 
     <section id="view-chat" class="view hidden" aria-label="Conversation">
       <div id="message-list" class="message-list" role="log" aria-live="polite"></div>
+      <div id="chat-empty" class="chat-empty hidden">
+        <p class="chat-empty-title">Essaie par exemple 👇</p>
+        <button class="demo-chip" type="button" data-prompt="Calcule-moi 12345 × 6789 en exécutant vraiment le code">🧮 Calcule 12345 × 6789 (vraie exécution)</button>
+        <button class="demo-chip" type="button" data-prompt="Explique-moi les boucles en Python avec un exemple simple">📚 Explique-moi les boucles en Python</button>
+        <button class="demo-chip" type="button" data-prompt="Crée une fonction JavaScript qui valide une adresse e-mail, puis teste-la">💻 Crée et teste une fonction e-mail</button>
+        <button class="demo-chip" type="button" data-prompt="Corrige les erreurs de ce code : [colle ton code ici]">🔧 Corrige mon code</button>
+      </div>
       <div id="retry-bar" class="retry-bar hidden">
         <button class="retry-btn" id="btn-retry" type="button">↻ Réessayer le dernier message</button>
       </div>
