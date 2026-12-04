@@ -210,6 +210,17 @@
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide' };
     $('topbar-title').textContent = titles[name];
     $('btn-new-conversation').classList.toggle('hidden', name !== 'conversations');
+    var tabbar = $('tabbar');
+    if (tabbar) {
+      tabbar.classList.toggle('hidden', name === 'chat');
+      var activeTab = name === 'settings' ? 'tab-settings'
+        : name === 'help' ? 'tab-help'
+        : 'tab-conv';
+      var tabs = tabbar.querySelectorAll('.tab');
+      for (var t = 0; t < tabs.length; t++) {
+        tabs[t].classList.toggle('tab--active', tabs[t].id === activeTab);
+      }
+    }
   }
 
   function route() {
@@ -793,6 +804,19 @@
     $('btn-onboarding-help').addEventListener('click', function () { location.hash = '#/help'; });
     $('btn-help').addEventListener('click', function () { location.hash = '#/help'; });
     $('btn-settings').addEventListener('click', function () { location.hash = '#/settings'; });
+
+    var tabbar = $('tabbar');
+    if (tabbar) {
+      var tabs = tabbar.querySelectorAll('.tab');
+      for (var ti = 0; ti < tabs.length; ti++) {
+        (function (tab) {
+          tab.addEventListener('click', function () {
+            if (tab.getAttribute('data-nav') === 'new') startNewConversation();
+            else location.hash = tab.getAttribute('data-nav');
+          });
+        })(tabs[ti]);
+      }
+    }
     $('btn-back').addEventListener('click', function () { location.hash = ''; });
     $('btn-export').addEventListener('click', exportConversation);
 
