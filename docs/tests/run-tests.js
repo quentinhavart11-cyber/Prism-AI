@@ -1078,8 +1078,8 @@ test('v88 : moteur fiable (mod\u00e8le mort retir\u00e9) + grand champ d\u2019\u
   assert.ok(!/MODEL_CHAIN\s*=\s*\[[^\]]*mistral/.test(free), 'MODEL_CHAIN sans mod\u00e8le mort');
   assert.strictEqual(F.chainModel(0), 'openai', 'cha\u00eene v88 : 1er choix vivant');
   assert.strictEqual(F.chainModel(1), 'openai-fast', 'cha\u00eene v88 : 2e choix vivant');
-  assert.ok(app.includes('Math.min(input.scrollHeight, 280)'), 'champ de chat extensible jusqu\u2019\u00e0 280px');
-  assert.ok(/\.composer textarea \{[^}]*max-height: 280px/.test(css), 'CSS composer : croissance jusqu\u2019\u00e0 280px');
+  assert.ok(/Math\.min\(input\.scrollHeight, \d+\)/.test(app), 'champ de chat extensible avec plafond JS');
+  assert.ok(/\.composer textarea \{[^}]*max-height: \d+px/.test(css), 'CSS composer : croissance plafonnee');
   assert.ok(app.includes('Attends ~30 secondes') || app.includes('R\u00e9essayer'), 'message d\u2019attente clair sur limite gratuite');
   assert.ok(/v\d+/.test(html), 'badge version generique');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
@@ -1116,7 +1116,7 @@ test('v90 : champ vertical + 15 photos maximum', () => {
   assert.ok(html.includes('attach-strip'), 'bandeau de vignettes present');
   assert.ok(/id="attach-file"[^>]*multiple/.test(html), 'galerie : selection multiple');
   assert.ok(/\.composer:focus-within textarea \{ min-height: 88px; \}/.test(css), 'champ : grandit \u00e0 la prise de focus');
-  assert.ok(app.includes('Math.min(input.scrollHeight, 280)'), 'champ : croissance verticale jusqu a 280px');
+  assert.ok(/Math\.min\(input\.scrollHeight, \d+\)/.test(app), 'champ : croissance verticale plafonnee');
   assert.ok(css.includes('.msg-images'), 'grille de photos dans la bulle');
   assert.ok(app.includes('}, 800, 0.72)'), 'photos multiples allegées pour tenir dans la memoire');
 });
@@ -1423,7 +1423,7 @@ test('v103 : filet de securite global + retry reseau + metas de partage', () => 
   assert.ok(free.includes("err.prismaError.type === 'network'"), 'retry limite aux erreurs reseau');
   assert.ok(html.includes('twitter:card') && html.includes('og:site_name') && html.includes('rel="canonical"'), 'metas de partage completes');
   assert.ok(memo.includes('name="description"'), 'description memo.html');
-  assert.ok(/<script src="js\/app.js" defer><\/script>/.test(html), 'scripts charges en defer');
+  assert.ok(/<script src="js\/app\.js(\?v=\d+)?" defer><\/script>/.test(html), 'scripts charges en defer');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
@@ -1545,10 +1545,10 @@ test('v110 : generation et modification d images (moteur gratuit)', () => {
   assert.ok(app.includes('if (imageTurn) await runImageTurn(conversation, settings, imageEdit);'), 'routage image avant le tour texte');
   assert.ok(app.includes("gen-image-wrap") && app.includes('data-img-dl'), 'affichage + telechargement de l image generee');
   assert.ok(gen.includes('function toObjectUrl'), 'telechargement via blob');
-  assert.ok(html.includes('js/imagegen.js'), 'script imagegen charge');
+  assert.ok(/js\/imagegen\.js(\?v=\d+)?/.test(html), 'script imagegen charge');
   assert.ok(html.includes('Créer une image') || html.includes('Cr\u00e9er une image'), 'puce d accueil pour creer une image');
   assert.ok(css.includes('.gen-image-wrap'), 'styles des images generees');
-  assert.ok(sw.includes("'./js/imagegen.js'"), 'imagegen.js en cache hors-ligne');
+  assert.ok(/'\.\/js\/imagegen\.js(\?v=\d+)?'/.test(sw), 'imagegen.js en cache hors-ligne');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
@@ -2153,6 +2153,25 @@ test('v144 : version toujours visible dans la topbar', () => {
   assert.ok(html.includes('id="topbar-ver"'), 'pastille de version dans la topbar');
   assert.ok(/id="topbar-ver"[^>]*>v\d+</.test(html), 'pastille de version numerotee');
   assert.ok(css.includes('.topbar-ver {'), 'style de la pastille de version');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v145 : assets versionnes anti-cache + composeur plus haut (facon chat)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/css\/style\.css\?v=\d+/.test(html), 'CSS versionne dans index.html');
+  assert.ok(/js\/app\.js\?v=\d+/.test(html), 'app.js versionne dans index.html');
+  const nVersioned = (html.match(/\?v=\d+/g) || []).length;
+  assert.ok(nVersioned >= 13, 'tous les assets locaux versionnes (' + nVersioned + ')');
+  assert.ok(/'\.\/css\/style\.css\?v=\d+'/.test(sw), 'CSS versionne pre-cache dans le SW');
+  assert.ok(/'\.\/js\/app\.js\?v=\d+'/.test(sw), 'app.js versionne pre-cache dans le SW');
+  assert.ok(/\.composer textarea \{[^}]*min-height: 64px;/.test(css), 'composeur plus haut au repos (64 px)');
+  assert.ok(/\.composer textarea \{[^}]*max-height: 200px;/.test(css), 'composeur plafonne a 200 px');
+  assert.ok(app.includes('Math.min(input.scrollHeight, 200)'), 'auto-resize plafonne comme le CSS');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });

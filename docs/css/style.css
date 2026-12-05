@@ -3392,3 +3392,17 @@ body.chat-active .message-list {
 @media (max-width: 340px) {
   .topbar-ver { display: none; }
 }
+
+/* ---------- v145 : composeur façon chat - plus haut, plusieurs lignes visibles ---------- */
+.composer textarea {
+  min-height: 64px;
+  max-height: 200px;
+  padding: 13px 14px 13px 96px;
+  line-height: 1.45;
+}
+.composer:focus-within textarea { min-height: 64px; }
+.composer-media { bottom: 11px; }
+.composer .send-btn { margin-bottom: 4px; }
+@media (max-width: 480px) {
+  .composer textarea { padding: 12px 12px 12px 88px; }
+}
