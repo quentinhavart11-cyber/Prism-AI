@@ -1898,8 +1898,21 @@ test('v129 : compatibilite navigateurs + images indisponibles + entree protegee'
   assert.ok(out.includes('&quot;'), 'sortie echappee');
   assert.ok(app.includes("if (state.streaming) return;\n        sendCurrentInput();"), 'Entree ne coupe plus une reponse en cours');
   assert.ok(app.includes('data-img-fallback') && css.includes('.img-fallback'), 'placeholder image indisponible');
-  assert.ok(sw.includes('prism-ai-v129'), 'cache SW v129');
-  assert.ok(/Prism AI \u00b7 v129 \u00b7/.test(html), 'badge v129');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v130 : file de toasts + cooldown images + focus desktop', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(app.includes('toastQueue') && app.includes('showNextToast'), 'les toasts font la file au lieu de s\u00e9craser');
+  assert.ok(app.includes('startImageCooldown'), 'cooldown affiche sur la regeneration d image');
+  assert.ok(app.includes("regenerateImages(Number(imgRegen.getAttribute('data-img-regen')), imgRegen)"), 'le bouton clique recoit le cooldown');
+  assert.ok(app.includes('hover: hover') && app.includes('pointer: fine'), 'focus conserve apres envoi sur desktop uniquement');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v130 \u00b7/.test(html), 'badge v130');
 });
 
 console.log('\n========================================');
