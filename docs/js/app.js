@@ -409,6 +409,26 @@
     if (done) { try { localStorage.setItem(TIPS_KEY, String(COACH_TIPS.length)); } catch (eTip) {} }
   }
 
+  function closeTopbarMenu() {
+    var m = $('topbar-menu');
+    if (m) m.classList.add('hidden');
+  }
+
+  var wakeLock = null;
+  function requestWakeLock() {
+    try {
+      if (navigator.wakeLock && navigator.wakeLock.request && !wakeLock && !document.hidden) {
+        navigator.wakeLock.request('screen').then(function (lock) {
+          wakeLock = lock;
+          wakeLock.addEventListener('release', function () { wakeLock = null; });
+        }).catch(function () { wakeLock = null; });
+      }
+    } catch (eWL) { wakeLock = null; }
+  }
+  function releaseWakeLock() {
+    try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (eWL) { wakeLock = null; }
+  }
+
   function showView(name) {
     $('view-conversations').classList.toggle('hidden', name !== 'conversations');
     $('view-chat').classList.toggle('hidden', name !== 'chat');
@@ -423,6 +443,8 @@
     if ($('btn-search-msgs')) $('btn-search-msgs').classList.toggle('hidden', name !== 'chat');
     if ($('btn-copy-all')) $('btn-copy-all').classList.toggle('hidden', name !== 'chat');
     if ($('btn-share-conv')) $('btn-share-conv').classList.toggle('hidden', name !== 'chat');
+    if ($('btn-more')) $('btn-more').classList.toggle('hidden', name !== 'chat');
+    closeTopbarMenu();
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger', studio: '🖼️ Créations' };
     $('topbar-title').textContent = titles[name];
     $('btn-new-conversation').classList.toggle('hidden', name !== 'conversations');
@@ -1046,6 +1068,13 @@
   }
 
   var IMAGE_EDIT_RE = /(modifie|modifi\u00e9|transforme|change|retouche|am\u00e9liore|redessine|refais|variante|version diff\u00e9rente)/i;
+  function looksLikeSimpleChat(text) {
+    var t = String(text || '').trim();
+    if (!t || t.length > 240) return false;
+    if (t.indexOf('```') !== -1 || t.indexOf('http') !== -1 || t.indexOf('<') !== -1) return false;
+    return !looksLikeCodeRequest(t) && !looksLikeHomeworkRequest(t) && !looksLikeImageRequest(t);
+  }
+
   function looksLikeImageRequest(text) {
     var t = String(text || '').trim();
     if (!t) return false;
@@ -1346,14 +1375,16 @@
     try {
       var codeTurn = false;
       var knowledgeTurn = false;
+      var simpleTurn = false;
       try {
         codeTurn = looksLikeCodeRequest(lastUserText());
         knowledgeTurn = !codeTurn && (currentMode() === 'devoirs' || looksLikeHomeworkRequest(lastUserText()));
+        simpleTurn = !codeTurn && !knowledgeTurn && looksLikeSimpleChat(lastUserText());
       } catch (eCT) {}
       await F.streamFree({
         messages: messages,
         temperature: effectiveTemperature(settings),
-        models: codeTurn ? F.CODE_MODEL_CHAIN : (knowledgeTurn ? F.KNOWLEDGE_MODEL_CHAIN : undefined),
+        models: codeTurn ? F.CODE_MODEL_CHAIN : (knowledgeTurn ? F.KNOWLEDGE_MODEL_CHAIN : (simpleTurn ? F.FAST_MODEL_CHAIN : undefined)),
         signal: state.controller.signal,
         onActivity: function () { state.freeThinking = true; },
         onDelta: function (chunk) {
@@ -1362,6 +1393,7 @@
           state.streamingText += chunk;
           var idx = lastAssistantIndex();
           if (idx >= 0) state.messages[idx].content = state.streamingText;
+          if (document.hidden) return;
           updateStreamingBubble();
         },
       });
@@ -1561,6 +1593,7 @@
       : '\u2728 R\u00e9fl\u00e9chit\u2026';
     state.lastPersistAt = Date.now();
     state.controller = new AbortController();
+    requestWakeLock();
 
     var turnStart = Date.now();
 
@@ -1621,6 +1654,7 @@
     } catch (err) {
       handleStreamError(err);
     } finally {
+      releaseWakeLock();
       stopFreeStatusTimer();
       stopInstallTimer();
       if (localFirstTokenTimer) { clearTimeout(localFirstTokenTimer); localFirstTokenTimer = null; }
@@ -2008,6 +2042,20 @@
     if (exportTxtBtn) exportTxtBtn.addEventListener('click', exportConversationTxt);
     if ($('btn-copy-all')) $('btn-copy-all').addEventListener('click', copyWholeConversation);
     if ($('btn-share-conv')) $('btn-share-conv').addEventListener('click', shareConversation);
+    var moreBtn = $('btn-more');
+    var topbarMenu = $('topbar-menu');
+    if (moreBtn && topbarMenu) {
+      moreBtn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        topbarMenu.classList.toggle('hidden');
+      });
+      topbarMenu.addEventListener('click', function () { closeTopbarMenu(); });
+      document.addEventListener('click', function (event) {
+        if (topbarMenu.classList.contains('hidden')) return;
+        if (event.target.closest && event.target.closest('#topbar-menu')) return;
+        closeTopbarMenu();
+      });
+    }
     if ($('btn-clear-draft')) {
       $('btn-clear-draft').addEventListener('click', function () {
         var inputEl = $('message-input');
@@ -2047,6 +2095,14 @@
     }
     window.addEventListener('offline', function () { toast('Hors ligne : v\u00e9rifie ta connexion.'); });
     window.addEventListener('online', function () { toast('Connexion retrouv\u00e9e \u2728'); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) return;
+      if (state.streaming) {
+        requestWakeLock();
+        updateStreamingBubble();
+        scrollToBottom(true);
+      }
+    });
     $('message-list').addEventListener('click', function (event) {
       var fb = event.target.closest('.fb-btn');
       if (!fb) return;
