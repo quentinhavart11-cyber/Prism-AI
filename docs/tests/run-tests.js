@@ -470,6 +470,15 @@ test('jeu : défi du jour présent dans jeu.html', () => {
   assert.ok(html.indexOf('CHALLENGES') !== -1);
 });
 
+test('jeu : nouveaux gameplays présents dans jeu.html', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
+  assert.ok(html.indexOf('golden') !== -1);
+  assert.ok(html.indexOf("'freeze'") !== -1);
+  assert.ok(html.indexOf("'heart'") !== -1);
+  assert.ok(html.indexOf('NIVEAU') !== -1);
+});
+
 test('theme auto : option disponible', () => {
   assert.strictEqual(S.themeById('auto').id, 'auto');
   assert.ok(S.THEME_OPTIONS.some((t) => t.id === 'auto'));
