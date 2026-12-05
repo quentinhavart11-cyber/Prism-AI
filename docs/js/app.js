@@ -737,6 +737,7 @@
     sealPendingToolMessage();
     state.streamingText = '';
     state.lastFailedText = null;
+    clearAttachments();
     updateRetryBar();
     updatePaymentBar(false);
     showView('chat');
@@ -1557,9 +1558,12 @@
     tick();
   }
 
+  var imageGenerating = false;
   async function regenerateImages(msgIndex, btn) {
     var msg = state.messages[msgIndex];
-    if (!msg || !msg.imagePrompt || state.streaming) return;
+    if (!msg || !msg.imagePrompt || state.streaming || imageGenerating) return;
+    imageGenerating = true;
+    if (btn) btn.disabled = true;
     buzz(8);
     var regenLabel = btn ? btn.textContent : '';
     toast('\ud83c\udfa8 Nouvelle version en cours\u2026');
@@ -1577,7 +1581,10 @@
         startImageCooldown(btn, regenLabel || '\ud83d\udd04 Versions', 45);
       } else {
         toast('\u26a0\ufe0f G\u00e9n\u00e9ration impossible pour le moment \u2014 r\u00e9essaie dans quelques secondes.');
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = regenLabel; }
       }
+    } finally {
+      imageGenerating = false;
     }
   }
 

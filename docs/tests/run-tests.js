@@ -1912,7 +1912,19 @@ test('v130 : file de toasts + cooldown images + focus desktop', () => {
   assert.ok(app.includes("regenerateImages(Number(imgRegen.getAttribute('data-img-regen')), imgRegen)"), 'le bouton clique recoit le cooldown');
   assert.ok(app.includes('hover: hover') && app.includes('pointer: fine'), 'focus conserve apres envoi sur desktop uniquement');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
-  assert.ok(/Prism AI \u00b7 v130 \u00b7/.test(html), 'badge v130');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v131 : pieces jointes isolees par conversation + anti double generation image', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(app.includes('clearAttachments();\n    updateRetryBar();'), 'pieces jointes reinitialisees au changement de conversation');
+  assert.ok(app.includes('var imageGenerating'), 'garde anti double generation d images');
+  assert.ok(/imageGenerating = false;\s*\n    \}\n  \}/.test(app) || app.includes('finally {\n      imageGenerating = false;'), 'garde levee dans tous les cas (finally)');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v131 \u00b7/.test(html), 'badge v131');
 });
 
 console.log('\n========================================');
