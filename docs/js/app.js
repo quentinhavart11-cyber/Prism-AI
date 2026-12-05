@@ -1719,6 +1719,11 @@
     for (var d = 0; d < demoChips.length; d++) {
       demoChips[d].addEventListener('click', function (event) {
         var chip = event.currentTarget;
+        if (chip.getAttribute('data-attach') === '1') {
+          var picker = $('attach-file');
+          if (picker) picker.click();
+          return;
+        }
         var input = $('message-input');
         input.value = chip.getAttribute('data-prompt');
         autoResizeInput();

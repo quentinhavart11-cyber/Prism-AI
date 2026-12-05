@@ -1020,6 +1020,14 @@ function state_has_double_vision(app) {
   return (app.match(/VISION_DIRECTIVE;/g) || []).length > 2;
 }
 
+test('v78 : carte Analyser une photo (ouvre la galerie)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('data-attach="1"'), 'carte photo');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes("chip.getAttribute('data-attach') === '1'"), 'clic carte ouvre le picker');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
