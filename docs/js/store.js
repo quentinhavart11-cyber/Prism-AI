@@ -165,6 +165,24 @@
     return true;
   }
 
+  var STUDIO_KEY = 'prism_studio_files';
+
+  function studioLoad() {
+    var raw = storageGet(STUDIO_KEY);
+    if (!raw) return {};
+    try {
+      var obj = JSON.parse(raw);
+      return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function studioSave(files) {
+    storageSet(STUDIO_KEY, JSON.stringify(files && typeof files === 'object' && !Array.isArray(files) ? files : {}));
+    return true;
+  }
+
   function storageRemove(key) {
     if (hasLocalStorage()) {
       try {
@@ -508,6 +526,8 @@
     spendCredits: spendCredits,
     isReflexThemeUnlocked: isReflexThemeUnlocked,
     unlockReflexTheme: unlockReflexTheme,
+    studioLoad: studioLoad,
+    studioSave: studioSave,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

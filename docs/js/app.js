@@ -124,6 +124,7 @@
     return '<div class="codeblock">' +
       '<div class="code-head">' +
       '<span class="code-lang">' + H.escapeHtml(language || 'text') + '</span>' +
+      '<button class="code-copy" type="button" data-to-studio="1">→ Studio</button>' +
       '<button class="code-copy" type="button">Copier</button>' +
       '</div>' +
       '<pre><code>' + H.highlight(code) + '</code></pre>' +
@@ -163,6 +164,7 @@
     }
     var actions = (!isStreamingMessage && message.content && message.content.trim()) ?
       '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button>' +
+      '<button class="copy-msg" type="button" data-speak="1" aria-label="Lire à voix haute">🔊</button>' +
       '<button class="copy-msg regen-btn" type="button" data-regen="1">R\u00e9g\u00e9n\u00e9rer</button>' +
       '<button class="fb-btn" type="button" data-fb="up" data-msg-index="' + message._index + '" aria-label="Bonne r\u00e9ponse">\uD83D\uDC4D</button>' +
       '<button class="fb-btn" type="button" data-fb="down" data-msg-index="' + message._index + '" aria-label="Mauvaise r\u00e9ponse">\uD83D\uDC4E</button>' +
@@ -259,6 +261,7 @@
     $('view-settings').classList.toggle('hidden', name !== 'settings');
     $('view-help').classList.toggle('hidden', name !== 'help');
     $('view-download').classList.toggle('hidden', name !== 'download');
+    if ($('view-studio')) $('view-studio').classList.toggle('hidden', name !== 'studio');
     $('btn-back').classList.toggle('hidden', name === 'conversations');
     $('btn-settings').classList.toggle('hidden', name === 'settings');
     $('btn-export').classList.toggle('hidden', name !== 'chat');
@@ -266,7 +269,7 @@
     if ($('btn-search-msgs')) $('btn-search-msgs').classList.toggle('hidden', name !== 'chat');
     if ($('btn-copy-all')) $('btn-copy-all').classList.toggle('hidden', name !== 'chat');
     if ($('btn-share-conv')) $('btn-share-conv').classList.toggle('hidden', name !== 'chat');
-    var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger' };
+    var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger', studio: 'Studio 🛠️' };
     $('topbar-title').textContent = titles[name];
     $('btn-new-conversation').classList.toggle('hidden', name !== 'conversations');
     var tabbar = $('tabbar');
@@ -275,6 +278,7 @@
       var activeTab = name === 'settings' ? 'tab-settings'
         : name === 'help' ? 'tab-help'
         : name === 'download' ? 'tab-download'
+        : name === 'studio' ? 'tab-studio'
         : 'tab-conv';
       var tabs = tabbar.querySelectorAll('.tab');
       for (var t = 0; t < tabs.length; t++) {
@@ -304,6 +308,10 @@
       state.activeId = null;
       showView('download');
       renderDownloadView();
+    } else if (hash === '#/studio') {
+      state.activeId = null;
+      showView('studio');
+      renderStudio();
     } else {
       state.activeId = null;
       showView('conversations');
@@ -1049,6 +1057,8 @@
     try {
       if (settings.engine === 'local') {
         await streamLocalTurn(conversation, settings);
+      } else if (settings.squad && !settings.agentMode) {
+        await runSquadTurn(conversation, settings, bodyEl);
       } else if (settings.engine === 'free') {
         await streamFreeTurn(conversation, settings);
       } else if (settings.agentMode) {
@@ -1572,6 +1582,32 @@
     });
 
     $('message-list').addEventListener('click', function (event) {
+      var toStudio = event.target.closest('[data-to-studio]');
+      if (toStudio) {
+        var stBlock = toStudio.closest('.codeblock');
+        var stCode = stBlock ? stBlock.querySelector('code') : null;
+        var stLang = stBlock ? stBlock.querySelector('.code-lang') : null;
+        var lang = stLang ? stLang.textContent.trim() : 'txt';
+        var extMap = { javascript: '.js', js: '.js', python: '.py', html: '.html', css: '.css', json: '.json', markdown: '.md', bash: '.sh', java: '.java', c: '.c', cpp: '.cpp' };
+        var ext = extMap[lang.toLowerCase()] || '.txt';
+        var suggested = window.prompt('Nom du fichier dans le Studio :', 'fichier' + ext);
+        if (!suggested) return;
+        suggested = suggested.trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 60);
+        if (!suggested) { toast('Nom invalide.'); return; }
+        var stFiles = S.studioLoad();
+        stFiles[suggested] = stCode ? stCode.textContent : '';
+        S.studioSave(stFiles);
+        studioActiveFile = suggested;
+        toast('Ajouté au Studio 🛠️');
+        return;
+      }
+      var speakBtn = event.target.closest('[data-speak]');
+      if (speakBtn) {
+        var spBubble = speakBtn.closest('.bubble--assistant');
+        var spBody = spBubble ? spBubble.querySelector('.bubble-body') : null;
+        speakMessage(spBody ? Number(spBody.getAttribute('data-msg-index')) : -1);
+        return;
+      }
       var copyBtn = event.target.closest('.code-copy');
       if (copyBtn) {
         var codeEl = copyBtn.closest('.codeblock').querySelector('code');
@@ -1898,6 +1934,294 @@
     });
   }
 
+  /* ---------- Escouade multi-agents ---------- */
+
+  async function runSquadTurn(conversation, settings, bodyEl) {
+    var base = buildApiMessages(conversation, state.messages.slice(0, -1));
+    if (base.length > 21) base = [base[0]].concat(base.slice(-20));
+    var hasSystem = base.length && base[0].role === 'system';
+    var engineFree = settings.engine === 'free';
+    var streamFn = engineFree
+      ? function (opts) { return F.streamFree(opts); }
+      : function (opts) {
+          return M.streamChat(Object.assign({ apiKey: settings.apiKey, model: conversation.model }, opts));
+        };
+
+    var plan = '';
+    if (hasSystem) {
+      var architect = base.slice();
+      architect[0] = Object.assign({}, architect[0], {
+        content: architect[0].content +
+          '\n\nMODE ESCOUADE \u2014 \u00c9tape 1/3 (Architecte) : analyse la demande du dernier message utilisateur ' +
+          'et produis UNIQUEMENT un plan d\u2019action concis : objectif, étapes numérotées, pièges à éviter, ' +
+          'structure idéale de la réponse finale. Ne réponds pas à la question elle-même. Maximum 12 lignes.'
+      });
+      state.statusText = '🛡️ Escouade · 1/3 🫢 Architecte…';
+      updateStreamStatus();
+      try {
+        await streamFn({
+          messages: architect,
+          temperature: Math.min(1, (settings.temperature || 0.7) * 0.6),
+          signal: state.controller.signal,
+          onDelta: function (chunk) {
+            plan += chunk;
+            state.statusText = '🛡️ Escouade · 🫢 Architecte — ' + Math.min(99, Math.round(plan.length / 5)) + '%';
+            updateStreamStatus();
+          },
+        });
+      } catch (err) {
+        if (err && err.prismaError && err.prismaError.type === 'cancelled') throw err;
+        plan = '';
+        toast('Escouade : plan ignoré, je passe à la construction.');
+      }
+    }
+
+    if (!state.streaming) return;
+    var build = base.slice();
+    if (hasSystem && plan) {
+      build[0] = Object.assign({}, build[0], {
+        content: build[0].content +
+          '\n\nMODE ESCOUADE \u2014 \u00c9tape 2/3 (Réalisateur) : voici le plan de l\u2019Architecte :\n<plan>\n' +
+          plan.slice(0, 3000) + '\n</plan>\nSuis ce plan et produis la réponse finale complète, ' +
+          'structurée, prête à être utilisée.'
+      });
+    }
+    state.statusText = '🛡️ Escouade · 2/3 🏗️ Réalisateur…';
+    updateStreamStatus();
+    await streamFn({
+      messages: build,
+      temperature: settings.temperature,
+      signal: state.controller.signal,
+      onActivity: function () { state.freeThinking = true; },
+      onDelta: function (chunk) {
+        if (engineFree) { stopFreeStatusTimer(); }
+        clearStreamStatus();
+        state.streamingText += chunk;
+        var idx = lastAssistantIndex();
+        if (idx >= 0) state.messages[idx].content = state.streamingText;
+        updateStreamingBubble();
+      },
+    });
+
+    if (!state.streaming) return;
+    var verify = base.slice();
+    verify.push({ role: 'assistant', content: state.streamingText.slice(0, 6000) });
+    verify.push({
+      role: 'user',
+      content: 'MODE ESCOUADE \u2014 \u00c9tape 3/3 (Vérificateur) : relis la réponse ci-dessus. ' +
+        'Si elle est correcte et complète, réponds EXACTEMENT « OK », rien d’autre. ' +
+        'Sinon, liste en 5 lignes maximum les corrections essentielles.'
+    });
+    state.statusText = '🛡️ Escouade · 3/3 ✅ Vérificateur…';
+    updateStreamStatus();
+    var verdict = '';
+    try {
+      await streamFn({
+        messages: verify,
+        temperature: 0.3,
+        signal: state.controller.signal,
+        onDelta: function (chunk) { verdict += chunk; },
+      });
+    } catch (err3) {
+      if (err3 && err3.prismaError && err3.prismaError.type === 'cancelled') throw err3;
+      verdict = '';
+    }
+    verdict = String(verdict || '').trim();
+    if (verdict && verdict.length > 3 && !/^ok\b/i.test(verdict) && state.streaming) {
+      state.streamingText += '\n\n---\n🛡️ **Vérification de l\u2019Escouade** :\n' + verdict.slice(0, 1200);
+      var vIdx = lastAssistantIndex();
+      if (vIdx >= 0) state.messages[vIdx].content = state.streamingText;
+      updateStreamingBubble();
+    }
+    clearStreamStatus();
+  }
+
+  /* ---------- Studio multi-fichiers ---------- */
+
+  var studioActiveFile = null;
+
+  function studioFiles() { return S.studioLoad(); }
+
+  function renderStudio() {
+    var files = studioFiles();
+    var names = Object.keys(files).sort();
+    var listEl = $('studio-files');
+    if (listEl) {
+      if (!names.length) {
+        listEl.innerHTML = '<p class="hint">Aucun fichier pour l\u2019instant. Crée-en un avec « ＋ Nouveau fichier », ou envoie du code depuis une conversation avec le bouton « → Studio ».</p>';
+      } else {
+        var html = '';
+        for (var i = 0; i < names.length; i++) {
+          html += '<button class="studio-file' + (names[i] === studioActiveFile ? ' studio-file--active' : '') +
+            '" type="button" data-studio-file="' + H.escapeHtml(names[i]) + '">' + H.escapeHtml(names[i]) + '</button>';
+        }
+        listEl.innerHTML = html;
+      }
+    }
+    studioActiveFile = (studioActiveFile && files[studioActiveFile] !== undefined) ? studioActiveFile : (names[0] || null);
+    var editor = $('studio-editor');
+    var activeName = $('studio-active-name');
+    if (activeName) activeName.textContent = studioActiveFile || 'Aucun fichier';
+    if (editor) editor.value = studioActiveFile !== null ? files[studioActiveFile] : '';
+    renderStudioPreview();
+  }
+
+  function renderStudioPreview() {
+    var frame = $('studio-preview');
+    if (!frame) return;
+    var files = studioFiles();
+    if (!studioActiveFile || files[studioActiveFile] === undefined) {
+      frame.setAttribute('srcdoc', '<body style="font-family:sans-serif;color:#888;display:grid;place-items:center;height:100vh;margin:0">Aucun fichier à prévisualiser</body>');
+      return;
+    }
+    if (/\.html?$/i.test(studioActiveFile)) {
+      frame.setAttribute('srcdoc', files[studioActiveFile]);
+    } else {
+      frame.setAttribute('srcdoc', '<body style="font-family:monospace;background:#0b0714;color:#e8e0ff;padding:16px;white-space:pre-wrap;margin:0">' +
+        H.escapeHtml(files[studioActiveFile]) + '</body>');
+    }
+  }
+
+  function bindStudio() {
+    var newBtn = $('btn-studio-new');
+    if (!newBtn) return;
+    newBtn.addEventListener('click', function () {
+      var name = window.prompt('Nom du nouveau fichier (ex : index.html, style.css, app.js) :', 'index.html');
+      if (!name) return;
+      name = name.trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 60);
+      if (!name) { toast('Nom invalide.'); return; }
+      var files = studioFiles();
+      if (files[name] === undefined) files[name] = '';
+      studioActiveFile = name;
+      S.studioSave(files);
+      renderStudio();
+      toast('Fichier créé 🛠️');
+    });
+    var zipBtn = $('btn-studio-zip');
+    zipBtn.addEventListener('click', function () {
+      var files = studioFiles();
+      var names = Object.keys(files);
+      if (!names.length) { toast('Le Studio est vide — rien à exporter.'); return; }
+      var Z = window.PrismZip;
+      if (!Z) { toast('Module ZIP indisponible.'); return; }
+      var data = Z.zip(files);
+      var blob = new Blob([data], { type: 'application/zip' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'prism-studio.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      toast('ZIP exporté 💾 ' + names.length + ' fichier(s)');
+    });
+    var delBtn = $('btn-studio-delete');
+    delBtn.addEventListener('click', function () {
+      var files = studioFiles();
+      if (!studioActiveFile || files[studioActiveFile] === undefined) { toast('Aucun fichier sélectionné.'); return; }
+      if (!window.confirm('Supprimer « ' + studioActiveFile + ' » ?')) return;
+      delete files[studioActiveFile];
+      studioActiveFile = null;
+      S.studioSave(files);
+      renderStudio();
+      toast('Fichier supprimé.');
+    });
+    $('studio-files').addEventListener('click', function (event) {
+      var btn = event.target.closest('[data-studio-file]');
+      if (!btn) return;
+      studioActiveFile = btn.getAttribute('data-studio-file');
+      renderStudio();
+    });
+    var editor = $('studio-editor');
+    var saveTimer = null;
+    editor.addEventListener('input', function () {
+      if (!studioActiveFile) return;
+      var val = editor.value;
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        var files = studioFiles();
+        files[studioActiveFile] = val;
+        S.studioSave(files);
+        renderStudioPreview();
+      }, 400);
+    });
+  }
+
+  /* ---------- Voix : dictée + lecture ---------- */
+
+  function bindVoice() {
+    var btn = $('btn-voice');
+    if (!btn) return;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { btn.classList.add('hidden'); return; }
+    var recognition = null;
+    var active = false;
+    btn.addEventListener('click', function () {
+      if (active) { try { recognition.stop(); } catch (e) {} return; }
+      recognition = new SR();
+      recognition.lang = 'fr-FR';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      var base = $('message-input').value;
+      recognition.onresult = function (event) {
+        var transcript = '';
+        for (var i = 0; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+        $('message-input').value = (base ? base + ' ' : '') + transcript;
+        autoResizeInput();
+        updateSendButtonState();
+      };
+      recognition.onend = function () { active = false; btn.classList.remove('voice-active'); };
+      recognition.onerror = function () { active = false; btn.classList.remove('voice-active'); toast('Dictée indisponible — réessaie.'); };
+      try {
+        recognition.start();
+        active = true;
+        btn.classList.add('voice-active');
+        toast('🎙️ Je t’écoute…');
+      } catch (e) {
+        toast('Dictée indisponible.');
+      }
+    });
+  }
+
+  function speakMessage(index) {
+    if (!window.speechSynthesis) { toast('Lecture vocale non disponible ici.'); return; }
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      window.speechSynthesis.cancel();
+      return;
+    }
+    var msg = index >= 0 ? state.messages[index] : null;
+    if (!msg || !msg.content) { toast('Rien à lire dans cette réponse.'); return; }
+    var segs = P.parseMessage(msg.content, {});
+    var text = '';
+    for (var i = 0; i < segs.length; i++) {
+      if (segs[i].text !== undefined && segs[i].text !== null) text += segs[i].text + ' ';
+    }
+    text = text.replace(/\s+/g, ' ').trim().slice(0, 1200);
+    if (!text) { toast('Rien à lire — cette réponse ne contient que du code.'); return; }
+    var utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'fr-FR';
+    utter.rate = 1.05;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function bindSquadToggle() {
+    var squadBtn = $('btn-squad');
+    if (!squadBtn) return;
+    var sync = function () {
+      var on = !!S.loadSettings().squad;
+      squadBtn.classList.toggle('squad-on', on);
+      squadBtn.textContent = on ? '🛡️ Escouade ON' : '🛡️ Escouade';
+    };
+    sync();
+    squadBtn.addEventListener('click', function () {
+      var on = !S.loadSettings().squad;
+      updateSetting({ squad: on });
+      sync();
+      toast(on ? '🛡️ Escouade activée : Architecte → Réalisateur → Vérificateur' : 'Escouade désactivée');
+    });
+  }
+
   function bindCreditsChip() {
     var chip = $('credits-chip');
     if (!chip) return;
@@ -1924,6 +2248,9 @@
     bindShortcuts();
     bindImport();
     bindCreditsChip();
+    bindStudio();
+    bindVoice();
+    bindSquadToggle();
     bindChatSearch();
     bindTutorial();
     watchColorScheme();

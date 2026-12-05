@@ -623,6 +623,57 @@ test('jeu.html : script syntaxiquement valide et IDs essentiels présents', () =
 });
 
 
+console.log('\n— Prism X v63 —');
+
+test('PrismZip : CRC32 connu et archive ZIP valide', () => {
+  const Z = require(path.join(__dirname, '..', 'js', 'zip.js'));
+  assert.strictEqual(Z.crc32(new TextEncoder().encode('123456789')), 3421780262);
+  const data = Z.zip({ 'a.txt': 'hello', 'dir/b.js': 'let x = 1;', 'réadme.md': '# Salut' });
+  assert.strictEqual(data[0], 0x50);
+  assert.strictEqual(data[1], 0x4B);
+  assert.strictEqual(data[data.length - 22], 0x50);
+  assert.strictEqual(data[data.length - 21], 0x4B);
+  assert.ok(data.length > 150);
+});
+
+test('PrismZip : refuse un objet vide', () => {
+  const Z = require(path.join(__dirname, '..', 'js', 'zip.js'));
+  assert.throws(() => Z.zip({}));
+  assert.throws(() => Z.zip({ x: 42 }));
+});
+
+test('Studio : persistance multi-fichiers', () => {
+  S.studioSave({ 'index.html': '<p>ok</p>' });
+  S.studioSave(Object.assign(S.studioLoad(), { 'app.js': 'let x = 1;' }));
+  const files = S.studioLoad();
+  assert.strictEqual(files['index.html'], '<p>ok</p>');
+  assert.strictEqual(files['app.js'], 'let x = 1;');
+  S.studioSave({});
+  assert.deepStrictEqual(S.studioLoad(), {});
+});
+
+test('Prism X : UI présente dans index.html', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  for (const id of ['view-studio', 'studio-editor', 'studio-preview', 'studio-files', 'btn-studio-new', 'btn-studio-zip', 'btn-studio-delete', 'btn-voice', 'btn-squad', 'tab-studio']) {
+    assert.ok(html.includes('id="' + id + '"'), 'id présent : ' + id);
+  }
+  assert.ok(html.includes('js/zip.js'), 'module zip chargé');
+});
+
+test('Prism X : escouade, studio et voix branchés dans app.js', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(src.includes('runSquadTurn'), 'runSquadTurn');
+  assert.ok(src.includes('Architecte'), 'phase Architecte');
+  assert.ok(src.includes('V\u00e9rificateur'), 'phase Vérificateur');
+  assert.ok(src.includes('renderStudio'), 'renderStudio');
+  assert.ok(src.includes('PrismZip'), 'export ZIP');
+  assert.ok(src.includes('speakMessage'), 'lecture vocale');
+  assert.ok(src.includes('webkitSpeechRecognition'), 'dictée vocale');
+  assert.ok(src.includes('data-to-studio'), 'ajout au Studio');
+});
+
 console.log('\n— Performance IA v60 —');
 
 test('durationLabel : chrono lisible en français', () => {

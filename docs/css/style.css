@@ -1306,3 +1306,103 @@ body.theme-day {
   font-size: 0.9rem;
   font-weight: 600;
 }
+
+
+/* ---------- Prism X v63 : Studio, Escouade, Voix ---------- */
+
+.studio-card .studio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+.studio-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.studio-file {
+  border: 1px solid var(--outline);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.studio-file:active { transform: scale(0.95); }
+
+.studio-file--active {
+  border-color: rgba(var(--accent-rgb), 0.7);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.25);
+}
+
+.studio-editor-wrap { margin-bottom: 12px; }
+
+.studio-file-head {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--muted);
+  padding: 8px 2px;
+}
+
+.studio-editor {
+  width: 100%;
+  min-height: 200px;
+  resize: vertical;
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  background: var(--code-bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.studio-editor:focus {
+  outline: none;
+  border-color: rgba(var(--accent-rgb), 0.6);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.15);
+}
+
+.studio-preview-title { margin-top: 6px; }
+
+.studio-preview {
+  width: 100%;
+  height: 260px;
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  background: #fff;
+}
+
+#btn-squad {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+#btn-squad.squad-on {
+  border-color: rgba(var(--accent-rgb), 0.8);
+  background: rgba(var(--accent-rgb), 0.16);
+  color: var(--text);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.25);
+}
+
+#btn-voice { flex-shrink: 0; }
+
+#btn-voice.voice-active {
+  color: #ff5e7e;
+  animation: voice-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes voice-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.18); opacity: 0.75; }
+}
