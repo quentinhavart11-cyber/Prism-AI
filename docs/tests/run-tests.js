@@ -1506,6 +1506,17 @@ test('v108 : resistance a la saturation du moteur gratuit', () => {
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
+test('v108 : affichage du chat sans chevauchement pendant le streaming', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(app.includes("if (streamBody) streamBody.setAttribute('data-streaming', '1');"), 'marqueur de streaming preserve apres re-rendu');
+  assert.ok(app.includes("list.style.scrollBehavior = force ? 'smooth' : 'auto';"), 'defilement instantane pendant l ecriture, fluide sinon');
+  assert.ok(/\.bubble:last-child \{ animation: bubble-in/.test(css), 'animation d entree limitee a la derniere bulle');
+  assert.ok(css.includes('.bubble-body[data-streaming="1"] .ray-card') && css.includes('.bubble-body[data-streaming="1"] .codeblock'), 'animations non rejouees dans la bulle en cours');
+  assert.ok(app.includes('chaque calcul et chaque affirmation'), 'consigne de verification des reponses');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
