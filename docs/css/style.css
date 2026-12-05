@@ -2951,3 +2951,17 @@ body.chat-active #view-chat {
 }
 .gen-image-grid .gen-image-wrap { margin: 0; max-width: none; }
 .gen-image-grid .gen-image { aspect-ratio: auto; min-height: 120px; }
+
+/* ---------- v113 : creations plus claires (clic = ouvrir, renommage) ---------- */
+.creation-card { cursor: pointer; }
+.cr-ren {
+  background: none;
+  border: none;
+  font-size: 0.85em;
+  opacity: 0.6;
+  padding: 2px 4px;
+  margin-left: 4px;
+  cursor: pointer;
+  color: inherit;
+}
+.cr-ren:hover, .cr-ren:focus-visible { opacity: 1; transform: scale(1.12); }

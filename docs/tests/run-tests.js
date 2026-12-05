@@ -1573,6 +1573,27 @@ test('v111 : images niveau pro (prompt DA, formats, nouvelles versions)', () => 
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v113 : page Creations claire (nommage intelligent, type, renommage, clic = ouvrir)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('function deriveCreationName'), 'nommage intelligent des creations');
+  assert.ok(app.includes('deriveCreationName(name, clean)'), 'nommage branche dans addCreation');
+  assert.ok(/nouvelle conversation/i.test(app) && /reprenons/i.test(app), 'noms generiques rejetes (nouvelle conversation, reprenons...)');
+  assert.ok(app.includes('<title[^>]*>([^<]{2,80})<\\/title>'), 'titre <title> du code utilise comme nom');
+  assert.ok(app.includes('Cr\\u00e9ation du '), 'repli de nom date du jour');
+  assert.ok(app.includes("'\\ud83c\\udfae Jeu' : '\\ud83c\\udf10 Site'"), 'type Jeu/Site affiche sur chaque carte');
+  assert.ok(app.includes('cr-ren') && app.includes('Renommer'), 'bouton renommer');
+  assert.ok(app.indexOf('cr-cont') > app.indexOf('cr-play'), 'action principale Ouvrir en premier');
+  assert.ok(app.includes('} else {\n        openCodePreview(item.code);\n      }'), 'clic sur la carte = ouvrir la creation');
+  assert.ok(html.includes('Mes jeux &amp; sites'), 'en-tete clair (Mes jeux & sites)');
+  assert.ok(css.includes('.cr-ren') && css.includes('.creation-card { cursor: pointer; }'), 'styles v113');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
