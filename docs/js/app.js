@@ -474,6 +474,7 @@
     $('view-help').classList.toggle('hidden', name !== 'help');
     $('view-download').classList.toggle('hidden', name !== 'download');
     if ($('view-studio')) $('view-studio').classList.toggle('hidden', name !== 'studio');
+    if ($('view-revisions')) $('view-revisions').classList.toggle('hidden', name !== 'revisions');
     $('btn-back').classList.toggle('hidden', name === 'conversations');
     $('btn-settings').classList.toggle('hidden', name === 'settings');
     $('btn-export').classList.toggle('hidden', name !== 'chat');
@@ -486,6 +487,7 @@
     if ($('btn-mode')) $('btn-mode').classList.toggle('hidden', name !== 'chat');
     closeTopbarMenu();
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger', studio: '🖼️ Créations' };
+    titles.revisions = '📚 Fiches';
     $('topbar-title').textContent = titles[name];
     $('btn-new-conversation').classList.toggle('hidden', name !== 'conversations');
     var topbarEl = $('topbar');
@@ -501,6 +503,7 @@
         : name === 'help' ? 'tab-help'
         : name === 'download' ? 'tab-download'
         : name === 'studio' ? 'tab-studio'
+        : name === 'revisions' ? 'tab-revisions'
         : 'tab-conv';
       var tabs = tabbar.querySelectorAll('.tab');
       for (var t = 0; t < tabs.length; t++) {
@@ -534,6 +537,10 @@
       state.activeId = null;
       showView('studio');
       renderCreations();
+    } else if (hash === '#/revisions') {
+      state.activeId = null;
+      showView('revisions');
+      renderRevisions();
     } else {
       state.activeId = null;
       showView('conversations');
@@ -2282,6 +2289,160 @@
     syncComposerRow();
   }
 
+  /* ---------- Fiches de révision (v139) ---------- */
+
+  var FICHES_KEY = 'prism-fiches-v1';
+  var ficheBusy = false;
+  var FICHE_SYSTEM = 'Tu es un professeur exp\u00e9riment\u00e9 qui pr\u00e9pare des fiches de r\u00e9vision ultra-efficaces. R\u00e9ponds en Markdown avec EXACTEMENT ces sections, dans cet ordre : "## 🎯 L\'essentiel en 5 points" (5 puces tr\u00e8s courtes) ; "## 📖 D\u00e9finitions cl\u00e9s" (terme en gras + d\u00e9finition courte) ; "## 🧠 M\u00e9thode et raisonnement" (\u00e9tapes num\u00e9rot\u00e9es) ; "## 💡 Astuces pour m\u00e9moriser" ; "## \u2753 Quiz express" (5 questions, chacune suivie de sa r\u00e9ponse) ; "## \u26A0\uFE0F Pi\u00e8ges \u00e0 \u00e9viter". Phrases courtes, termes importants en gras, aucune introduction ni conclusion, vocabulaire adapt\u00e9 au niveau demand\u00e9, maximum 450 mots.';
+
+  function loadFiches() {
+    try {
+      var raw = localStorage.getItem(FICHES_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (eLoad) { return []; }
+  }
+  function saveFiches(list) {
+    try { localStorage.setItem(FICHES_KEY, JSON.stringify(list.slice(0, 60))); } catch (eSave) {}
+  }
+  function ficheById(id) {
+    var list = loadFiches();
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) return list[i]; }
+    return null;
+  }
+  function ficheDateLabel(f) {
+    try { return new Date(f.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (eDate) { return ''; }
+  }
+  function currentFicheLevel() {
+    var on = document.querySelector('.fiche-level--on');
+    return on ? (on.getAttribute('data-level') || 'Coll\u00e8ge') : 'Coll\u00e8ge';
+  }
+  function ficheMiniHtml(f) {
+    return '<button class="fiche-mini" type="button" data-fiche-open="' + f.id + '">' +
+      '<span class="fiche-mini-topic">' + H.escapeHtml(f.topic) + '</span>' +
+      '<span class="fiche-mini-meta">' + H.escapeHtml(f.level) + ' \u00b7 ' + ficheDateLabel(f) + '</span>' +
+      '<span class="fiche-mini-del" data-fiche-del="' + f.id + '" role="button" aria-label="Supprimer cette fiche">\u2715</span>' +
+      '</button>';
+  }
+  function ficheCardHtml(f) {
+    return '<article class="fiche-card" data-fiche-id="' + f.id + '">' +
+      '<div class="fiche-card-head"><h3 class="fiche-card-title">' + H.escapeHtml(f.topic) + '</h3>' +
+      '<span class="fiche-level-tag">' + H.escapeHtml(f.level) + '</span>' +
+      '<span class="fiche-level-tag fiche-date">' + ficheDateLabel(f) + '</span></div>' +
+      '<div class="fiche-card-body">' + prismRaysHtml(f.content, false) + '</div>' +
+      '<div class="fiche-card-actions">' +
+      '<button class="chip" type="button" data-fiche-copy="' + f.id + '">📋 Copier la fiche</button>' +
+      '<button class="chip" type="button" data-fiche-del="' + f.id + '">🗑️ Supprimer</button>' +
+      '</div></article>';
+  }
+  function renderRevisions() {
+    var list = loadFiches();
+    var count = $('fiches-count');
+    if (count) count.textContent = list.length === 0 ? '0 fiche' : (list.length === 1 ? '1 fiche' : list.length + ' fiches');
+    var grid = $('fiches-list');
+    if (!grid) return;
+    if (!list.length) {
+      grid.innerHTML = '<div class="creations-empty"><p><strong>Aucune fiche pour le moment.</strong><br>Choisis un niveau, \u00e9cris un chapitre, puis g\u00e9n\u00e8re ta premi\u00e8re fiche.</p></div>';
+      return;
+    }
+    grid.innerHTML = list.map(ficheMiniHtml).join('');
+  }
+  function copyFicheText(text) {
+    var ok = function () { toast('Fiche copi\u00e9e \u2014 colle-la o\u00f9 tu veux.'); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok, function () { fallbackCopy(text, ok); });
+      } else { fallbackCopy(text, ok); }
+    } catch (eCopy) { fallbackCopy(text, ok); }
+  }
+  function openFiche(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    var result = $('fiche-result');
+    if (!result) return;
+    result.classList.remove('hidden');
+    result.innerHTML = ficheCardHtml(f);
+    try { result.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScroll) {}
+  }
+  function deleteFiche(id) {
+    if (!confirm('Supprimer cette fiche ?')) return;
+    saveFiches(loadFiches().filter(function (f) { return f.id !== id; }));
+    var result = $('fiche-result');
+    if (result && result.querySelector('[data-fiche-id="' + id + '"]')) {
+      result.classList.add('hidden');
+      result.innerHTML = '';
+    }
+    renderRevisions();
+    toast('Fiche supprim\u00e9e.');
+  }
+  function bindFicheCard(root) {
+    if (!root || root.dataset.ficheBound === '1') return;
+    root.dataset.ficheBound = '1';
+    root.addEventListener('click', function (e) {
+      var copyBtn = e.target.closest('[data-fiche-copy]');
+      var delBtn = e.target.closest('[data-fiche-del]');
+      var openBtn = e.target.closest('[data-fiche-open]');
+      if (delBtn) { deleteFiche(delBtn.getAttribute('data-fiche-del')); return; }
+      if (copyBtn) {
+        var f = ficheById(copyBtn.getAttribute('data-fiche-copy'));
+        if (f) copyFicheText(f.topic + '\n\n' + f.content);
+        return;
+      }
+      if (openBtn) openFiche(openBtn.getAttribute('data-fiche-open'));
+    });
+  }
+  async function generateFiche() {
+    if (ficheBusy) return;
+    var topicEl = $('fiche-topic');
+    var topic = topicEl ? topicEl.value.trim() : '';
+    if (!topic) { toast('\u00c9cris d\'abord la mati\u00e8re ou le chapitre de ta fiche.'); return; }
+    var level = currentFicheLevel();
+    ficheBusy = true;
+    var btn = $('btn-fiche-generate');
+    if (btn) btn.disabled = true;
+    var status = $('fiche-status');
+    var result = $('fiche-result');
+    if (status) { status.classList.remove('hidden'); status.textContent = '\u270d\uFE0F Prism r\u00e9dige ta fiche de r\u00e9vision\u2026 (15 \u00e0 60 s)'; }
+    if (result) { result.classList.add('hidden'); result.innerHTML = ''; }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: FICHE_SYSTEM },
+          { role: 'user', content: 'Cr\u00e9e une fiche de r\u00e9vision compl\u00e8te et optimis\u00e9e sur : ' + topic + '\nNiveau scolaire : ' + level + '.' }
+        ],
+        temperature: 0.4,
+        signal: null,
+        onDelta: function (chunk) {
+          out += chunk;
+          if (status) status.textContent = '\u270d\uFE0F R\u00e9daction en cours\u2026 ' + out.length + ' caract\u00e8res';
+        },
+      });
+    } catch (eFiche) {
+      ficheBusy = false;
+      if (btn) btn.disabled = false;
+      if (status) status.classList.add('hidden');
+      toast('\u26a0\uFE0F Le moteur gratuit n\'a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
+      return;
+    }
+    ficheBusy = false;
+    if (btn) btn.disabled = false;
+    if (status) status.classList.add('hidden');
+    out = String(out || '').trim();
+    if (!out || out.length < 40) { toast('\u26a0\uFE0F R\u00e9ponse trop courte \u2014 r\u00e9essaie.'); return; }
+    var fiche = { id: 'f' + Date.now().toString(36), topic: topic, level: level, content: out, createdAt: Date.now() };
+    var list = loadFiches();
+    list.unshift(fiche);
+    saveFiches(list);
+    if (topicEl) topicEl.value = '';
+    if (result) {
+      result.classList.remove('hidden');
+      result.innerHTML = ficheCardHtml(fiche);
+    }
+    renderRevisions();
+    toast('\u2705 Fiche enregistr\u00e9e dans ta collection.');
+  }
+
   /* ---------- Événements ---------- */
 
   function conversationPlainText() {
@@ -2382,6 +2543,19 @@
         })(tabs[ti]);
       }
     }
+    var ficheGenBtn = $('btn-fiche-generate');
+    if (ficheGenBtn) ficheGenBtn.addEventListener('click', generateFiche);
+    var ficheTopic = $('fiche-topic');
+    if (ficheTopic) ficheTopic.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); generateFiche(); } });
+    var ficheLevels = $('fiche-levels');
+    if (ficheLevels) ficheLevels.addEventListener('click', function (e) {
+      var levelBtn = e.target.closest ? e.target.closest('.fiche-level') : null;
+      if (!levelBtn) return;
+      var levelChips = ficheLevels.querySelectorAll('.fiche-level');
+      for (var li = 0; li < levelChips.length; li++) levelChips[li].classList.toggle('fiche-level--on', levelChips[li] === levelBtn);
+    });
+    bindFicheCard($('fiche-result'));
+    bindFicheCard($('fiches-list'));
     $('btn-back').addEventListener('click', function () { location.hash = ''; });
     $('btn-export').addEventListener('click', exportConversation);
     var exportTxtBtn = $('btn-export-txt');

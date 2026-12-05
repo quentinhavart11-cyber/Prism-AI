@@ -2046,6 +2046,29 @@ test('v138 : cibles tactiles professionnelles - boutons 44 px, espacements aeres
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionn\u00e9');
 });
 
+test('v139 : fiches de revision - vue dediee, generation IA structuree, enregistrement local, onglet Fiches', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  for (const id of ['view-revisions', 'fiche-topic', 'fiche-levels', 'btn-fiche-generate', 'fiche-status', 'fiche-result', 'fiches-list', 'fiches-count', 'tab-revisions']) {
+    assert.ok(html.includes('id="' + id + '"'), 'element ' + id + ' present');
+  }
+  assert.ok(html.includes('data-nav="#/revisions"'), 'onglet Fiches branche');
+  assert.ok(!html.includes('id="tab-help"') && html.includes('id="btn-help"'), 'aide retiree de la tabbar mais accessible depuis les reglages');
+  assert.ok(app.includes("hash === '#/revisions'") && app.includes("showView('revisions')"), 'route revisions');
+  assert.ok(app.includes('function generateFiche') && app.includes('async function generateFiche'), 'generation de fiche');
+  assert.ok(app.includes('FICHE_SYSTEM') && app.includes('F.streamFree'), 'generation via le moteur gratuit');
+  assert.ok(app.includes("prism-fiches-v1") && app.includes('saveFiches') && app.includes('loadFiches'), 'enregistrement local des fiches');
+  assert.ok(app.includes('prismRaysHtml(f.content, false)'), 'fiche rendue avec le formatage du chat');
+  assert.ok(app.includes('bindFicheCard') && app.includes('data-fiche-copy') && app.includes('data-fiche-del'), 'copie et suppression de fiche');
+  assert.ok(app.includes('ficheBusy'), 'garde anti double generation');
+  assert.ok(css.includes('.fiche-card {') && css.includes('.fiche-mini {') && css.includes('.fiche-level--on {'), 'styles fiches presents');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
