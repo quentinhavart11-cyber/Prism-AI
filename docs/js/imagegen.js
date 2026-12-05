@@ -7,8 +7,12 @@
   'use strict';
 
   var HOST = 'https://image.pollinations.ai';
-  var LOAD_TIMEOUT_MS = 90000;
+  var LOAD_TIMEOUT_MS = 120000;
   var MAX_ATTEMPTS = 2;
+  var IMAGE_SPACING_MS = 46000;
+  var chainTail = Promise.resolve();
+  var lastRequestAt = 0;
+  var blockedUntil = 0;
 
   function capSize(opts) {
     var MAX_SIDE = 768;
@@ -70,8 +74,12 @@
     try {
       var res = await fetch(url, { mode: 'cors', signal: controller ? controller.signal : undefined });
       if (res.status === 402 || res.status === 429) {
+        var retryHeader = 0;
+        try { retryHeader = Number(res.headers && res.headers.get && res.headers.get('retry-after')) || 0; } catch (eH) {}
+        if (retryHeader <= 0 || retryHeader > 3600) retryHeader = 45;
         var errRate = new Error('image_rate');
         errRate.imageRate = true;
+        errRate.retryAfterSeconds = retryHeader;
         throw errRate;
       }
       if (!res.ok) throw new Error('http-' + res.status);
@@ -88,8 +96,31 @@
     }
   }
 
-  async function generateImage(prompt, opts) {
+  function delayAbortable(ms, signal) {
+    return new Promise(function (resolve, reject) {
+      if (signal && signal.aborted) { reject(new Error('cancelled')); return; }
+      var onAbort = function () { clearTimeout(timer); reject(new Error('cancelled')); };
+      var timer = setTimeout(function () {
+        if (signal && signal.removeEventListener) signal.removeEventListener('abort', onAbort);
+        resolve();
+      }, ms);
+      if (signal && signal.addEventListener) signal.addEventListener('abort', onAbort);
+    });
+  }
+
+  function waitFreeSlot(signal) {
+    var now = Date.now();
+    var wait = 0;
+    if (blockedUntil > now) wait = blockedUntil - now;
+    else if (lastRequestAt && now - lastRequestAt < IMAGE_SPACING_MS) wait = IMAGE_SPACING_MS - (now - lastRequestAt);
+    if (wait > 0) return delayAbortable(wait, signal);
+    return Promise.resolve();
+  }
+
+  async function generateImageOnce(prompt, opts) {
     opts = opts || {};
+    await waitFreeSlot(opts.signal);
+    lastRequestAt = Date.now();
     var lastErr = null;
     var seed = Number(opts.seed) || Math.floor(Math.random() * 1000000000);
     for (var attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -99,7 +130,10 @@
         var result = await fetchImageStatus(url, opts.timeoutMs, opts.signal);
         return { url: result.url, objectUrl: result.objectUrl };
       } catch (err) {
-        if (err && err.imageRate) throw err;
+        if (err && err.imageRate) {
+          blockedUntil = Date.now() + (err.retryAfterSeconds || 45) * 1000;
+          throw err;
+        }
         if (opts.signal && opts.signal.aborted) throw err;
         lastErr = err;
         try {
@@ -112,6 +146,13 @@
       }
     }
     throw lastErr || new Error('image');
+  }
+
+  function generateImage(prompt, opts) {
+    var run = function () { return generateImageOnce(prompt, opts); };
+    var next = chainTail.then(run, run);
+    chainTail = next.then(function () {}, function () {});
+    return next;
   }
 
   async function toObjectUrl(url) {

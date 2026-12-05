@@ -1514,7 +1514,7 @@
       prompt = await buildImagePrompt(conversation, text, edit);
     } catch (ePrompt) { prompt = text + IMAGE_QUALITY_SUFFIX; }
     var idx = lastAssistantIndex();
-    state.statusText = '\ud83c\udfa8 G\u00e9n\u00e9ration de ton image\u2026 (15 \u00e0 60 s)';
+    state.statusText = '\ud83c\udfa8 G\u00e9n\u00e9ration de ton image\u2026 (15 \u00e0 90 s)';
     updateStreamStatus();
     var gen;
     try {
@@ -1577,8 +1577,9 @@
       buzz(14);
     } catch (err) {
       if (err && err.imageRate) {
-        toast('\u23f3 Le g\u00e9n\u00e9rateur gratuit autorise une image toutes les ~45 secondes \u2014 patiente, le compte tourne sur le bouton.');
-        startImageCooldown(btn, regenLabel || '\ud83d\udd04 Versions', 45);
+        var waitSec = err.retryAfterSeconds > 0 && err.retryAfterSeconds <= 600 ? Math.ceil(err.retryAfterSeconds) : 45;
+        toast('\u23f3 Une image toutes les ~' + waitSec + ' secondes sur le g\u00e9n\u00e9rateur gratuit \u2014 le compte tourne sur le bouton.');
+        startImageCooldown(btn, regenLabel || '\ud83d\udd04 Versions', waitSec);
       } else {
         toast('\u26a0\ufe0f G\u00e9n\u00e9ration impossible pour le moment \u2014 r\u00e9essaie dans quelques secondes.');
         if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = regenLabel; }
