@@ -1000,6 +1000,24 @@ test('v83 : bouton Coder ma creation + bon logo', () => {
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
+test('v84 : peigne fin - prisme anime et finitions', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(html.includes('class="home-prism"'), 'prisme decoratif dans le hero');
+  assert.ok(html.includes('aria-hidden="true" focusable="false"'), 'prisme non intercepte par les lecteurs d ecran');
+  assert.ok(css.includes('v84 : attractivite'), 'bloc CSS v84 present');
+  assert.ok(css.includes('@keyframes prismFloat'), 'animation du prisme');
+  assert.ok(css.includes('.home-hero > :not(.home-prism)'), 'prisme derriere le contenu (aucun blocage de clic)');
+  assert.ok(/\.home-prism, \.credits-chip \{ animation: none !important; \}/.test(css), 'mouvement reduit respecte');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  for (const t of ['btn-quick-new', 'btn-quick-studio', 'btn-quick-memo', 'btn-quick-game']) {
+    assert.ok(app.includes("'" + t + "'"), 'tuile ' + t + ' branchee');
+  }
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
 test('v79 : polish professionnel (CSS)', () => {
   const fs = require('fs');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');

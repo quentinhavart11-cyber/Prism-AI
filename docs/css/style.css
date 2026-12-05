@@ -2510,3 +2510,39 @@ button, a, input, .tab, .chip, .demo-chip, .demo-card, .quick-tile, .creation-ca
 
 /* ---------- v83 : logo correct sur Telecharger et onboarding ---------- */
 .dl-logo, .onboarding-logo { border-radius: 18px; object-fit: contain; background: rgba(255, 255, 255, 0.04); }
+
+/* ---------- v84 : attractivite & finitions ---------- */
+.home-hero { position: relative; overflow: hidden; }
+.home-hero > :not(.home-prism) { position: relative; z-index: 1; }
+.home-prism {
+  position: absolute; right: -16px; top: 50%; z-index: 0;
+  width: 132px; height: 132px; transform: translateY(-50%);
+  opacity: 0.3; pointer-events: none;
+  filter: drop-shadow(0 0 16px rgba(var(--accent2-rgb), 0.5));
+  animation: prismFloat 4.5s ease-in-out infinite;
+}
+@keyframes prismFloat {
+  0%, 100% { transform: translateY(-52%) rotate(-2deg); opacity: 0.26; }
+  50% { transform: translateY(-48%) rotate(2deg); opacity: 0.5; }
+}
+.quick-tile span { filter: drop-shadow(0 0 8px rgba(var(--accent-rgb), 0.55)); }
+.quick-tile { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.quick-tile:hover span { transform: scale(1.15); }
+.quick-tile span { transition: transform 0.18s ease; }
+.credits-chip { animation: creditsGlow 2.6s ease-in-out infinite; }
+@keyframes creditsGlow {
+  0%, 100% { box-shadow: 0 4px 16px rgba(255, 209, 102, 0.22); }
+  50% { box-shadow: 0 4px 22px rgba(255, 209, 102, 0.5); }
+}
+.conv-search:focus, #chat-search:focus {
+  border-color: rgba(var(--accent-rgb), 0.6);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18), 0 4px 18px rgba(var(--accent-rgb), 0.16);
+  outline: none;
+}
+::-webkit-scrollbar-thumb { background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.5), rgba(var(--accent2-rgb), 0.5)); border-radius: 4px; }
+.fab { box-shadow: 0 8px 26px rgba(var(--accent-rgb), 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.fab:active { transform: scale(0.92); }
+.home-sub { opacity: 0.9; }
+@media (prefers-reduced-motion: reduce) {
+  .home-prism, .credits-chip { animation: none !important; }
+}
