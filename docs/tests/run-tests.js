@@ -1953,7 +1953,27 @@ test('v133 : collage et glisser-deposer d images + circuit photo unique', () => 
   assert.ok((app.match(/intakeImageFiles\(/g) || []).length >= 3, 'circuit photo unique (jointe + collage + depot)');
   assert.ok(!app.includes("if (added === Math.min(list.length, room))"), 'ancien code de doublage supprime');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
-  assert.ok(/Prism AI \u00b7 v133 \u00b7/.test(html), 'badge v133');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v134 : pret pour Google Play - signalement IA, mention, politique vraie, TWA', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const privacy = fs.readFileSync(path.join(__dirname, '..', 'PRIVACY_POLICY.md'), 'utf8');
+  const assetlinks = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '.well-known', 'assetlinks.json'), 'utf8'));
+  const twa = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'twa-manifest.json'), 'utf8'));
+  assert.ok(app.includes('data-report="1"') && app.includes('openReportDialog'), 'bouton Signaler present sous chaque reponse IA');
+  assert.ok(app.includes('REPORT_EMAIL') && app.includes('copyReportText'), 'signalement envoyable (email ou copie)');
+  assert.ok(html.includes('ai-disclaimer') && html.includes('peut se tromper'), 'mention IA peut se tromper visible');
+  assert.ok(/pollinations/i.test(privacy) && privacy.includes('localStorage'), 'politique de confidentialite exacte (Pollinations, localStorage)');
+  assert.ok(!privacy.includes('base Room') && !/mistral/i.test(privacy), 'politique de confidentialite plus de references Mistral/Room');
+  assert.ok(assetlinks[0].target.package_name === 'com.prismai.app', 'assetlinks.json au package TWA');
+  assert.ok(twa.packageId === 'com.prismai.app' && twa.startUrl === '/Prism-AI/', 'twa-manifest.json coherent');
+  assert.ok(app.includes("Math.ceil((error && error.retryAfterSeconds) || 45)"), 'delai image exact affiche dans le chat');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v134 \u00b7/.test(html), 'badge v134');
 });
 
 console.log('\n========================================');

@@ -1,0 +1,31 @@
+{
+  "packageId": "com.prismai.app",
+  "host": "https://quentinhavart11-cyber.github.io",
+  "name": "Prism AI",
+  "launcherName": "Prism AI",
+  "display": "standalone",
+  "themeColor": "#0b0b12",
+  "themeColorDark": "#0b0b12",
+  "navigationColor": "#0b0b12",
+  "backgroundColor": "#0b0b12",
+  "enableNotifications": false,
+  "startUrl": "/Prism-AI/",
+  "iconUrl": "https://quentinhavart11-cyber.github.io/Prism-AI/icons/icon-512.png",
+  "maskableIconUrl": "https://quentinhavart11-cyber.github.io/Prism-AI/icons/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signing": {
+    "path": "android.keystore",
+    "alias": "prism"
+  },
+  "appVersionName": "1.34.0",
+  "appVersionCode": 134,
+  "fallbackType": "customtabs",
+  "shortcuts": [
+    { "name": "Nouvelle conversation", "url": "/Prism-AI/" },
+    { "name": "Réglages", "url": "/Prism-AI/#/settings" }
+  ],
+  "shortcutsName": [
+    { "name": "Nouvelle conversation" },
+    { "name": "Réglages" }
+  ]
+}
