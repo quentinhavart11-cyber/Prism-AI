@@ -2348,6 +2348,21 @@
         scrollToBottom(true);
       }
     });
+    $('message-list').addEventListener('error', function (event) {
+      var img = event.target;
+      if (!img || img.tagName !== 'IMG') return;
+      if (!img.classList.contains('gen-image') && !img.classList.contains('msg-image')) return;
+      if (img.getAttribute('data-img-fallback')) return;
+      img.setAttribute('data-img-fallback', '1');
+      img.style.display = 'none';
+      var wrap = img.closest('.gen-image-wrap') || img.parentElement;
+      if (wrap && !wrap.querySelector('.img-fallback')) {
+        var ph = document.createElement('div');
+        ph.className = 'img-fallback';
+        ph.textContent = '\ud83d\udcbc\ufe0f Image indisponible (hors ligne) \u2014 r\u00e9essaie plus tard ou appuie sur Versions.';
+        wrap.insertBefore(ph, img);
+      }
+    }, true);
     $('message-list').addEventListener('click', function (event) {
       var fb = event.target.closest('.fb-btn');
       if (!fb) return;
@@ -2681,6 +2696,7 @@
     input.addEventListener('keydown', function (event) {
       if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault();
+        if (state.streaming) return;
         sendCurrentInput();
       }
     });

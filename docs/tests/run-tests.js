@@ -1817,8 +1817,8 @@ test('v127 : composeur une seule ligne (icones dans le champ, focus compact)', (
   assert.ok(css.includes('.composer .send-btn { width: 34px; height: 34px;'), 'bouton envoyer compact dans le champ');
   assert.ok(/\.composer-tools \.chip \{ height: 22px;/.test(css), 'rangee outils ultra-fine');
   assert.ok(html.includes('id="btn-attach"') && html.includes('id="btn-camera"') && html.includes('id="btn-voice"') && html.includes('id="btn-home-chat"') && html.includes('id="btn-mode"') && html.includes('id="input-count"'), 'tous les controles conserves');
-  assert.ok(sw.includes('prism-ai-v128'), 'cache SW v128');
-  assert.ok(/Prism AI \u00b7 v128 \u00b7/.test(html), 'badge v128');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
 
 
@@ -1882,6 +1882,24 @@ test('v128 : memoire pleine maitrisee (epargne, photos allegées, aucune perte b
   assert.strictEqual(ok, true, 'trop long : tronque au dernier recours');
   assert.ok(JSON.parse(sinkB.value).length < huge.length, 'historique tronqué proprement');
   g.localStorage = prevLS;
+});
+
+test('v129 : compatibilite navigateurs + images indisponibles + entree protegee', () => {
+  const fs = require('fs');
+  const hl = require(path.join(__dirname, '..', 'js', 'highlight.js'));
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const hsrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'highlight.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(!hsrc.includes('(?<'), 'coloration syntaxique sans named groups (Safari ancien OK)');
+  const out = hl.highlight('var x = "hi"; // note');
+  assert.ok(out.includes('tok-str') && out.includes('tok-com'), 'tokenisation intacte');
+  assert.ok(out.includes('&quot;'), 'sortie echappee');
+  assert.ok(app.includes("if (state.streaming) return;\n        sendCurrentInput();"), 'Entree ne coupe plus une reponse en cours');
+  assert.ok(app.includes('data-img-fallback') && css.includes('.img-fallback'), 'placeholder image indisponible');
+  assert.ok(sw.includes('prism-ai-v129'), 'cache SW v129');
+  assert.ok(/Prism AI \u00b7 v129 \u00b7/.test(html), 'badge v129');
 });
 
 console.log('\n========================================');

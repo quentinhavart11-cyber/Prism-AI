@@ -23,11 +23,11 @@
   }).join('|');
 
   var TOKEN_RE = new RegExp(
-    '(?<comment>//[^\\n\\r]*|#[^\\n\\r]*|/\\*[\\s\\S]*?\\*/)' +
-    '|(?<string>"(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\'|`(?:\\\\.|[^`\\\\])*`)' +
-    '|(?<annotation>@\\w+)' +
-    '|(?<number>\\b0x[0-9A-Fa-f]+\\b|\\b\\d[\\d_]*(?:\\.\\d+)?(?:[fFlLdDuU])?\\b)' +
-    '|(?<keyword>\\b(?:' + kwPattern + ')\\b)',
+    '(//[^\\n\\r]*|#[^\\n\\r]*|/\\*[\\s\\S]*?\\*/)' +
+    '|("(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\'|`(?:\\\\.|[^`\\\\])*`)' +
+    '|(@\\w+)' +
+    '|(\\b0x[0-9A-Fa-f]+\\b|\\b\\d[\\d_]*(?:\\.\\d+)?(?:[fFlLdDuU])?\\b)' +
+    '|(\\b(?:' + kwPattern + ')\\b)',
     'g'
   );
 
@@ -39,11 +39,11 @@
       .replace(/"/g, '&quot;');
   }
 
-  function classFor(groups) {
-    if (groups.comment) return 'tok-com';
-    if (groups.string) return 'tok-str';
-    if (groups.annotation) return 'tok-ann';
-    if (groups.number) return 'tok-num';
+  function classFor(match) {
+    if (match[1]) return 'tok-com';
+    if (match[2]) return 'tok-str';
+    if (match[3]) return 'tok-ann';
+    if (match[4]) return 'tok-num';
     return 'tok-kw';
   }
 
@@ -58,7 +58,7 @@
         continue;
       }
       if (match.index > last) html += escapeHtml(code.slice(last, match.index));
-      html += '<span class="' + classFor(match.groups) + '">' + escapeHtml(match[0]) + '</span>';
+      html += '<span class="' + classFor(match) + '">' + escapeHtml(match[0]) + '</span>';
       last = match.index + match[0].length;
     }
     html += escapeHtml(code.slice(last));
