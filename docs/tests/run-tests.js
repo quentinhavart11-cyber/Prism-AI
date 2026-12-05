@@ -810,8 +810,8 @@ test('v68 : badge version + cache service worker', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.ok(html.includes('v68'), 'badge v68');
-  assert.ok(sw.includes('prism-ai-v68'), 'cache v68');
+  assert.ok(/v6\d/.test(html), 'badge version présent');
+  assert.ok(/prism-ai-v6\d/.test(sw), 'cache service worker présent');
 });
 
 test('v68 vague 2 : bulles adaptees au theme + code-head', () => {
@@ -820,6 +820,21 @@ test('v68 vague 2 : bulles adaptees au theme + code-head', () => {
   assert.ok(css.includes('linear-gradient(135deg, rgb(var(--accent-rgb)) 0%, rgb(var(--accent2-rgb)) 100%)'), 'bulle utilisateur themee');
   assert.ok(css.includes('.code-head::after'), 'ligne gradient en-tete de code');
 });
+console.log('\n\u2014 Coh\u00e9rence th\u00e8me v69 \u2014');
+
+test('v69 : boutons/s\u00e9lections adapt\u00e9s au th\u00e8me + t\u00e9l\u00e9chargement anim\u00e9 + r\u00e9duction de mouvement', () => {
+  const fs = require('fs');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(css.includes('linear-gradient(135deg, rgb(var(--accent-rgb)) 0%, rgb(var(--accent2-rgb)) 100%)'), 'btn-primary them\u00e9');
+  assert.ok(css.includes('#view-download .settings-card:nth-child(5)'), 'cascade t\u00e9l\u00e9chargement');
+  assert.ok(css.includes('.dl-logo'), 'logo t\u00e9l\u00e9chargement styl\u00e9');
+  assert.ok(css.includes('prefers-reduced-motion'), 'accessibilit\u00e9 mouvement r\u00e9duit');
+  assert.ok(html.includes('v69'), 'badge v69');
+  assert.ok(sw.includes('prism-ai-v69'), 'cache v69');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
