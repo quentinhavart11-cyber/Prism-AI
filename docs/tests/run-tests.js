@@ -1940,7 +1940,20 @@ test('v132 : generation d images blindee - file, Retry-After officiel, cooldown 
   assert.ok(gen.includes('LOAD_TIMEOUT_MS = 120000'), 'timeout aligne sur la lenteur reelle du generateur');
   assert.ok(app.includes('waitSec') && app.includes('startImageCooldown(btn, regenLabel'), 'cooldown affiche le vrai delai du serveur');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
-  assert.ok(/Prism AI \u00b7 v132 \u00b7/.test(html), 'badge v132');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v133 : collage et glisser-deposer d images + circuit photo unique', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(app.includes("addEventListener('paste'") && app.includes('clipboardData'), 'collage d image depuis le presse-papiers');
+  assert.ok(app.includes("addEventListener('drop'") && app.includes('dataTransfer'), 'glisser-deposer d image sur la conversation');
+  assert.ok((app.match(/intakeImageFiles\(/g) || []).length >= 3, 'circuit photo unique (jointe + collage + depot)');
+  assert.ok(!app.includes("if (added === Math.min(list.length, room))"), 'ancien code de doublage supprime');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v133 \u00b7/.test(html), 'badge v133');
 });
 
 console.log('\n========================================');

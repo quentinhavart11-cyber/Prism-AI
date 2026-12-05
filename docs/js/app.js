@@ -969,6 +969,29 @@
     renderAttachStrip();
   }
 
+  function intakeImageFiles(files) {
+    var list = [];
+    for (var fi = 0; fi < files.length; fi++) {
+      if (String(files[fi].type || '').indexOf('image/') === 0) list.push(files[fi]);
+    }
+    if (!list.length) { toast('Choisis des images (JPG, PNG, WebP).'); return; }
+    var room = Math.max(0, MAX_ATTACHMENTS - state.attachs.length);
+    if (!room) { toast('15 photos maximum \u2014 retire-en une pour en ajouter.'); return; }
+    var total = Math.min(list.length, room);
+    if (list.length > room) toast('15 photos maximum \u2014 seules les ' + room + ' premi\u00e8res ont \u00e9t\u00e9 ajout\u00e9es.');
+    var added = 0;
+    for (var ai = 0; ai < total; ai++) {
+      (function (file) {
+        downscaleImage(file, function (dataUrl) {
+          if (!dataUrl) return;
+          addAttachment(dataUrl);
+          added++;
+          if (added === total) toast('\ud83d\udcf7 ' + added + ' photo' + (added > 1 ? 's' : '') + ' pr\u00eate' + (added > 1 ? 's' : '') + ' \u2014 \u00e9cris ta question et envoie.');
+        }, 800, 0.72);
+      })(list[ai]);
+    }
+  }
+
   function renderAttachStrip() {
     var strip = $('attach-strip');
     if (!strip) return;
@@ -2688,24 +2711,7 @@
       attachFile.addEventListener('change', function () {
         var files = attachFile.files || [];
         attachFile.value = '';
-        var list = [];
-        for (var fi = 0; fi < files.length; fi++) {
-          if (String(files[fi].type || '').indexOf('image/') === 0) list.push(files[fi]);
-        }
-        if (!list.length) { toast('Choisis des images (JPG, PNG, WebP).'); return; }
-        var room = Math.max(0, MAX_ATTACHMENTS - state.attachs.length);
-        if (list.length > room) toast('15 photos maximum \u2014 seules les ' + room + ' premi\u00e8res ont \u00e9t\u00e9 ajout\u00e9es.');
-        var added = 0;
-        for (var ai = 0; ai < Math.min(list.length, room); ai++) {
-          (function (file) {
-            downscaleImage(file, function (dataUrl) {
-              if (!dataUrl) return;
-              addAttachment(dataUrl);
-              added++;
-              if (added === Math.min(list.length, room)) toast('\ud83d\udcf7 ' + added + ' photo' + (added > 1 ? 's' : '') + ' pr\u00eate' + (added > 1 ? 's' : '') + ' \u2014 \u00e9cris ta question et envoie.');
-            }, 800, 0.72);
-          })(list[ai]);
-        }
+        intakeImageFiles(files);
       });
     }
     var cameraBtn = $('btn-camera');
@@ -2731,6 +2737,34 @@
         if (!btn) return;
         state.attachs.splice(Number(btn.getAttribute('data-remove-attach')), 1);
         renderAttachStrip();
+      });
+    }
+    var pasteInput = $('message-input');
+    if (pasteInput) {
+      pasteInput.addEventListener('paste', function (event) {
+        try {
+          var items = event.clipboardData && event.clipboardData.items;
+          if (!items) return;
+          var files = [];
+          for (var pi = 0; pi < items.length; pi++) {
+            if (items[pi].kind === 'file') {
+              var f = items[pi].getAsFile && items[pi].getAsFile();
+              if (f) files.push(f);
+            }
+          }
+          if (files.length) { event.preventDefault(); intakeImageFiles(files); }
+        } catch (ePaste) { /* ignore */ }
+      });
+    }
+    var chatView = $('view-chat');
+    if (chatView) {
+      chatView.addEventListener('dragover', function (event) { event.preventDefault(); });
+      chatView.addEventListener('drop', function (event) {
+        event.preventDefault();
+        try {
+          var dt = event.dataTransfer;
+          if (dt && dt.files && dt.files.length) intakeImageFiles(dt.files);
+        } catch (eDrop) { /* ignore */ }
       });
     }
 
