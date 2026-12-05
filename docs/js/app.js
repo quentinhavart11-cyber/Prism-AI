@@ -2350,11 +2350,19 @@
   function addCreation(name, code, convId) {
     var clean = String(code || '');
     if (clean.length < 200) return false;
+    var cleanName = String(name || 'Creation').trim().slice(0, 60) || 'Creation';
     var list = loadCreations();
     for (var i = list.length - 1; i >= 0; i--) {
       if (list[i].code === clean) return false;
+      if (String(list[i].name).trim().toLowerCase() === cleanName.toLowerCase()) {
+        list[i].code = clean;
+        list[i].at = Date.now();
+        list[i].conv = convId || list[i].conv;
+        saveCreations(list);
+        return 'updated';
+      }
     }
-    list.push({ id: 'c' + Date.now(), name: String(name || 'Creation').slice(0, 60), code: clean, at: Date.now(), conv: convId || '' });
+    list.push({ id: 'c' + Date.now(), name: cleanName, code: clean, at: Date.now(), conv: convId || '' });
     saveCreations(list);
     return true;
   }
@@ -2390,6 +2398,7 @@
         '<div class="creation-meta"><strong>' + H.escapeHtml(c.name) + '</strong>' +
         '<small>' + new Date(c.at).toLocaleDateString('fr-FR') + ' \u00b7 ' + kb + ' ko</small></div>' +
         '<div class="creation-actions">' +
+        '<button class="chip cr-cont" type="button">\ud83e\udde9 Continuer</button>' +
         '<button class="chip cr-play" type="button">\u25b6\ufe0f Ouvrir</button>' +
         '<button class="chip cr-zip" type="button">\ud83d\udce5 ZIP</button>' +
         '<button class="chip cr-del" type="button" aria-label="Supprimer">\u2715</button>' +
@@ -2410,7 +2419,13 @@
         if (list[i].id === card.getAttribute('data-cid')) { item = list[i]; break; }
       }
       if (!item) return;
-      if (event.target.closest('.cr-play')) {
+      if (event.target.closest('.cr-cont')) {
+        var contPrompt = 'Reprenons le projet "' + item.name + '" exactement o\u00f9 il en est. Voici la derni\u00e8re version compl\u00e8te du fichier :\n\n```html\n' + item.code + '\n```\n\nNe repars pas de z\u00e9ro : continue ce projet (corrections, nouvelles fonctionnalit\u00e9s, polish visuel, performance) et renvoie le fichier complet mis \u00e0 jour en un seul bloc de code.';
+        var contConv = S.createConversation(S.loadSettings());
+        S.saveDraft(contConv.id, contPrompt);
+        location.hash = '#/chat/' + contConv.id;
+        toast('\ud83e\udde9 Projet repris dans une nouvelle conversation !');
+      } else if (event.target.closest('.cr-play')) {
         openCodePreview(item.code);
       } else if (event.target.closest('.cr-zip')) {
         try {

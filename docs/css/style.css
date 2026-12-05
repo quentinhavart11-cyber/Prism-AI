@@ -2546,3 +2546,13 @@ button, a, input, .tab, .chip, .demo-chip, .demo-card, .quick-tile, .creation-ca
 @media (prefers-reduced-motion: reduce) {
   .home-prism, .credits-chip { animation: none !important; }
 }
+
+/* ---------- v85 : continuite de projets ---------- */
+.cr-cont {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.92), rgba(var(--accent2-rgb), 0.88));
+  color: #fff;
+  border-color: transparent;
+  font-weight: 800;
+  box-shadow: 0 3px 14px rgba(var(--accent-rgb), 0.35);
+}
+.cr-cont:active { transform: scale(0.95); }

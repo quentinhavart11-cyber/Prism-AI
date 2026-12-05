@@ -1018,6 +1018,22 @@ test('v84 : peigne fin - prisme anime et finitions', () => {
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
+test('v85 : continuite de projets (bouton Continuer)', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('class="chip cr-cont"'), 'bouton Continuer sur chaque creation');
+  assert.ok(app.includes("closest('.cr-cont')"), 'handler Continuer branche');
+  assert.ok(app.includes('Reprenons le projet'), 'prompt de reprise de projet');
+  assert.ok(app.includes("S.saveDraft(contConv.id, contPrompt)"), 'code du projet precharge en brouillon');
+  assert.ok(app.includes("location.hash = '#/chat/' + contConv.id"), 'ouvre une nouvelle conversation');
+  assert.ok(app.includes("cleanName.toLowerCase()"), 'projet reconnu par son nom');
+  assert.ok(app.includes("return 'updated'"), 'nouvelle version remplace l ancienne (pas de doublon)');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('Continuité de projets'), 'changelog v85 present');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
 test('v79 : polish professionnel (CSS)', () => {
   const fs = require('fs');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
