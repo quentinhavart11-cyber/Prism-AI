@@ -448,6 +448,13 @@ test('didacticiel : overlay présent dans index.html', () => {
   assert.ok(html.indexOf('tutorial-next') !== -1);
 });
 
+test('recherche conversation + bannière streak : présentes dans index.html', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.indexOf('chat-search-bar') !== -1);
+  assert.ok(html.indexOf('streak-banner') !== -1);
+});
+
 test('jeu : exploits présents dans jeu.html', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');

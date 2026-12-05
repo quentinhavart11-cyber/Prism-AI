@@ -1232,3 +1232,38 @@ body.theme-day {
 .tutorial-dots .dot--on { background: var(--shine); transform: scale(1.15); }
 
 .tutorial-actions { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 6px; }
+
+.chat-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 0;
+}
+
+.chat-search-bar .conv-search { flex: 1; }
+
+.chat-search-count {
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+@keyframes msg-hit-flash {
+  0% { box-shadow: 0 0 0 3px var(--shine); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.msg-hit {
+  animation: msg-hit-flash 1.4s ease;
+  border-radius: 12px;
+}
+
+.streak-banner {
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.16), rgba(var(--accent2-rgb), 0.12));
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  font-size: 0.9rem;
+  font-weight: 600;
+}

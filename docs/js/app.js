@@ -148,7 +148,7 @@
         '</details>';
     }
     if (message.role === 'user') {
-      return '<div class="bubble bubble--user">' + H.escapeHtml(message.content) +
+      return '<div class="bubble bubble--user" data-msg-index="' + message._index + '">' + H.escapeHtml(message.content) +
         (message.createdAt ? '<span class="bubble-time">' + formatTime(message.createdAt) + '</span>' : '') +
         '<div class="bubble-actions"><button class="copy-msg user-copy" type="button" data-user-copy="' + message._index + '">Copier</button></div>' + '</div>';
     }
@@ -254,6 +254,7 @@
     $('btn-settings').classList.toggle('hidden', name === 'settings');
     $('btn-export').classList.toggle('hidden', name !== 'chat');
     if ($('btn-export-txt')) $('btn-export-txt').classList.toggle('hidden', name !== 'chat');
+    if ($('btn-search-msgs')) $('btn-search-msgs').classList.toggle('hidden', name !== 'chat');
     if ($('btn-copy-all')) $('btn-copy-all').classList.toggle('hidden', name !== 'chat');
     if ($('btn-share-conv')) $('btn-share-conv').classList.toggle('hidden', name !== 'chat');
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger' };
@@ -311,10 +312,95 @@
     return escaped.slice(0, idx) + '<mark>' + escaped.slice(idx, idx + query.length) + '</mark>' + escaped.slice(idx + query.length);
   }
 
+  var chatSearch = { query: '', hits: [], index: 0 };
+
+  function computeChatHits() {
+    chatSearch.hits = [];
+    chatSearch.index = 0;
+    var q = chatSearch.query.toLowerCase();
+    if (q) {
+      for (var i = 0; i < state.messages.length; i++) {
+        var m = state.messages[i];
+        if (m.role === 'tool') continue;
+        var content = typeof m.content === 'string' ? m.content.toLowerCase() : '';
+        if (content.indexOf(q) !== -1) chatSearch.hits.push(i);
+      }
+    }
+    updateChatSearchUi();
+  }
+
+  function updateChatSearchUi() {
+    var count = $('chat-search-count');
+    if (!count) return;
+    if (!chatSearch.query) { count.textContent = ''; return; }
+    if (!chatSearch.hits.length) { count.textContent = '0 r\u00e9sultat'; return; }
+    count.textContent = (chatSearch.index + 1) + '/' + chatSearch.hits.length;
+  }
+
+  function flashMessage(msgIndex) {
+    var bubble = document.querySelector('#message-list .bubble[data-msg-index="' + msgIndex + '"]');
+    if (!bubble) return;
+    try { bubble.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { bubble.scrollIntoView(); }
+    bubble.classList.remove('msg-hit');
+    void bubble.offsetWidth;
+    bubble.classList.add('msg-hit');
+    setTimeout(function () { bubble.classList.remove('msg-hit'); }, 1600);
+  }
+
+  function gotoChatHit(offset) {
+    if (!chatSearch.hits.length) return;
+    chatSearch.index = (chatSearch.index + offset + chatSearch.hits.length) % chatSearch.hits.length;
+    flashMessage(chatSearch.hits[chatSearch.index]);
+    updateChatSearchUi();
+  }
+
+  function bindChatSearch() {
+    var openBtn = $('btn-search-msgs');
+    var bar = $('chat-search-bar');
+    var input = $('chat-search');
+    if (!openBtn || !bar || !input) return;
+    openBtn.addEventListener('click', function () {
+      bar.classList.toggle('hidden');
+      if (!bar.classList.contains('hidden')) input.focus();
+    });
+    input.addEventListener('input', function () {
+      chatSearch.query = input.value.trim();
+      computeChatHits();
+      if (chatSearch.hits.length) flashMessage(chatSearch.hits[0]);
+    });
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') { event.preventDefault(); gotoChatHit(1); }
+    });
+    var prev = $('chat-search-prev');
+    var next = $('chat-search-next');
+    var close = $('chat-search-close');
+    if (prev) prev.addEventListener('click', function () { gotoChatHit(-1); });
+    if (next) next.addEventListener('click', function () { gotoChatHit(1); });
+    if (close) {
+      close.addEventListener('click', function () {
+        bar.classList.add('hidden');
+        chatSearch.query = '';
+        input.value = '';
+        computeChatHits();
+      });
+    }
+  }
+
   function renderConversations() {
     var conversations = S.loadConversations();
     var listEl = $('conversation-list');
     var settings = S.loadSettings();
+
+    var streakBanner = $('streak-banner');
+    if (streakBanner) {
+      var allStats = S.getStats();
+      if (allStats.streak >= 2) {
+        streakBanner.textContent = '🔥 Série de ' + allStats.streak + ' jours d\u2019affil\u00e9e, continue !';
+        streakBanner.classList.remove('hidden');
+      } else {
+        streakBanner.classList.add('hidden');
+      }
+    }
 
     $('onboarding').classList.toggle('hidden', !!settings.apiKey || S.loadConversations().length > 0);
 
@@ -1760,6 +1846,7 @@
     bindEvents();
     bindShortcuts();
     bindImport();
+    bindChatSearch();
     bindTutorial();
     watchColorScheme();
     route();
