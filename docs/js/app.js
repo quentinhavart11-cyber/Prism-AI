@@ -495,6 +495,7 @@
     try { if (topbarEl && topbarEl.offsetHeight) topbarH = topbarEl.offsetHeight; } catch (eTopbar) {}
     document.documentElement.style.setProperty('--topbar-h', topbarH + 'px');
     document.body.classList.toggle('chat-active', name === 'chat');
+    if (name !== 'chat' && voiceMode.on) stopVoiceMode(true);
     if (name === 'chat') { showCoachTip(); } else { hideCoachTip(false); }
     var tabbar = $('tabbar');
     if (tabbar) {
@@ -2005,7 +2006,8 @@
       renderMessages();
       scrollToBottom(false);
       updateDraftChip();
-      $('message-input').focus();
+      if (voiceMode.on) speakVoiceAnswer();
+      else { try { $('message-input').focus(); } catch (eFocus) {} }
     }
   }
 
@@ -3518,6 +3520,117 @@
 
   /* ---------- Voix : dictée + lecture ---------- */
 
+  /* ---------- Conversation vocale (v140) ---------- */
+
+  var voiceMode = { on: false, recognition: null, wantingRestart: false };
+
+  function voiceSupported() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    return !!(SR && window.speechSynthesis);
+  }
+  function stripForSpeech(content) {
+    var segs = P.parseMessage(String(content || ''), {});
+    var text = '';
+    for (var i = 0; i < segs.length; i++) {
+      if (segs[i].text !== undefined && segs[i].text !== null) text += segs[i].text + ' ';
+    }
+    return text.replace(/\s+/g, ' ').trim().slice(0, 900);
+  }
+  function voiceSetButton(mode) {
+    var btn = $('btn-voice-mode');
+    if (!btn) return;
+    btn.classList.toggle('voice-live', mode === 'listening');
+    btn.classList.toggle('voice-speaking', mode === 'speaking');
+  }
+  function stopVoiceMode(silent) {
+    voiceMode.on = false;
+    voiceMode.wantingRestart = false;
+    try { if (voiceMode.recognition) voiceMode.recognition.stop(); } catch (eStop) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (eCancel) {}
+    voiceSetButton('');
+    if (!silent) toast('\U0001F507 Mode vocal coup\u00e9.');
+  }
+  function startVoiceListening() {
+    if (!voiceMode.on || !voiceMode.recognition) return;
+    try { voiceMode.recognition.start(); } catch (eStart) {}
+  }
+  function voiceRestartSoon() {
+    voiceMode.wantingRestart = true;
+    setTimeout(function () { if (voiceMode.on && !state.streaming) startVoiceListening(); }, 500);
+  }
+  function speakVoiceAnswer() {
+    if (!voiceMode.on) return;
+    if (!window.speechSynthesis) { voiceRestartSoon(); return; }
+    var text = '';
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      if (state.messages[i].role === 'assistant') { text = stripForSpeech(state.messages[i].content); break; }
+    }
+    if (!text) { voiceSetButton('listening'); voiceRestartSoon(); return; }
+    try { window.speechSynthesis.cancel(); } catch (eCancel) {}
+    var utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'fr-FR';
+    utter.rate = 1.05;
+    voiceSetButton('speaking');
+    utter.onend = function () { voiceSetButton('listening'); voiceRestartSoon(); };
+    utter.onerror = function () { voiceSetButton('listening'); voiceRestartSoon(); };
+    try { window.speechSynthesis.speak(utter); } catch (eSpeak) { voiceSetButton('listening'); voiceRestartSoon(); }
+  }
+  function createVoiceRecognition() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var recognition = new SR();
+    recognition.lang = 'fr-FR';
+    recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = function (event) {
+      if (!voiceMode.on || state.streaming) return;
+      var transcript = '';
+      for (var i = 0; i < event.results.length; i++) {
+        if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
+      }
+      transcript = transcript.trim();
+      if (!transcript) return;
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (eCancel) {}
+      voiceMode.wantingRestart = false;
+      runTurn(transcript);
+    };
+    recognition.onerror = function (event) {
+      if (!voiceMode.on) return;
+      var why = event && event.error ? event.error : '';
+      if (why === 'not-allowed' || why === 'service-not-allowed') {
+        stopVoiceMode(true);
+        toast('\U0001F399\uFE0F Micro bloqu\u00e9 : autorise le micro pour ce site, puis relance la conversation vocale.');
+      } else if (why === 'network') {
+        toast('\U0001F399\uFE0F La reconnaissance vocale a besoin d\u2019Internet.');
+      }
+    };
+    recognition.onend = function () {
+      if (voiceMode.on && voiceMode.wantingRestart && !state.streaming) startVoiceListening();
+    };
+    return recognition;
+  }
+  function bindVoiceMode() {
+    var btn = $('btn-voice-mode');
+    if (!btn) return;
+    if (!voiceSupported()) {
+      btn.addEventListener('click', function () {
+        toast('\U0001F399\uFE0F Conversation vocale non disponible sur ce navigateur \u2014 essaie Chrome ou Edge.');
+      });
+      return;
+    }
+    btn.addEventListener('click', function () {
+      if (voiceMode.on) { stopVoiceMode(); return; }
+      if (state.streaming) { toast('Attends la fin de la r\u00e9ponse avant de lancer le mode vocal.'); return; }
+      if (!state.activeId) { toast('Ouvre une conversation pour parler \u00e0 Prism.'); return; }
+      voiceMode.on = true;
+      voiceMode.wantingRestart = true;
+      voiceMode.recognition = createVoiceRecognition();
+      voiceSetButton('listening');
+      toast('\U0001F3A4 Mode vocal : parle, Prism r\u00e9pond \u00e0 voix haute. Retouche le casque pour arr\u00eater.');
+      startVoiceListening();
+    });
+  }
+
   function bindVoice() {
     var btn = $('btn-voice');
     if (!btn) return;
@@ -3904,6 +4017,7 @@
     bindCreditsChip();
     bindCreations();
     bindVoice();
+    bindVoiceMode();
     bindModeSelector();
     bindChatSearch();
     bindTutorial();

@@ -6,7 +6,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'prism-ai-v139';
+var CACHE_NAME = 'prism-ai-v140';
 var SHELL = [
   './',
   './index.html',

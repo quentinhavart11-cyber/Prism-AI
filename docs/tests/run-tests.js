@@ -2069,6 +2069,28 @@ test('v139 : fiches de revision - vue dediee, generation IA structuree, enregist
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
 
+test('v140 : conversation vocale - boucle ecoute/reponse parlée, bouton dedie, arret propre', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const modeIdx = html.indexOf('id="btn-voice-mode"');
+  const actionsIdx = html.indexOf('composer-actions');
+  assert.ok(modeIdx > actionsIdx, 'bouton conversation vocale dans les actions du composeur');
+  assert.ok(html.includes('aria-label="Conversation vocale"'), 'libelle accessible du mode vocal');
+  assert.ok(app.includes('function bindVoiceMode') && app.includes('function createVoiceRecognition'), 'reconnaissance vocale branchee');
+  assert.ok(app.includes('function speakVoiceAnswer') && app.includes('SpeechSynthesisUtterance'), 'reponse lue a voix haute');
+  assert.ok(app.includes('if (voiceMode.on) speakVoiceAnswer();'), 'lecture declenchee a la fin de chaque tour');
+  assert.ok(app.includes('function stopVoiceMode') && app.includes("name !== 'chat' && voiceMode.on"), 'arret propre en quittant le chat');
+  assert.ok(app.includes('voiceSupported') && app.includes('webkitSpeechRecognition'), 'detection de compatibilite');
+  assert.ok(app.includes('voiceMode.wantingRestart = false;') && app.includes('function voiceRestartSoon'), 're-ecoute automatique apres la reponse');
+  assert.ok(css.includes('.icon-btn.voice-live') && css.includes('@keyframes voicePulse'), 'animation d ecoute visible');
+  assert.ok(css.includes('.icon-btn.voice-speaking'), 'etat parlant distinct');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
