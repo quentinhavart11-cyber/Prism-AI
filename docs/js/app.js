@@ -2752,10 +2752,22 @@
     try { localStorage.setItem(CREATIONS_KEY, JSON.stringify(list.slice(-CREATIONS_MAX))); } catch (eQ) {}
   }
 
+  function deriveCreationName(name, code) {
+    var n = String(name || '').trim();
+    var generic = !n || n.length < 4 ||
+      /^(creation|cr\u00e9ation(\.html)?|nouvelle conversation.*|sans titre|untitled|document|reprenons.*|projet.*)/i.test(n);
+    var m = String(code || '').match(/<title[^>]*>([^<]{2,80})<\/title>/i);
+    var title = m ? m[1].replace(/\s+/g, ' ').trim() : '';
+    if (title && /^(document|creation|cr\u00e9ation|new document|page|untitled|prism)$/i.test(title)) title = '';
+    if (title) return title.slice(0, 60);
+    if (generic) return 'Cr\u00e9ation du ' + new Date().toLocaleDateString('fr-FR');
+    return n.slice(0, 60);
+  }
+
   function addCreation(name, code, convId) {
     var clean = String(code || '');
     if (clean.length < 200) return false;
-    var cleanName = String(name || 'Creation').trim().slice(0, 60) || 'Creation';
+    var cleanName = deriveCreationName(name, clean);
     var list = loadCreations();
     for (var i = list.length - 1; i >= 0; i--) {
       if (list[i].code === clean) return false;
@@ -2798,13 +2810,16 @@
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
       var kb = Math.max(1, Math.round(c.code.length / 1024));
+      var isGame = /<canvas|\bgame\b|score|niveau|game\s*over|rejouer/i.test(c.code);
+      var crType = isGame ? '\ud83c\udfae Jeu' : '\ud83c\udf10 Site';
       html += '<div class="creation-card" data-cid="' + c.id + '">' +
         '<div class="creation-ico" aria-hidden="true">\u25c8</div>' +
-        '<div class="creation-meta"><strong>' + H.escapeHtml(c.name) + '</strong>' +
-        '<small>' + new Date(c.at).toLocaleDateString('fr-FR') + ' \u00b7 ' + kb + ' ko</small></div>' +
+        '<div class="creation-meta"><strong>' + H.escapeHtml(c.name) +
+        '<button class="cr-ren" type="button" aria-label="Renommer">\u270f\ufe0f</button></strong>' +
+        '<small>' + crType + ' \u00b7 ' + new Date(c.at).toLocaleDateString('fr-FR') + ' \u00b7 ' + kb + ' ko</small></div>' +
         '<div class="creation-actions">' +
-        '<button class="chip cr-cont" type="button">\ud83e\udde9 Continuer</button>' +
         '<button class="chip cr-play" type="button">\u25b6\ufe0f Ouvrir</button>' +
+        '<button class="chip cr-cont" type="button">\ud83e\udde9 Am\u00e9liorer</button>' +
         '<button class="chip cr-zip" type="button">\ud83d\udce5 ZIP</button>' +
         '<button class="chip cr-del" type="button" aria-label="Supprimer">\u2715</button>' +
         '</div></div>';
@@ -2824,6 +2839,15 @@
         if (list[i].id === card.getAttribute('data-cid')) { item = list[i]; break; }
       }
       if (!item) return;
+      if (event.target.closest('.cr-ren')) {
+        var newName = window.prompt('Renommer cette cr\u00e9ation :', item.name);
+        if (newName && newName.trim()) {
+          item.name = newName.trim().slice(0, 60);
+          saveCreations(list);
+          renderCreations();
+        }
+        return;
+      }
       if (event.target.closest('.cr-cont')) {
         var contPrompt = 'Reprenons le projet "' + item.name + '" exactement o\u00f9 il en est. Voici la derni\u00e8re version compl\u00e8te du fichier :\n\n```html\n' + item.code + '\n```\n\nNe repars pas de z\u00e9ro : continue ce projet (corrections, nouvelles fonctionnalit\u00e9s, polish visuel, performance) et renvoie le fichier complet mis \u00e0 jour en un seul bloc de code.';
         var contConv = S.createConversation(S.loadSettings());
@@ -2853,6 +2877,8 @@
         saveCreations(next);
         renderCreations();
         toast('Creation supprimee.');
+      } else {
+        openCodePreview(item.code);
       }
     });
     var newBtn = $('btn-cr-new');
