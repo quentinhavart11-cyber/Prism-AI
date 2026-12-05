@@ -224,7 +224,7 @@
   }
 
   function segmentsHtml(content, streaming) {
-    var segments = P.parseMessage(content, { streaming: streaming });
+    var segments = P.parseMessage(content || '', { streaming: streaming });
     var html = '';
     for (var i = 0; i < segments.length; i++) {
       var seg = segments[i];
@@ -239,6 +239,7 @@
   }
 
   function messageHtml(message, isStreamingMessage) {
+    if (message && message.role !== 'tool' && (message.content === undefined || message.content === null)) message.content = '';
     if (message.role === 'tool') {
       var status = (message.ok === null || message.ok === undefined)
         ? 'en cours\u2026'
@@ -1313,7 +1314,7 @@
       },
       onDelta: function (chunk) {
         clearStreamStatus();
-        state.streamingText += chunk;
+        state.streamingText += (chunk || '');
         var idx = lastAssistantIndex();
         if (idx >= 0) state.messages[idx].content = state.streamingText;
         updateStreamingBubble();
@@ -1565,7 +1566,7 @@
         onDelta: function (chunk) {
           stopFreeStatusTimer();
           clearStreamStatus();
-          state.streamingText += chunk;
+          state.streamingText += (chunk || '');
           var idx = lastAssistantIndex();
           if (idx >= 0) state.messages[idx].content = state.streamingText;
           if (document.hidden) return;
@@ -1643,7 +1644,7 @@
         stopInstallTimer();
         if (localFirstTokenTimer) { clearTimeout(localFirstTokenTimer); localFirstTokenTimer = null; }
         clearStreamStatus();
-        state.streamingText += chunk;
+        state.streamingText += (chunk || '');
         var idx = lastAssistantIndex();
         if (idx >= 0) state.messages[idx].content = state.streamingText;
         updateStreamingBubble();
@@ -1660,7 +1661,7 @@
       signal: state.controller.signal,
       onDelta: function (chunk) {
         clearStreamStatus();
-        state.streamingText += chunk;
+        state.streamingText += (chunk || '');
         if (bodyEl) {
           var now = Date.now();
           if (now - state.lastPersistAt > PERSIST_INTERVAL_MS) {
@@ -2956,7 +2957,7 @@
       onDelta: function (chunk) {
         if (engineFree) { stopFreeStatusTimer(); }
         clearStreamStatus();
-        state.streamingText += chunk;
+        state.streamingText += (chunk || '');
         var idx = lastAssistantIndex();
         if (idx >= 0) state.messages[idx].content = state.streamingText;
         updateStreamingBubble();

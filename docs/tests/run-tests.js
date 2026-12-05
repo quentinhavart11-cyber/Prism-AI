@@ -1773,6 +1773,22 @@ test('v124 : composeur focus + raisonnement interne', () => {
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v125 : bulle undefined impossible + barre du bas slim', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes("P.parseMessage(content || '', { streaming: streaming })"), 'rendu protege contre undefined');
+  assert.ok(app.includes("message.content === undefined || message.content === null)) message.content = ''"), 'contenu normalise avant rendu');
+  assert.ok(!app.includes('state.streamingText += chunk;'), 'aucun delta non protege');
+  assert.ok((app.match(/state.streamingText \+= \(chunk \|\| ''\);/g) || []).length === 5, '5 points de stream blinde');
+  assert.ok(css.includes('v125 : barre du bas slim') && css.includes('min-height: 40px'), 'composeur et barres compactes');
+  assert.ok(css.includes('.tab { padding: 5px 4px; gap: 1px; }'), 'tabbar plus basse');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
