@@ -986,6 +986,20 @@ test('v82 : jeux tactiles et scrolling mobile', () => {
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
+test('v83 : bouton Coder ma creation + bon logo', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('S.saveDraft(conversation.id, prompt)'), 'brouillon pre-rempli dans la nouvelle conversation');
+  assert.ok(app.includes("location.hash = '#/chat/' + conversation.id"), 'ouvre le chat avec le composer visible');
+  assert.ok(!app.includes("location.hash = '';\n      var input = $('message-input');"), 'ancien handler supprime');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('class="dl-logo" src="icons/logo.png"'), 'logo utilisateur sur Telecharger');
+  assert.ok(html.includes('class="onboarding-logo" src="icons/logo.png"'), 'logo utilisateur sur onboarding');
+  assert.ok(html.includes('Bouton « Coder ma création » réparé'), 'changelog v83 present');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
 test('v79 : polish professionnel (CSS)', () => {
   const fs = require('fs');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');

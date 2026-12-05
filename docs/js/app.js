@@ -2436,12 +2436,10 @@
     });
     var newBtn = $('btn-cr-new');
     if (newBtn) newBtn.addEventListener('click', function () {
-      location.hash = '';
-      var input = $('message-input');
-      if (input) {
-        input.value = 'Code-moi un jeu complet en UN SEUL fichier HTML autonome : graphismes soignes, controles tactiles ET clavier, ecrans menu et game over avec bouton rejouer';
-        input.focus();
-      }
+      var prompt = 'Code-moi un jeu complet en UN SEUL fichier HTML autonome : graphismes soignes, controles tactiles ET clavier, ecrans menu et game over avec bouton rejouer';
+      var conversation = S.createConversation(S.loadSettings());
+      S.saveDraft(conversation.id, prompt);
+      location.hash = '#/chat/' + conversation.id;
     });
   }
 

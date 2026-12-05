@@ -2507,3 +2507,6 @@ button, a, input, .tab, .chip, .demo-chip, .demo-card, .quick-tile, .creation-ca
   .home-hero h2 { font-size: 22px; }
   .home-quick { gap: 8px; }
 }
+
+/* ---------- v83 : logo correct sur Telecharger et onboarding ---------- */
+.dl-logo, .onboarding-logo { border-radius: 18px; object-fit: contain; background: rgba(255, 255, 255, 0.04); }
