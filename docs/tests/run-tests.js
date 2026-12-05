@@ -1924,7 +1924,23 @@ test('v131 : pieces jointes isolees par conversation + anti double generation im
   assert.ok(app.includes('var imageGenerating'), 'garde anti double generation d images');
   assert.ok(/imageGenerating = false;\s*\n    \}\n  \}/.test(app) || app.includes('finally {\n      imageGenerating = false;'), 'garde levee dans tous les cas (finally)');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
-  assert.ok(/Prism AI \u00b7 v131 \u00b7/.test(html), 'badge v131');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v132 : generation d images blindee - file, Retry-After officiel, cooldown exact', () => {
+  const fs = require('fs');
+  const gen = fs.readFileSync(path.join(__dirname, '..', 'js', 'imagegen.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(gen.includes("headers.get('retry-after')") && gen.includes('retryAfterSeconds'), 'Retry-After officiel lu sur 402/429');
+  assert.ok(gen.includes('chainTail') && gen.includes('IMAGE_SPACING_MS'), 'file d attente sequentielle avec espacement 45 s');
+  assert.ok(gen.includes('blockedUntil') && gen.includes('delayAbortable'), 'blocage respecte + attente annulable proprement');
+  assert.ok(gen.includes('function generateImage') && gen.includes('generateImageOnce'), 'API publique conservee');
+  assert.ok(gen.includes('LOAD_TIMEOUT_MS = 120000'), 'timeout aligne sur la lenteur reelle du generateur');
+  assert.ok(app.includes('waitSec') && app.includes('startImageCooldown(btn, regenLabel'), 'cooldown affiche le vrai delai du serveur');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v132 \u00b7/.test(html), 'badge v132');
 });
 
 console.log('\n========================================');
