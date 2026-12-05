@@ -3098,19 +3098,27 @@ body.chat-active #view-chat {
 .composer .composer-row { margin-top: 1px; }
 .composer .composer-tools { padding: 0 1px; gap: 4px; }
 .composer .composer-tools .chip { height: 20px; padding: 0 7px; }
-.composer .ai-disclaimer {
-  flex: 1 1 auto;
-  min-width: 0;
-  text-align: left;
-  font-size: 9.5px;
-  margin: 0;
-  opacity: 0.6;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 @media (max-width: 480px) {
   .composer textarea { padding-left: 76px; }
   .composer-hint { display: none; }
-  .composer .ai-disclaimer { font-size: 9px; }
+  .topbar .chip-mode { padding: 0 8px; }
+  .topbar .chip-mode-label { font-size: 10px; }
+}
+
+/* ---------- v136 : composeur une ligne, puces accueil et mode dans la topbar ---------- */
+.topbar { gap: 6px; padding: 10px 12px; }
+.topbar .chip { height: 30px; padding: 0 10px; font-size: 11px; border-radius: 999px; flex-shrink: 0; }
+.topbar .chip-ico { width: 30px; min-width: 30px; padding: 0; justify-content: center; }
+.topbar .chip svg { width: 14px; height: 14px; }
+.topbar .chip-mode--on { border-color: rgba(var(--accent-rgb), 0.55); color: rgb(var(--accent-rgb)); }
+.composer { margin: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px)); padding: 4px 8px; }
+.composer:focus-within textarea { min-height: 44px; }
+.composer .composer-row.hidden { display: none; }
+.ai-disclaimer.hero-disclaimer {
+  text-align: center;
+  font-size: 11px;
+  margin: 6px 0 0;
+  opacity: 0.7;
+  white-space: normal;
+  overflow: visible;
 }

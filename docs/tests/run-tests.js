@@ -871,7 +871,7 @@ test('v71 : bouton Accueil permanent dans la conversation', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
-  assert.ok(html.includes('id="btn-home-chat"'), 'bouton Accueil pr\u00e9sent dans le composer');
+  assert.ok(html.includes('id="btn-home-chat"'), 'bouton Accueil pr\u00e9sent (topbar)');
   assert.ok(app.includes("homeChatBtn.addEventListener"), 'bouton Accueil branch\u00e9');
   assert.ok(app.includes("'#/conversations'"), 'retour au menu principal');
   assert.ok(app.includes('state.controller.abort()'), 'stream interrompu en quittant');
@@ -1126,7 +1126,7 @@ test('v91 : composeur vertical et plus utilisable', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   const ta = html.slice(html.indexOf('id="message-input"') - 200, html.indexOf('id="message-input"') + 400);
-  assert.ok(ta.includes('<textarea id="message-input" rows="3"'), 'champ de 3 lignes directement dans le composeur');
+  assert.ok(ta.includes('<textarea id="message-input" rows="1"'), 'champ une seule ligne au repos (agrandissement auto)');
   assert.ok(!html.includes('composer-field'), 'ancien alignement horizontal supprime');
   assert.ok(css.includes('.composer-row {'), 'ligne de boutons sous le champ');
   assert.ok(/\.composer textarea \{[^}]*width: 100%/.test(css), 'champ pleine largeur');
@@ -1387,7 +1387,7 @@ test('v100 : composeur reorganise (envoi a cote du champ)', () => {
   assert.ok(html.includes('composer-main'), 'champ + envoi groupes');
   assert.ok(html.indexOf('id="btn-send"') < html.indexOf('attach-strip'), 'envoi a cote du champ, avant la rangée d outils');
   assert.ok(html.includes('composer-media') && html.indexOf('id="btn-attach"') > html.indexOf('composer-media'), 'photo/camera/voix groupes a gauche');
-  assert.ok(html.indexOf('id="btn-mode"') > html.indexOf('composer-tools') && html.indexOf('id="btn-home-chat"') > html.indexOf('composer-tools'), 'accueil + mode dans la barre d outils a droite');
+  assert.ok(html.indexOf('id="btn-mode"') < html.indexOf('id="composer"') && html.indexOf('id="btn-home-chat"') < html.indexOf('id="composer"'), 'accueil + mode dans la topbar');
   assert.ok(css.includes('.composer-main') && css.includes('.composer-media'), 'styles du composeur v100');
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
@@ -1976,21 +1976,39 @@ test('v134 : pret pour Google Play - signalement IA, mention, politique vraie, T
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
 
-test('v135 : composeur sans espace perdu - icones resserrrees, mention integree a la rangee, bas compact', () => {
+test('v135 : composeur sans espace perdu - icones resserrrees (base conservee en v136)', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(css.includes('padding-left: 80px;') && css.includes('width: 24px; height: 24px;'), 'zone gauche resserree (icons 24 px, texte a 80 px)');
-  const toolsIdx = html.indexOf('composer-tools');
-  const disclaimerIdx = html.indexOf('ai-disclaimer');
-  const homeIdx = html.indexOf('btn-home-chat');
-  assert.ok(disclaimerIdx > toolsIdx && disclaimerIdx < homeIdx, 'mention IA integree a gauche de la rangee (plus de ligne perdue en bas)');
   assert.ok(!html.includes('<p class="ai-disclaimer"'), 'ancienne ligne de mention supprimee du bas');
   assert.ok(css.includes('v135 : composeur sans espace perdu'), 'section v135 presente');
-  assert.ok(css.includes('.composer .composer-row { margin-top: 1px; }'), 'rangée du bas compactée');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
-  assert.ok(/Prism AI \u00b7 v135 \u00b7/.test(html), 'badge v135');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v136 : composeur une ligne - puces accueil et mode dans la topbar, mention dans l accueil', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const topbarIdx = html.indexOf('id="topbar"');
+  const composerIdx = html.indexOf('id="composer"');
+  const homeIdx = html.indexOf('id="btn-home-chat"');
+  const modeIdx = html.indexOf('id="btn-mode"');
+  assert.ok(homeIdx > topbarIdx && homeIdx < composerIdx, 'puce Accueil dans la topbar');
+  assert.ok(modeIdx > topbarIdx && modeIdx < composerIdx, 'puce Mode dans la topbar');
+  assert.ok(html.includes('class="chip chip-ico topbar-chip hidden"'), 'puces cachees hors du chat');
+  assert.ok(html.includes('id="composer-row"') && html.includes('composer-row hidden'), 'rang\u00e9e d outils masqu\u00e9e par d\u00e9faut');
+  assert.ok(app.includes('function syncComposerRow') && app.includes('syncComposerRow();'), 'rang\u00e9e d outils r\u00e9affich\u00e9e seulement si besoin');
+  assert.ok(css.includes('v136 : composeur une ligne'), 'section v136 pr\u00e9sente');
+  assert.ok(css.includes('.topbar .chip { height: 30px;'), 'puces compactes dans la topbar');
+  assert.ok(css.includes('.ai-disclaimer.hero-disclaimer'), 'mention IA styl\u00e9e dans l accueil');
+  assert.ok(html.includes('ai-disclaimer hero-disclaimer') && html.includes('peut se tromper'), 'mention IA visible sur l accueil du chat');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionn\u00e9');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionn\u00e9');
 });
 
 console.log('\n========================================');
