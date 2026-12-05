@@ -1078,8 +1078,8 @@ test('v88 : moteur fiable (mod\u00e8le mort retir\u00e9) + grand champ d\u2019\u
   assert.ok(!/MODEL_CHAIN\s*=\s*\[[^\]]*mistral/.test(free), 'MODEL_CHAIN sans mod\u00e8le mort');
   assert.strictEqual(F.chainModel(0), 'openai', 'cha\u00eene v88 : 1er choix vivant');
   assert.strictEqual(F.chainModel(1), 'openai-fast', 'cha\u00eene v88 : 2e choix vivant');
-  assert.ok(app.includes('Math.min(input.scrollHeight, 240)'), 'champ de chat extensible jusqu\u2019\u00e0 240px');
-  assert.ok(/\.composer textarea \{[^}]*max-height: 240px/s.test(css), 'CSS composer 240px');
+  assert.ok(app.includes('Math.min(input.scrollHeight, 280)'), 'champ de chat extensible jusqu\u2019\u00e0 280px');
+  assert.ok(/\.composer textarea \{[^}]*min-height: 88px[\s\S]*?max-height: 280px/.test(css), 'CSS composer : 3 lignes visibles, jusqu\u2019\u00e0 280px');
   assert.ok(app.includes('Attends ~30 secondes') || app.includes('R\u00e9essayer'), 'message d\u2019attente clair sur limite gratuite');
   assert.ok(/v\d+/.test(html), 'badge version generique');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
@@ -1100,6 +1100,25 @@ test('v89 : peigne fin - export ZIP robuste, continuation cloud, apercu fermable
   assert.ok(app.includes("addEventListener('pagehide'"), 'brouillon flushe en sortie de page');
   assert.ok(css.includes('overscroll-behavior: contain'), 'defilement du chat sans tirer la page');
   assert.ok(/v\d+/.test(html), 'badge version generique');
+});
+
+test('v90 : champ vertical + 15 photos maximum', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(app.includes('MAX_ATTACHMENTS = 15'), 'limite de 15 photos');
+  assert.ok(app.includes('function addAttachment') && app.includes('function clearAttachments'), 'pile de photos geree');
+  assert.ok(!app.includes('setAttachment'), 'ancienne piece unique supprimee');
+  assert.ok(app.includes("userMsg.images = state.attachs.slice()"), 'toutes les photos partent avec le message');
+  assert.ok(app.includes("parts.push({ type: 'image_url', image_url: { url: imgs[pi] } })"), 'plusieurs images envoyees au modele');
+  assert.ok(app.includes('data-remove-attach'), 'chaque photo est retirable');
+  assert.ok(html.includes('attach-strip'), 'bandeau de vignettes present');
+  assert.ok(/id="attach-file"[^>]*multiple/.test(html), 'galerie : selection multiple');
+  assert.ok(/\.composer textarea \{[^}]*min-height: 88px/.test(css), 'champ : 3 lignes visibles par defaut');
+  assert.ok(app.includes('Math.min(input.scrollHeight, 280)'), 'champ : croissance verticale jusqu a 280px');
+  assert.ok(css.includes('.msg-images'), 'grille de photos dans la bulle');
+  assert.ok(app.includes('}, 800, 0.72)'), 'photos multiples allegées pour tenir dans la memoire');
 });
 
 test('v79 : polish professionnel (CSS)', () => {
@@ -1193,7 +1212,7 @@ test('v76 : vision (lecture d image) et traduction', () => {
   const fs = require('fs');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   assert.ok(app.includes('function downscaleImage'), 'redimension image');
-  assert.ok(app.includes('function setAttachment'), 'piece jointe');
+  assert.ok(app.includes('function addAttachment') && app.includes('MAX_ATTACHMENTS = 15'), 'pieces jointes multiples (15 max)');
   assert.ok(app.includes('VISION_DIRECTIVE'), 'consigne vision');
   assert.ok(app.includes('image_url'), 'format image_url OpenAI');
   assert.ok(app.includes('msg-image'), 'miniature dans la bulle');
@@ -1204,11 +1223,11 @@ test('v76 : vision (lecture d image) et traduction', () => {
   assert.ok(free.includes('function contentText'), 'texte extrait du contenu tableau (transport GET)');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(html.includes('btn-attach') && html.includes('attach-file'), 'bouton joindre une image');
-  assert.ok(html.includes('attach-chip') && html.includes('attach-thumb'), 'apercu de la piece jointe');
+  assert.ok(html.includes('attach-strip') && html.includes('multiple'), 'bandeau multi-photos + selection multiple');
   assert.ok(html.includes('Traduction'), 'carte mission Traduction');
   assert.ok(html.includes('envoie une photo'), 'placeholder explicite');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
-  assert.ok(css.includes('.msg-image') && css.includes('.attach-chip'), 'styles vision');
+  assert.ok(css.includes('.msg-image') && css.includes('.attach-strip'), 'styles vision + multi-photos');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
 });

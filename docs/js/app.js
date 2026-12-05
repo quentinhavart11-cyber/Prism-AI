@@ -36,6 +36,7 @@
     streamingMessageIndex: -1,
     lastFailedText: null,
     lastPersistAt: 0,
+    attachs: [],
   };
 
   /* ---------- Utilitaires ---------- */
@@ -213,7 +214,9 @@
     }
     if (message.role === 'user') {
       return '<div class="bubble bubble--user" data-msg-index="' + message._index + '">' +
-        (message.image ? '<img class="msg-image" src="' + message.image + '" alt="Image envoy\u00e9e" loading="lazy">' : '') +
+        (message.images && message.images.length
+          ? '<div class="msg-images">' + message.images.map(function (src, mi) { return '<img class="msg-image" src="' + src + '" alt="Photo ' + (mi + 1) + '" loading="lazy">'; }).join('') + '</div>'
+          : (message.image ? '<img class="msg-image" src="' + message.image + '" alt="Image envoy\u00e9e" loading="lazy">' : '')) +
         H.escapeHtml(message.content) +
         (message.createdAt ? '<span class="bubble-time">' + formatTime(message.createdAt) + '</span>' : '') +
         '<div class="bubble-actions"><button class="copy-msg user-copy" type="button" data-user-copy="' + message._index + '">Copier</button></div>' + '</div>';
@@ -721,20 +724,21 @@
     return /(en|vers|to)\s+(anglais|fran\u00e7ais|espagnol|allemand|italien|portugais|arabe|japonais|chinois|russe)/.test(t);
   }
 
-  function downscaleImage(file, cb) {
+  function downscaleImage(file, cb, maxDim, quality) {
+    maxDim = maxDim || 1024;
+    quality = quality || 0.8;
     try {
       var reader = new FileReader();
       reader.onload = function () {
         var img = new Image();
         img.onload = function () {
           try {
-            var max = 1024;
-            var k = Math.min(1, max / Math.max(img.width, img.height));
+            var k = Math.min(1, maxDim / Math.max(img.width, img.height));
             var cv = document.createElement('canvas');
             cv.width = Math.max(1, Math.round(img.width * k));
             cv.height = Math.max(1, Math.round(img.height * k));
             cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-            cb(cv.toDataURL('image/jpeg', 0.8));
+            cb(cv.toDataURL('image/jpeg', quality));
           } catch (eC) { cb(null); }
         };
         img.onerror = function () { cb(null); };
@@ -745,19 +749,40 @@
     } catch (eR) { cb(null); }
   }
 
-  function setAttachment(dataUrl) {
-    state.attach = dataUrl || null;
-    var chip = $('attach-chip');
-    if (!chip) return;
-    if (state.attach) {
-      $('attach-thumb').src = state.attach;
-      chip.classList.remove('hidden');
-    } else {
-      chip.classList.add('hidden');
-      $('attach-thumb').src = '';
+  var MAX_ATTACHMENTS = 15;
+
+  function addAttachment(dataUrl) {
+    if (!dataUrl) return;
+    if (state.attachs.length >= MAX_ATTACHMENTS) {
+      toast('15 photos maximum \u2014 retire-en une pour en ajouter.');
+      return;
     }
-    var sendBtn = $('btn-send');
-    if (sendBtn) sendBtn.disabled = ($('message-input').value.trim().length === 0 && !state.attach);
+    state.attachs.push(dataUrl);
+    renderAttachStrip();
+  }
+
+  function clearAttachments() {
+    state.attachs = [];
+    renderAttachStrip();
+  }
+
+  function renderAttachStrip() {
+    var strip = $('attach-strip');
+    if (!strip) return;
+    if (!state.attachs.length) {
+      strip.classList.add('hidden');
+      strip.innerHTML = '';
+    } else {
+      strip.classList.remove('hidden');
+      var html = '';
+      for (var i = 0; i < state.attachs.length; i++) {
+        html += '<div class="attach-item"><img src="' + state.attachs[i] + '" alt="Photo ' + (i + 1) + '">' +
+          '<button class="attach-remove" type="button" data-remove-attach="' + i + '" aria-label="Retirer la photo ' + (i + 1) + '">\u2715</button></div>';
+      }
+      html += '<span class="attach-count">' + state.attachs.length + ' / ' + MAX_ATTACHMENTS + '</span>';
+      strip.innerHTML = html;
+    }
+    updateSendButtonState();
   }
 
   function effectiveTemperature(settings) {
@@ -803,7 +828,11 @@
     var lastUserMsg = null;
     var lastUserImage = null;
     for (var lu = trimmed.length - 1; lu >= 0; lu--) {
-      if (trimmed[lu].role === 'user' && trimmed[lu].content) { lastUserMsg = trimmed[lu].content; lastUserImage = trimmed[lu].image || null; break; }
+      if (trimmed[lu].role === 'user' && trimmed[lu].content) {
+        lastUserMsg = trimmed[lu].content;
+        lastUserImage = trimmed[lu].image || (trimmed[lu].images && trimmed[lu].images.length ? trimmed[lu].images[0] : null);
+        break;
+      }
     }
     if (lastUserMsg && looksLikeCodeRequest(lastUserMsg)) systemContent += CODE_DIRECTIVES;
     if (lastUserMsg && looksLikeTranslation(lastUserMsg)) systemContent += TRANSLATE_DIRECTIVES;
@@ -837,7 +866,7 @@
     var payload = [{ role: 'system', content: systemContent }];
     var lastImgIdx = -1;
     for (var vi = trimmed.length - 1; vi >= 0; vi--) {
-      if (trimmed[vi].role === 'user' && trimmed[vi].image) { lastImgIdx = vi; break; }
+      if (trimmed[vi].role === 'user' && ((trimmed[vi].images && trimmed[vi].images.length) || trimmed[vi].image)) { lastImgIdx = vi; break; }
     }
     for (var i = 0; i < trimmed.length; i++) {
       if (trimmed[i].role === 'tool') {
@@ -848,13 +877,12 @@
             '\n\nDonne maintenant ta r\u00e9ponse finale en fran\u00e7ais.',
         });
       } else if (i === lastImgIdx) {
-        payload.push({
-          role: 'user',
-          content: [
-            { type: 'text', text: trimmed[i].content || 'Que vois-tu sur cette image ?' },
-            { type: 'image_url', image_url: { url: trimmed[i].image } },
-          ],
-        });
+        var imgs = (trimmed[i].images && trimmed[i].images.length) ? trimmed[i].images : [trimmed[i].image];
+        var parts = [{ type: 'text', text: trimmed[i].content || 'Que vois-tu sur ces images ?' }];
+        for (var pi = 0; pi < imgs.length; pi++) {
+          if (imgs[pi]) parts.push({ type: 'image_url', image_url: { url: imgs[pi] } });
+        }
+        payload.push({ role: 'user', content: parts });
       } else {
         payload.push({ role: trimmed[i].role, content: trimmed[i].content });
       }
@@ -1212,7 +1240,7 @@
 
     var input = $('message-input');
     var text = input.value.trim();
-    if (!text && !state.attach) return;
+    if (!text && !state.attachs.length) return;
     if (!text) text = 'Que vois-tu sur cette image ? Décris-la en détail.';
     input.value = '';
     autoResizeInput();
@@ -1238,9 +1266,9 @@
     }
 
     var userMsg = { role: 'user', content: text, createdAt: Date.now() };
-    if (state.attach) {
-      userMsg.image = state.attach;
-      setAttachment(null);
+    if (state.attachs.length) {
+      userMsg.images = state.attachs.slice();
+      clearAttachments();
     }
     state.messages.push(userMsg);
     state.messages.push({ role: 'assistant', content: '', createdAt: Date.now() });
@@ -1551,7 +1579,7 @@
   function autoResizeInput() {
     var input = $('message-input');
     input.style.height = 'auto';
-    input.style.height = Math.min(input.scrollHeight, 240) + 'px';
+    input.style.height = Math.min(input.scrollHeight, 280) + 'px';
   }
 
   var draftSaveTimer = null;
@@ -1579,7 +1607,7 @@
 
   function updateSendButtonState() {
     if (!state.streaming) {
-      $('btn-send').disabled = ($('message-input').value.trim().length === 0 && !state.attach);
+      $('btn-send').disabled = ($('message-input').value.trim().length === 0 && !state.attachs.length);
     }
     var counter = $('input-count');
     if (counter) {
@@ -1964,15 +1992,26 @@
     if (attachBtn && attachFile) {
       attachBtn.addEventListener('click', function () { attachFile.click(); });
       attachFile.addEventListener('change', function () {
-        var f = attachFile.files && attachFile.files[0];
+        var files = attachFile.files || [];
         attachFile.value = '';
-        if (!f) return;
-        if (String(f.type || '').indexOf('image/') !== 0) { toast('Choisis une image (JPG, PNG, WebP).'); return; }
-        downscaleImage(f, function (dataUrl) {
-          if (!dataUrl) { toast('Impossible de lire cette image.'); return; }
-          setAttachment(dataUrl);
-          toast('\ud83d\udcf7 Image pr\u00eate \u2014 \u00e9cris ta question et envoie.');
-        });
+        var list = [];
+        for (var fi = 0; fi < files.length; fi++) {
+          if (String(files[fi].type || '').indexOf('image/') === 0) list.push(files[fi]);
+        }
+        if (!list.length) { toast('Choisis des images (JPG, PNG, WebP).'); return; }
+        var room = Math.max(0, MAX_ATTACHMENTS - state.attachs.length);
+        if (list.length > room) toast('15 photos maximum \u2014 seules les ' + room + ' premi\u00e8res ont \u00e9t\u00e9 ajout\u00e9es.');
+        var added = 0;
+        for (var ai = 0; ai < Math.min(list.length, room); ai++) {
+          (function (file) {
+            downscaleImage(file, function (dataUrl) {
+              if (!dataUrl) return;
+              addAttachment(dataUrl);
+              added++;
+              if (added === Math.min(list.length, room)) toast('\ud83d\udcf7 ' + added + ' photo' + (added > 1 ? 's' : '') + ' pr\u00eate' + (added > 1 ? 's' : '') + ' \u2014 \u00e9cris ta question et envoie.');
+            }, 800, 0.72);
+          })(list[ai]);
+        }
       });
     }
     var cameraBtn = $('btn-camera');
@@ -1986,13 +2025,20 @@
         if (String(f.type || '').indexOf('image/') !== 0) { toast('Choisis une image (JPG, PNG, WebP).'); return; }
         downscaleImage(f, function (dataUrl) {
           if (!dataUrl) { toast('Impossible de lire cette image.'); return; }
-          setAttachment(dataUrl);
-          toast('\ud83d\udcf8 Photo prise \u2014 \u00e9cris ta question et envoie.');
-        });
+          addAttachment(dataUrl);
+          toast('\ud83d\udcf8 Photo ajout\u00e9e (' + state.attachs.length + ' / 15) \u2014 tu peux en prendre d\u2019autres ou envoyer.');
+        }, 800, 0.72);
       });
     }
-    var attachRemove = $('btn-attach-remove');
-    if (attachRemove) attachRemove.addEventListener('click', function () { setAttachment(null); });
+    var attachStrip = $('attach-strip');
+    if (attachStrip) {
+      attachStrip.addEventListener('click', function (event) {
+        var btn = event.target.closest('[data-remove-attach]');
+        if (!btn) return;
+        state.attachs.splice(Number(btn.getAttribute('data-remove-attach')), 1);
+        renderAttachStrip();
+      });
+    }
 
     var input = $('message-input');
     input.addEventListener('input', function () {
