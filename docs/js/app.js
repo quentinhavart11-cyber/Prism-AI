@@ -51,12 +51,24 @@
     } catch (e) { /* ignore */ }
   }
 
+  var toastQueue = [];
+  var toastShowing = false;
   function toast(message) {
+    if (toastQueue.length > 3) toastQueue.shift();
+    toastQueue.push(String(message == null ? '' : message));
+    if (!toastShowing) showNextToast();
+  }
+  function showNextToast() {
     var el = $('toast');
-    el.textContent = message;
+    if (!el || !toastQueue.length) { toastShowing = false; return; }
+    toastShowing = true;
+    el.textContent = toastQueue.shift();
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 4200);
+    toastTimer = setTimeout(function () {
+      el.classList.remove('show');
+      toastTimer = setTimeout(showNextToast, 320);
+    }, 4200);
   }
 
   var lastGlobalErrorAt = 0;
@@ -1525,10 +1537,31 @@
     scrollToBottom(false);
   }
 
-  async function regenerateImages(msgIndex) {
+  function startImageCooldown(btn, label, seconds) {
+    if (!btn || btn.dataset.cooldown === '1') return;
+    btn.dataset.cooldown = '1';
+    btn.disabled = true;
+    var remain = seconds;
+    var timer = null;
+    var tick = function () {
+      if (!btn.isConnected || remain <= 0) {
+        if (btn.isConnected) { btn.disabled = false; btn.textContent = label; }
+        delete btn.dataset.cooldown;
+        clearInterval(timer);
+        return;
+      }
+      btn.textContent = label + ' (' + remain + 's)';
+      remain -= 1;
+    };
+    timer = setInterval(tick, 1000);
+    tick();
+  }
+
+  async function regenerateImages(msgIndex, btn) {
     var msg = state.messages[msgIndex];
     if (!msg || !msg.imagePrompt || state.streaming) return;
     buzz(8);
+    var regenLabel = btn ? btn.textContent : '';
     toast('\ud83c\udfa8 Nouvelle version en cours\u2026');
     try {
       var gen = await I.generateImage(msg.imagePrompt, { width: msg.imageW || 768, height: msg.imageH || 768 });
@@ -1539,8 +1572,12 @@
       scrollToBottom(false);
       buzz(14);
     } catch (err) {
-      if (err && err.imageRate) toast('\u23f3 Le g\u00e9n\u00e9rateur gratuit autorise une image toutes les ~45 secondes \u2014 r\u00e9essaie dans un instant.');
-      else toast('\u26a0\ufe0f G\u00e9n\u00e9ration impossible pour le moment \u2014 r\u00e9essaie dans quelques secondes.');
+      if (err && err.imageRate) {
+        toast('\u23f3 Le g\u00e9n\u00e9rateur gratuit autorise une image toutes les ~45 secondes \u2014 patiente, le compte tourne sur le bouton.');
+        startImageCooldown(btn, regenLabel || '\ud83d\udd04 Versions', 45);
+      } else {
+        toast('\u26a0\ufe0f G\u00e9n\u00e9ration impossible pour le moment \u2014 r\u00e9essaie dans quelques secondes.');
+      }
     }
   }
 
@@ -1780,6 +1817,9 @@
     if (!text) text = 'Que vois-tu sur cette image ? Décris-la en détail.';
     input.value = '';
     autoResizeInput();
+    try {
+      if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) input.focus();
+    } catch (e) { /* ignore */ }
     buzz(8);
     if (draftSaveTimer) { clearTimeout(draftSaveTimer); draftSaveTimer = null; }
     S.clearDraft(state.activeId);
@@ -2518,7 +2558,7 @@
       }
       var imgRegen = event.target.closest('[data-img-regen]');
       if (imgRegen) {
-        regenerateImages(Number(imgRegen.getAttribute('data-img-regen')));
+        regenerateImages(Number(imgRegen.getAttribute('data-img-regen')), imgRegen);
         return;
       }
       var imgDl = event.target.closest('[data-img-dl]');
