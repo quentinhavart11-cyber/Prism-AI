@@ -1804,6 +1804,23 @@ test('v126 : solidite maximale (apercu fonctionnel, ZIP sans fichier mort, aucun
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v127 : composeur une seule ligne (icones dans le champ, focus compact)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(html.indexOf('composer-media') < html.indexOf('id="message-input"') && html.indexOf('id="message-input"') < html.indexOf('id="btn-send"'), 'photo/camera/voix integrees au champ, avant le texte');
+  assert.ok(css.includes('v127 : composeur une seule ligne'), 'section v127 presente');
+  assert.ok(/\.composer-media \{\n  position: absolute;/.test(css), 'icones en overlay dans le champ');
+  assert.ok(/\.composer textarea \{\n  min-height: 38px;\n  padding: 9px 12px 9px 94px;/.test(css), 'champ slim avec place pour les icones');
+  assert.ok(css.includes('.composer:focus-within textarea { min-height: 58px; }'), 'focus : le champ ne saute plus a 88px');
+  assert.ok(css.includes('.composer .send-btn { width: 34px; height: 34px;'), 'bouton envoyer compact dans le champ');
+  assert.ok(/\.composer-tools \.chip \{ height: 22px;/.test(css), 'rangee outils ultra-fine');
+  assert.ok(html.includes('id="btn-attach"') && html.includes('id="btn-camera"') && html.includes('id="btn-voice"') && html.includes('id="btn-home-chat"') && html.includes('id="btn-mode"') && html.includes('id="input-count"'), 'tous les controles conserves');
+  assert.ok(sw.includes('prism-ai-v127'), 'cache SW v127');
+  assert.ok(/Prism AI \u00b7 v127 \u00b7/.test(html), 'badge v127');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

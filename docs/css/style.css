@@ -3037,3 +3037,45 @@ body.chat-active #view-chat {
 .tab { padding: 5px 4px; gap: 1px; }
 .tab-ico { font-size: 17px; }
 .tab-label { font-size: 9.5px; }
+
+/* ---------- v127 : composeur une seule ligne, icones integrees au champ ---------- */
+.composer { margin: 5px 8px 6px; padding: 4px 7px; }
+.composer-main { position: relative; gap: 6px; }
+.composer textarea {
+  min-height: 38px;
+  padding: 9px 12px 9px 94px;
+  font-size: 14px;
+  border-radius: 16px;
+}
+.composer:focus-within textarea { min-height: 58px; }
+.composer-media {
+  position: absolute;
+  left: 5px;
+  bottom: 6px;
+  z-index: 2;
+  gap: 2px;
+}
+.composer-media .icon-btn {
+  width: 27px;
+  height: 27px;
+  border-radius: 9px;
+  color: var(--muted);
+  transition: color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+.composer-media .icon-btn svg { width: 14px; height: 14px; }
+.composer-media .icon-btn:hover { color: var(--text); background: rgba(var(--accent-rgb), 0.12); }
+.composer-media .icon-btn:active { transform: scale(0.9); }
+.composer .send-btn { width: 34px; height: 34px; margin-bottom: 2px; flex-shrink: 0; }
+.composer .send-btn svg { width: 15px; height: 15px; }
+.composer-row { margin-top: 2px; justify-content: flex-end; }
+.composer-tools { padding: 0 2px; gap: 4px; }
+.composer-tools .chip { height: 22px; padding: 0 8px; font-size: 10px; gap: 3px; }
+.composer-tools .chip svg { width: 12px; height: 12px; }
+.composer-tools .draft-chip svg { width: 10px; height: 10px; }
+.input-count { font-size: 9.5px; }
+.composer-hint { font-size: 9.5px; }
+@media (max-width: 480px) {
+  .composer-hint { display: none; }
+  .composer textarea { padding-left: 90px; }
+  .composer-tools .chip { height: 24px; padding: 0 9px; font-size: 10.5px; }
+}
