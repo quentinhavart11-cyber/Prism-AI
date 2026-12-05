@@ -25,6 +25,7 @@
     style: 'normal',
     theme: 'ember',
     fontSize: 'normal',
+    prismMode: true,
   };
 
   var THEME_OPTIONS = [

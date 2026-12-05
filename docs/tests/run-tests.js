@@ -945,6 +945,27 @@ test('v73 : temp\u00e9rature adaptative + qualit\u00e9 + perf r\u00e9seau + vers
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionn\u00e9');
 });
 
+test('v74 : Le Prisme - rayons, toggle, memoire vivante', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('function prismRaysHtml'), 'rendu des rayons');
+  assert.ok(app.includes('PRISM_RAY_DIRECTIVE'), 'directive Prisme');
+  assert.ok(app.includes('prismRaysHtml(message.content'), 'bulles refractees');
+  assert.ok(app.includes('prismRaysHtml(state.streamingText'), 'streaming refracte');
+  assert.ok(app.includes('function bindPrismToggle'), 'toggle Prisme');
+  assert.ok(app.includes('function updatePrismMemory'), 'memoire vivante');
+  const store = fs.readFileSync(path.join(__dirname, '..', 'js', 'store.js'), 'utf8');
+  assert.ok(store.includes('prismMode: true'), 'Prisme actif par defaut');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('btn-prism'), 'bouton Prisme');
+  assert.ok(html.includes('prism-memory'), 'carte memoire');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(css.includes('.ray-card') && css.includes('.ray--3'), 'styles rayons');
+  assert.ok(css.includes('.prism-memory'), 'styles memoire');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

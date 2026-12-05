@@ -134,6 +134,57 @@
       '</div>';
   }
 
+  var PRISM_RAY_DIRECTIVE = ' MODE PRISME : structure ta r\u00e9ponse en 2 \u00e0 3 rayons. Chaque rayon d\u00e9bute par une ligne commen\u00e7ant par le caract\u00e8re \u25c8 suivi du nom du rayon, par exemple \u25c8 R\u00e9ponse, \u25c8 Pourquoi, \u25c8 Action. \u25c8 R\u00e9ponse = la r\u00e9ponse directe \u00e0 la question ; \u25c8 Pourquoi = l\u2019explication simple du raisonnement ; \u25c8 Action = la prochaine \u00e9tape concr\u00e8te \u00e0 faire. Aucun texte avant le premier rayon, aucun texte apr\u00e8s le dernier.';
+
+  function hasRayMarkers(content) {
+    return /^\s*\u25c8/m.test(String(content || ''));
+  }
+
+  function prismRaysHtml(content, streaming) {
+    var raw = String(content || '');
+    if (!hasRayMarkers(raw)) return segmentsHtml(raw, streaming);
+    var lines = raw.split('\n');
+    var rays = [];
+    var cur = null;
+    var pre = [];
+    for (var i = 0; i < lines.length; i++) {
+      var m = lines[i].match(/^\s*(?:\*\*)?\u25c8\*\*\s*(.+?)\s*\*\*\s*$/) || lines[i].match(/^\s*(?:\*\*)?\u25c8\s*(.+?)\s*(?:\*\*)?\s*$/);
+      if (m) {
+        cur = { title: m[1].replace(/\*\*/g, '').trim(), body: [] };
+        rays.push(cur);
+      } else if (cur) {
+        cur.body.push(lines[i]);
+      } else {
+        pre.push(lines[i]);
+      }
+    }
+    var html = '';
+    if (pre.join('\n').trim()) html += segmentsHtml(pre.join('\n'), false);
+    for (var r = 0; r < rays.length; r++) {
+      var streamingRay = streaming && r === rays.length - 1;
+      html += '<div class="ray-card ray--' + ((r % 3) + 1) + '">' +
+        '<div class="ray-head">' + H.escapeHtml(rays[r].title) + '</div>' +
+        '<div class="ray-body">' + segmentsHtml(rays[r].body.join('\n'), streamingRay) + '</div>' +
+        '</div>';
+    }
+    return html || segmentsHtml(raw, streaming);
+  }
+
+  function updatePrismMemory() {
+    var card = $('prism-memory');
+    if (!card) return;
+    var lessons = [];
+    try { lessons = S.loadFeedback() || []; } catch (eMem) { lessons = []; }
+    if (!lessons.length) { card.classList.add('hidden'); return; }
+    var ups = lessons.filter(function (l) { return l.rating === 'up'; }).length;
+    var downs = lessons.length - ups;
+    card.innerHTML = '<span class="pm-orb" aria-hidden="true"></span>' +
+      '<div class="pm-text"><strong>\u25c8 M\u00e9moire du Prisme</strong>' +
+      '<small>' + lessons.length + ' le\u00e7on' + (lessons.length > 1 ? 's' : '') + ' retenue' + (lessons.length > 1 ? 's' : '') +
+      ' (' + ups + ' \u2713 / ' + downs + ' \u2717) \u2014 Prism adapte ses r\u00e9ponses \u00e0 ce qui a fonctionn\u00e9 avec toi.</small></div>';
+    card.classList.remove('hidden');
+  }
+
   function segmentsHtml(content, streaming) {
     var segments = P.parseMessage(content, { streaming: streaming });
     var html = '';
@@ -185,10 +236,11 @@
         '<button class="quick-chip" type="button" data-quick="Explique-moi ça plus simplement, avec une analogie">💡 Plus simple</button>' +
         '<button class="quick-chip" type="button" data-quick="Donne-moi un exemple concret">🎯 Un exemple</button>' +
         '<button class="quick-chip" type="button" data-quick="Continue et approfondis">➡️ Continue</button>' +
+        '<button class="quick-chip" type="button" data-quick="Donne-moi la prochaine \u00e9tape concr\u00e8te \u00e0 faire pour avancer">🚀 Action</button>' +
         '</div>' : '';
     return '<div class="bubble bubble--assistant">' +
       '<div class="bubble-body" data-msg-index="' + message._index + '">' +
-      segmentsHtml(message.content, isStreamingMessage) +
+      prismRaysHtml(message.content, isStreamingMessage) +
       '</div>' +
       (message.createdAt && !isStreamingMessage ? '<div class="bubble-time">' + bubbleTimeLabel(message) + '</div>' : '') +
       actions + quick + '</div>';
@@ -232,7 +284,7 @@
       pendingStreamFrame = 0;
       var body = $('message-list').querySelector('.bubble-body[data-streaming="1"]');
       if (!body) return;
-      body.innerHTML = segmentsHtml(state.streamingText, true);
+      body.innerHTML = prismRaysHtml(state.streamingText, true);
       scrollToBottom(false);
     });
   }
@@ -445,6 +497,7 @@
     var listEl = $('conversation-list');
     var settings = S.loadSettings();
     updateHomeHero();
+    updatePrismMemory();
 
     var streakBanner = $('streak-banner');
     if (streakBanner) {
@@ -695,6 +748,9 @@
     }
     if (lastUserMsg && looksLikeCodeRequest(lastUserMsg)) systemContent += CODE_DIRECTIVES;
     systemContent += ' Exigences de qualit\u00e9 : informations exactes, jamais invent\u00e9es ; structure claire en Markdown (titres courts, listes) ; complet mais sans blabla ; exemple concret quand c\'est utile.';
+    try {
+      if (S.loadSettings().prismMode !== false && !(lastUserMsg && looksLikeCodeRequest(lastUserMsg))) systemContent += PRISM_RAY_DIRECTIVE;
+    } catch (ePrism) {}
     try {
       systemContent += ' Liens utiles : app https://quentinhavart11-cyber.github.io/Prism-AI/ \u00b7 jeu https://quentinhavart11-cyber.github.io/Prism-AI/jeu.html.';
     } catch (e) {}
@@ -2483,6 +2539,25 @@
     window.speechSynthesis.speak(utter);
   }
 
+  function bindPrismToggle() {
+    var prismBtn = $('btn-prism');
+    if (!prismBtn) return;
+    var sync = function () {
+      var on = S.loadSettings().prismMode !== false;
+      prismBtn.classList.toggle('prism-on', on);
+      prismBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      prismBtn.textContent = on ? '\u25c8 Prisme ON' : '\u25c8 Prisme';
+    };
+    sync();
+    prismBtn.addEventListener('click', function () {
+      var on = !(S.loadSettings().prismMode !== false);
+      updateSetting({ prismMode: on });
+      sync();
+      renderMessages();
+      toast(on ? '\u25c8 Prisme activ\u00e9 : les r\u00e9ponses se r\u00e9fractent en rayons' : 'Prisme d\u00e9sactiv\u00e9');
+    });
+  }
+
   function bindSquadToggle() {
     var squadBtn = $('btn-squad');
     if (!squadBtn) return;
@@ -2633,6 +2708,7 @@
     bindStudio();
     bindVoice();
     bindSquadToggle();
+    bindPrismToggle();
     bindChatSearch();
     bindTutorial();
     watchColorScheme();

@@ -2144,3 +2144,71 @@ body.theme-day {
 @media (max-width: 480px) {
   .studio2-actions .chip { padding: 6px 10px; font-size: 11px; }
 }
+
+/* ---------- v74 : Le Prisme (rayons, toggle, memoire vivante) ---------- */
+.ray-card {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--accent-rgb), 0.26);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.10), rgba(var(--accent2-rgb), 0.05));
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+  animation: rayIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ray--1 { border-left: 3px solid #ffd166; animation-delay: 0.02s; }
+.ray--2 { border-left: 3px solid #4cc9f0; animation-delay: 0.10s; }
+.ray--3 { border-left: 3px solid #b388ff; animation-delay: 0.18s; }
+.ray-head {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+.ray--1 .ray-head { color: #ffd166; }
+.ray--2 .ray-head { color: #4cc9f0; }
+.ray--3 .ray-head { color: #b388ff; }
+.ray-body > :last-child { margin-bottom: 0; }
+@keyframes rayIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.chip-prism.prism-on {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.9), rgba(var(--accent2-rgb), 0.9));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.45);
+}
+.prism-memory {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--accent2-rgb), 0.35);
+  background: linear-gradient(135deg, rgba(var(--accent2-rgb), 0.12), rgba(var(--accent-rgb), 0.07));
+  animation: rayIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.pm-orb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.8);
+  animation: pmPulse 2.2s ease-in-out infinite;
+}
+@keyframes pmPulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.4); opacity: 1; }
+}
+.pm-text strong { display: block; font-size: 13px; }
+.pm-text small { opacity: 0.75; font-size: 11.5px; line-height: 1.45; }
+.quick-row .quick-chip:nth-child(1) { border-color: rgba(255, 209, 102, 0.5); }
+.quick-row .quick-chip:nth-child(2) { border-color: rgba(76, 201, 240, 0.5); }
+.quick-row .quick-chip:nth-child(3) { border-color: rgba(179, 136, 255, 0.5); }
+.quick-row .quick-chip:nth-child(4) { border-color: rgba(var(--accent-rgb), 0.5); }
+@media (prefers-reduced-motion: reduce) {
+  .ray-card, .prism-memory, .pm-orb { animation: none; }
+}
