@@ -1288,6 +1288,7 @@
       sealPendingToolMessage();
       S.saveMessages(state.activeId, state.messages);
       S.touchConversation(state.activeId);
+      buzz(14);
       try {
         var created = extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content : '');
         if (created && addCreation(conversation.title || 'Creation', created, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajoute a tes Creations !');
@@ -1726,6 +1727,15 @@
         var chip = event.currentTarget;
         if (chip.getAttribute('data-attach') === '1') {
           var picker = $('attach-file');
+          var apPrompt = chip.getAttribute('data-attach-prompt');
+          if (apPrompt) {
+            var apInput = $('message-input');
+            apInput.value = apPrompt;
+            autoResizeInput();
+            updateSendButtonState();
+            S.saveDraft(state.activeId, apPrompt);
+            updateDraftChip();
+          }
           if (picker) picker.click();
           return;
         }

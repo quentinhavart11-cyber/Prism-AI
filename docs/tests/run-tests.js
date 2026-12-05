@@ -948,6 +948,22 @@ test('v79 : jeu Prism Memo autonome (credits partages avec Reflex)', () => {
   assert.ok(sw.includes("'./memo.html'"), 'memo.html dans le shell du SW');
 });
 
+test('v81 : carte Traduire une photo + retour haptique', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(html.includes('Traduire une photo'), 'carte mission presente');
+  assert.ok(html.includes('data-attach-prompt'), 'attribut prompt pre-rempli present');
+  assert.ok(html.includes('traduis en français tout le texte qu’elle contient'), 'prompt de traduction photo');
+  assert.ok(app.includes('data-attach-prompt'), 'handler lit le prompt pre-rempli');
+  assert.ok(app.includes('apPrompt'), 'gestion du prompt pre-rempli');
+  assert.ok(app.includes('S.saveDraft(state.activeId, apPrompt)'), 'brouillon sauvegarde');
+  assert.ok(app.includes('buzz(14);'), 'retour haptique de reception');
+  assert.ok(/v\d+/.test(html), 'badge version generique');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
 test('v79 : polish professionnel (CSS)', () => {
   const fs = require('fs');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
