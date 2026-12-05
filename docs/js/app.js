@@ -821,6 +821,8 @@
 
   /* ---------- Envoi + streaming ---------- */
 
+  var swPendingReload = false;
+
   function setStreamingUi(streaming) {
     state.streaming = streaming;
     var btn = $('btn-send');
@@ -830,6 +832,10 @@
     $('icon-stop').classList.toggle('hidden', !streaming);
     btn.disabled = streaming ? false : input.value.trim().length === 0;
     btn.setAttribute('aria-label', streaming ? 'Arrêter' : 'Envoyer');
+    if (!streaming && swPendingReload) {
+      swPendingReload = false;
+      setTimeout(function () { location.reload(); }, 600);
+    }
   }
 
   /* ---------- v70 : cerveau de codeur ---------- */
@@ -3544,8 +3550,15 @@
         }
       }).catch(function () {});
       var swReloaded = false;
+      var hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
         if (swReloaded) return;
+        if (!hadController) { hadController = true; return; }
+        if (state.streaming) {
+          swPendingReload = true;
+          toast('\u21bb\ufe0f Nouvelle version de Prism pr\u00eate \u2014 elle s\u2019appliquera d\u00e8s la fin de la r\u00e9ponse en cours.');
+          return;
+        }
         swReloaded = true;
         location.reload();
       });
