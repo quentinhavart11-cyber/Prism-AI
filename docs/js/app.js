@@ -2311,19 +2311,11 @@
         }
       });
     }
-    var chatList = $('message-list');
-    var scrollBtn = $('btn-scroll-bottom');
-    if (chatList && scrollBtn) {
-      chatList.addEventListener('scroll', function () {
-        scrollBtn.classList.toggle('hidden', isNearBottom(chatList));
-      }, { passive: true });
-      scrollBtn.addEventListener('click', function () {
-        scrollToBottom(true);
-        scrollBtn.classList.add('hidden');
-      });
-    }
     window.addEventListener('offline', function () { toast('Hors ligne : v\u00e9rifie ta connexion.'); });
     window.addEventListener('online', function () { toast('Connexion retrouv\u00e9e \u2728'); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) flushDraftSave();
+    });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) return;
       if (state.streaming) {
