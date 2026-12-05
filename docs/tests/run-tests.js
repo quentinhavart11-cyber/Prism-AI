@@ -2199,6 +2199,22 @@ test('v146 : composeur redessine - champ en haut, rangee de gros boutons en bas'
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
 
+test('v147 : un seul menu ouvert a la fois - les menus ne se superposent plus', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('function closeAllMenus()'), 'fermeture centralisee de tous les menus');
+  assert.ok(/function openModeOverlayInner\(\) \{\s*var existing = document\.getElementById\('mode-overlay'\);\s*if \(existing\) existing\.remove\(\);\s*closeAllMenus\(\);/.test(app), 'ouvrir le menu des modes ferme tous les autres menus');
+  assert.ok(/var existing = document\.getElementById\('report-overlay'\);\s*if \(existing\) existing\.remove\(\);\s*closeAllMenus\(\);/.test(app), 'ouvrir le signalement ferme tous les autres menus');
+  assert.ok(app.includes("var willOpen = topbarMenu.classList.contains('hidden');"), 'le menu trois points ferme les overlays avant de souvrir');
+  assert.ok(app.includes('closeAllMenus();') && !/function showView[\s\S]*?closeTopbarMenu\(\);[\s\S]*?var titles/.test(app), 'changer de vue ferme tous les menus');
+  assert.ok(/\.topbar-menu \{[\s\S]*?max-height: 72vh;/.test(css), 'menu trois points jamais plus haut que lecran, il defile');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

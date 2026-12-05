@@ -2959,6 +2959,9 @@ body.chat-active #view-chat {
   flex-direction: column;
   gap: 2px;
   min-width: 230px;
+  max-height: 72vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   background: rgba(18, 18, 28, 0.97);
   border: 1px solid rgba(42, 42, 60, 0.8);

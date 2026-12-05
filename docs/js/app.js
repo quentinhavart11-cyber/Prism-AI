@@ -451,6 +451,15 @@
     var m = $('topbar-menu');
     if (m) m.classList.add('hidden');
   }
+  function closeAllMenus() {
+    closeTopbarMenu();
+    try {
+      var mo = document.getElementById('mode-overlay');
+      if (mo) mo.remove();
+      var ro = document.getElementById('report-overlay');
+      if (ro) ro.remove();
+    } catch (eMenus) { /* ignore */ }
+  }
 
   var wakeLock = null;
   function requestWakeLock() {
@@ -485,7 +494,7 @@
     if ($('btn-more')) $('btn-more').classList.toggle('hidden', name !== 'chat');
     if ($('btn-home-chat')) $('btn-home-chat').classList.toggle('hidden', name !== 'chat');
     if ($('btn-mode')) $('btn-mode').classList.toggle('hidden', name !== 'chat');
-    closeTopbarMenu();
+    closeAllMenus();
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger', studio: '🖼️ Créations' };
     titles.revisions = '📚 Fiches';
     $('topbar-title').textContent = titles[name];
@@ -2584,6 +2593,15 @@
     if (moreBtn && topbarMenu) {
       moreBtn.addEventListener('click', function (event) {
         event.stopPropagation();
+        var willOpen = topbarMenu.classList.contains('hidden');
+        if (willOpen) {
+          try {
+            var openOverlay = document.getElementById('mode-overlay');
+            if (openOverlay) openOverlay.remove();
+            var openReport = document.getElementById('report-overlay');
+            if (openReport) openReport.remove();
+          } catch (eMore) { /* ignore */ }
+        }
         topbarMenu.classList.toggle('hidden');
       });
       topbarMenu.addEventListener('click', function () { closeTopbarMenu(); });
@@ -3895,6 +3913,7 @@
   function openReportDialog(content) {
     var existing = document.getElementById('report-overlay');
     if (existing) existing.remove();
+    closeAllMenus();
     var overlay = document.createElement('div');
     overlay.id = 'report-overlay';
     overlay.className = 'mode-overlay';
@@ -3952,6 +3971,7 @@
   function openModeOverlayInner() {
     var existing = document.getElementById('mode-overlay');
     if (existing) existing.remove();
+    closeAllMenus();
     var active = currentMode();
     var overlay = document.createElement('div');
     overlay.id = 'mode-overlay';
