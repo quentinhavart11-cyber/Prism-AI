@@ -1457,7 +1457,7 @@ test('v105 : mode ingenieur (plan, robustesse, auto-controle) + modeles de code 
   assert.ok(app.includes('un r\\u00e9sultat partiel est un \\u00e9chec'), 'exigence de completude');
   assert.ok(free.includes("CODE_MODEL_CHAIN = ['qwen-coder', 'openai-large', 'openai']"), 'chaine de modeles code specialisee');
   assert.ok(app.includes('codeTurn ? F.CODE_MODEL_CHAIN :'), 'selection de modeles pour les tours code');
-  assert.ok(free.includes('var models = (params.models && params.models.length) ? params.models : MODEL_CHAIN;'), 'chaine par defaut conservee hors code');
+  assert.ok(free.includes('var preferred = (params.models && params.models.length) ? params.models : MODEL_CHAIN;'), 'chaine par defaut conservee hors code');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
@@ -1485,10 +1485,10 @@ test('v107 : verificateur de syntaxe du code livre + bouton Reparer', () => {
   assert.ok(app.includes('function validateHtmlScripts'), 'validateur de syntaxe present');
   assert.ok(app.includes('new Function(code)'), 'compilation sans execution du script extrait');
   assert.ok(app.includes('function repairDeliveredCode'), 'fonction de reparation');
-  assert.ok(app.includes("$('btn-repair-code').addEventListener('click', repairDeliveredCode)"), 'bouton reparer branche');
+  assert.ok(app.includes("if (state.lastTruncated && !state.lastSyntaxError) finishTruncatedCode();") && app.includes('function repairDeliveredCode'), 'bouton reparer/terminer branche');
   assert.ok(app.includes('state.lastSyntaxError = created ? validateHtmlScripts(created) : null;'), 'validation branchee a la fin de stream');
   assert.ok(html.includes('id="repair-bar"') && html.includes('id="btn-repair-code"'), 'barre de reparation dans le HTML');
-  assert.ok(app.includes("repairBar.classList.toggle('hidden', !state.lastSyntaxError)"), 'affichage conditionnel de la barre');
+  assert.ok(app.includes("repairBar.classList.toggle('hidden', !state.lastSyntaxError && !state.lastTruncated)"), 'affichage conditionnel de la barre');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
@@ -1610,6 +1610,25 @@ test('v114 : topbar claire (menu plus), fond et rapidite', () => {
   assert.ok(free.includes('FAST_MODEL_CHAIN') && app.includes('F.FAST_MODEL_CHAIN'), 'chaine rapide pour les questions simples');
   assert.ok(app.includes('function looksLikeSimpleChat'), 'detection des questions simples');
   assert.ok(html.includes('https://image.pollinations.ai'), 'preconnect du moteur d images');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
+test('v115 : moteur auto-adaptatif (decouverte du modele), budget 16k, code jamais coupe sans solution', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const free = fs.readFileSync(path.join(__dirname, '..', 'js', 'free.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(free.includes('function discoverModels') && free.includes('/models'), 'decouverte du modele serveur en direct');
+  assert.ok(free.includes('prism-free-models'), 'modele decouvert garde en cache local');
+  assert.ok(free.includes('function resolveModels'), 'chaines remplacees par le modele reel du serveur');
+  assert.ok(free.includes("free_toobig") && free.includes('413'), 'erreur 413/422 mappee (limite 16 000 caracteres)');
+  assert.ok(app.includes('function applyPromptBudget') && app.includes('FREE_PROMPT_CHAR_LIMIT'), 'budget de prompt enforce cote app');
+  assert.ok(app.includes("type === 'free_toobig' && attempt < 2"), 'rejeu automatique avec historique allegé si trop gros');
+  assert.ok(app.includes("case 'free_toobig'"), 'message clair pour demande trop grosse');
+  assert.ok(app.includes('function finishTruncatedCode') && app.includes("state.lastTruncated = !!(created && !/<\\/html>/i.test(created))"), 'code coupe detecte + continuation proposee');
+  assert.ok(html.includes('Corriger ou terminer le code'), 'bouton reparer/terminer clair');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
