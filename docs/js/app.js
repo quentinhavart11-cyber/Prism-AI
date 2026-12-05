@@ -90,7 +90,10 @@
       case 'local_download': return "Premi\u00e8re utilisation du mode sans compte : il faut Internet une fois pour t\u00e9l\u00e9charger le mod\u00e8le (~350 Mo). Reconnecte-toi puis r\u00e9essaie.";
       case 'local_runtime': return "Le moteur local a rencontr\u00e9 un probl\u00e8me. R\u00e9essaie, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
       case 'local_timeout': return "Le d\u00e9marrage de l'IA a trop dur\u00e9 (plus de 3 minutes). Appuie sur \u00ab \u21bb R\u00e9essayer \u00bb : la deuxi\u00e8me fois est plus rapide, le mod\u00e8le est d\u00e9j\u00e0 t\u00e9l\u00e9charg\u00e9.";
-      case 'free_rate': return "Le service gratuit est un peu occup\u00e9. Attends " + Math.max(5, Math.ceil(error.retryAfterSeconds || 20)) + " secondes puis r\u00e9essaie.";
+      case 'free_rate': return (error.retryAfterSeconds && error.retryAfterSeconds > 300)
+        ? "Limite du jour du moteur gratuit atteinte (100 r\u00e9ponses/jour, remise \u00e0 z\u00e9ro vers minuit UTC). En attendant : le mode Local dans R\u00e9glages est illimit\u00e9 \u2014 ou reviens plus tard."
+        : "Le service gratuit est un peu occup\u00e9. Attends " + Math.max(5, Math.ceil(error.retryAfterSeconds || 20)) + " secondes puis r\u00e9essaie.";
+      case 'free_toobig': return "Demande trop grosse pour le moteur gratuit (limite \u2248 4 000 tokens). Appuie sur \u00ab \u21bb R\u00e9essayer \u00bb : Prism renverra une version all\u00e9g\u00e9e de la conversation.";
       case 'image_rate': return "Le g\u00e9n\u00e9rateur d'images gratuit autorise une image toutes les ~45 secondes \u2014 r\u00e9essaie dans une minute.";
       case 'free_server': return "Le service gratuit n'a pas répondu (3 méthodes essayées). Attends ~30 secondes ou appuie sur « ↻ Réessayer » — ça marche souvent au 2e coup.";
       case 'payment': return "Ton compte cloud n'a pas de cr\u00e9dits activ\u00e9s. Active le plan gratuit sur la console du fournisseur \u2014 ou appuie sur \u00ab Passer au mode sans compte \u00bb ci-dessous.";
@@ -1086,7 +1089,7 @@
     var bar = $('retry-bar');
     if (bar) bar.classList.toggle('hidden', !state.lastFailedText);
     var repairBar = $('repair-bar');
-    if (repairBar) repairBar.classList.toggle('hidden', !state.lastSyntaxError);
+    if (repairBar) repairBar.classList.toggle('hidden', !state.lastSyntaxError && !state.lastTruncated);
   }
 
   function validateHtmlScripts(html) {
@@ -1108,6 +1111,16 @@
     input.value = "Ton dernier code livré a une erreur de syntaxe : « " + err + " ». Relis-le, corrige-la, et redonne le fichier complet corrigé en un seul bloc de code.";
     updateSendButtonState();
     state.lastSyntaxError = null;
+    updateRetryBar();
+    sendCurrentInput();
+  }
+
+  function finishTruncatedCode() {
+    if (!state.lastTruncated) return;
+    var input = $('message-input');
+    input.value = "Ta r\u00e9ponse pr\u00e9c\u00e9dente a \u00e9t\u00e9 coup\u00e9e par la limite du moteur gratuit. Reprends exactement l\u00e0 o\u00f9 tu t'es arr\u00eat\u00e9, sans r\u00e9p\u00e9ter ce qui existe d\u00e9j\u00e0, et redonne le fichier HTML complet final en un seul bloc de code, correctement ferm\u00e9 (</html>).";
+    updateSendButtonState();
+    state.lastTruncated = false;
     updateRetryBar();
     sendCurrentInput();
   }
@@ -1364,13 +1377,68 @@
     }
   }
 
-  async function streamFreeTurn(conversation, settings, attempt) {
+  var FREE_PROMPT_CHAR_LIMIT = 15000;
+  function applyPromptBudget(messages, ultraTrim) {
+    try {
+      var totalLen = function (list) {
+        var n = 0;
+        for (var i = 0; i < list.length; i++) {
+          var c = list[i].content;
+          n += typeof c === 'string' ? c.length : JSON.stringify(c || '').length;
+        }
+        return n;
+      };
+      var list = messages.slice();
+      if (ultraTrim && list.length > 2) list = [list[0]].concat(list.slice(-2));
+      var guard = 0;
+      while (totalLen(list) > FREE_PROMPT_CHAR_LIMIT && list.length > 2 && guard < 40) {
+        var dropIdx = -1;
+        for (var i = 1; i < list.length - 1; i++) { if (list[i].role !== 'system') { dropIdx = i; break; } }
+        if (dropIdx === -1) break;
+        list.splice(dropIdx, 1);
+        guard += 1;
+      }
+      for (var j = 1; j < list.length; j++) {
+        var c2 = list[j].content;
+        if (typeof c2 === 'string' && c2.length > 6000) {
+          list[j] = Object.assign({}, list[j], { content: c2.slice(0, ultraTrim ? 3000 : 6000) + '\u2026 [tronqu\u00e9 : limite du moteur gratuit]' });
+        }
+      }
+      return list;
+    } catch (eB) { return messages; }
+  }
+
+  var FREE_DAILY_LIMIT = 100;
+  function freeUsageKey() {
+    var d = new Date();
+    return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate();
+  }
+  function getFreeUsage() {
+    try {
+      var raw = JSON.parse(localStorage.getItem('prism-free-usage') || 'null');
+      if (raw && raw.day === freeUsageKey()) return Number(raw.count) || 0;
+    } catch (eU) {}
+    return 0;
+  }
+  function bumpFreeUsage() {
+    var count = getFreeUsage() + 1;
+    try { localStorage.setItem('prism-free-usage', JSON.stringify({ day: freeUsageKey(), count: count })); } catch (eU) {}
+    if (count === Math.floor(FREE_DAILY_LIMIT * 0.8)) {
+      toast('\u26A1 Il te reste ~' + (FREE_DAILY_LIMIT - count) + ' r\u00e9ponses gratuites aujourd\u2019hui (remise \u00e0 z\u00e9ro vers minuit UTC). Astuce : le mode Local dans R\u00e9glages est illimit\u00e9.');
+    } else if (count >= FREE_DAILY_LIMIT) {
+      toast('\U0001F4C5 Limite du jour du moteur gratuit atteinte (100/jour). Le mode Local (R\u00e9glages) est illimit\u00e9 et marche m\u00eame sans Internet.');
+    }
+    return count;
+  }
+
+  async function streamFreeTurn(conversation, settings, attempt, ultraTrim) {
     attempt = attempt || 0;
     var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
     if (messages.length > 21) messages = [messages[0]].concat(messages.slice(-20));
     if (messages.length && messages[0].role === 'system') {
       messages[0].content += ' Structure tes r\u00e9ponses en Markdown (titres courts, listes, blocs de code avec le langage). Va droit au but : complet mais sans blabla.';
     }
+    messages = applyPromptBudget(messages, ultraTrim);
     startFreeStatus();
     try {
       var codeTurn = false;
@@ -1399,11 +1467,14 @@
       });
     } catch (err) {
       var type = err && err.prismaError && err.prismaError.type;
-      if (type === 'free_rate' && attempt < 3 && state.streaming) {
+      if (type === 'free_rate' && attempt < 3 && !(err.prismaError.retryAfterSeconds > 300) && state.streaming) {
         await waitFreeSlot(err.prismaError.retryAfterSeconds, attempt);
         if (state.controller && state.controller.signal.aborted) throw cancelledError();
         buzz(10);
         return streamFreeTurn(conversation, settings, attempt + 1);
+      }
+      if (type === 'free_toobig' && attempt < 2 && state.streaming) {
+        return streamFreeTurn(conversation, settings, attempt + 1, true);
       }
       if (type === 'free_server' && attempt < 3 && state.streaming) {
         await new Promise(function (resolve) { setTimeout(resolve, 1500); });
@@ -1594,6 +1665,7 @@
     state.lastPersistAt = Date.now();
     state.controller = new AbortController();
     requestWakeLock();
+    state.lastTruncated = false;
 
     var turnStart = Date.now();
 
@@ -1642,11 +1714,14 @@
       sealPendingToolMessage();
       S.saveMessages(state.activeId, state.messages);
       S.touchConversation(state.activeId);
+      if (settings.engine === 'free' && !imageTurn) bumpFreeUsage();
       buzz(14);
       try {
         var created = extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content : '');
         if (created && addCreation(conversation.title || 'Creation', created, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajoute a tes Creations !');
         state.lastSyntaxError = created ? validateHtmlScripts(created) : null;
+        state.lastTruncated = !!(created && !/<\/html>/i.test(created));
+        if (state.lastTruncated) toast('\u2702\uFE0F Code coup\u00e9 par la limite du moteur \u2014 touche \u00ab Terminer le code \u00bb.');
       } catch (eCr) { state.lastSyntaxError = null; }
       state.lastFailedText = null;
       updateRetryBar();
@@ -2165,7 +2240,10 @@
     }
     state.retryLastFailed = retryLastFailed;
     $('btn-retry').addEventListener('click', retryLastFailed);
-    $('btn-repair-code').addEventListener('click', repairDeliveredCode);
+    $('btn-repair-code').addEventListener('click', function () {
+      if (state.lastTruncated && !state.lastSyntaxError) finishTruncatedCode();
+      else repairDeliveredCode();
+    });
     $('btn-pay-local').addEventListener('click', function () {
       updateSetting({ engine: 'free' });
       updatePaymentBar(false);
@@ -2794,7 +2872,7 @@
   /* ---------- Creations : galerie des jeux et sites generes ---------- */
 
   var CREATIONS_KEY = 'prism_creations';
-  var CREATIONS_MAX = 30;
+  var CREATIONS_MAX = 60;
 
   function loadCreations() {
     try {

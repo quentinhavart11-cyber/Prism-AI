@@ -24,6 +24,42 @@
   var TRANSIENT_RETRY_DELAY_MS = 800;
   var TYPING_DELAY_MS = 12;
   var GET_MAX_CHARS = 3000;
+  var DISCOVER_TTL_MS = 24 * 60 * 60 * 1000;
+  var discoveredModel = '';
+  var discovering = null;
+  try {
+    var cachedModels = global.localStorage ? global.localStorage.getItem('prism-free-models') : '';
+    if (cachedModels) {
+      var parsedModels = JSON.parse(cachedModels);
+      if (parsedModels && parsedModels.model && Date.now() - parsedModels.at < DISCOVER_TTL_MS) discoveredModel = parsedModels.model;
+    }
+  } catch (eDisc) {}
+  function discoverModels() {
+    if (discoveredModel) return Promise.resolve(discoveredModel);
+    if (discovering) return discovering;
+    discovering = fetchWithTimeout(HOST + '/models', { method: 'GET' }, 4000, null)
+      .then(function (r) { return r && r.ok ? r.json() : null; })
+      .then(function (list) {
+        var id = '';
+        if (Array.isArray(list) && list.length) {
+          var first = list[0];
+          if (typeof first === 'string') id = first;
+          else if (first && typeof first === 'object') id = first.name || first.id || first.model || '';
+        }
+        if (id) {
+          discoveredModel = id;
+          try { global.localStorage.setItem('prism-free-models', JSON.stringify({ model: id, at: Date.now() })); } catch (eSave) {}
+        }
+        discovering = null;
+        return id;
+      })
+      .catch(function () { discovering = null; return ''; });
+    return discovering;
+  }
+  function resolveModels(preferred) {
+    if (discoveredModel) return [discoveredModel, discoveredModel, discoveredModel];
+    return preferred || MODEL_CHAIN;
+  }
 
   function prismError(type, extra) {
     var err = new Error(type);
@@ -145,6 +181,7 @@
     var errObj = obj && obj.error ? obj.error : null;
     var msg = typeof errObj === 'string' ? errObj : (errObj && errObj.message) || '';
     if (/rate|limit|quota/i.test(msg)) throw prismError('free_rate', { status: 429 });
+    if (/too large|413|422|16,000|16000/i.test(msg)) throw prismError('free_toobig', { status: 413, detail: String(msg).slice(0, 200) });
     throw prismError('free_server', { status: 0, detail: String(msg).slice(0, 200) });
   }
 
@@ -153,6 +190,9 @@
     try { retryAfter = Number(response.headers.get('retry-after')) || 0; } catch (e) { /* ignore */ }
     if (response.status === 402 || response.status === 429) {
       throw prismError('free_rate', { status: response.status, retryAfterSeconds: retryAfter });
+    }
+    if (response.status === 413 || response.status === 422) {
+      throw prismError('free_toobig', { status: response.status });
     }
     throw prismError('free_server', { status: response.status });
   }
@@ -342,7 +382,8 @@
     var onDelta = params.onDelta;
     var onReady = params.onReady;
     var onActivity = params.onActivity;
-    var models = (params.models && params.models.length) ? params.models : MODEL_CHAIN;
+    var preferred = (params.models && params.models.length) ? params.models : MODEL_CHAIN;
+    var models = preferred;
 
     var emitted = false;
     var announce = function (chunk) {
@@ -361,6 +402,9 @@
       if (err && err.prismaError && err.prismaError.type === 'free_rate') rateLimited = true;
       if (!lastError || priority(err) > priority(lastError)) lastError = err;
     };
+
+    try { await discoverModels(); } catch (eDisc2) {}
+    models = resolveModels(preferred);
 
     var attempt = 0;
     while (true) {
@@ -419,6 +463,8 @@
   var api = {
     isSupported: isSupported,
     streamFree: streamFree,
+    discoverModels: discoverModels,
+    resolveModels: resolveModels,
     HOST: HOST,
     MODEL: MODEL,
     MODEL_CHAIN: MODEL_CHAIN,
