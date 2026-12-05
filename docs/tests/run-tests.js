@@ -783,7 +783,7 @@ test('Creations : suppression et nouvelle creation', () => {
   const fs = require('fs');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   assert.ok(app.includes("closest('.cr-del')"), 'bouton supprimer branche');
-  assert.ok(app.includes("Creation supprimee."), 'confirmation suppression');
+  assert.ok(app.includes("Cr\u00e9ation supprim\u00e9e."), 'confirmation suppression');
   assert.ok(app.includes("$('btn-cr-new')"), 'bouton nouvelle creation branche');
 });
 
@@ -895,7 +895,7 @@ test('v79 : galerie Creations remplace le Studio', () => {
   for (const id of ['view-studio', 'creations-grid', 'creations-count', 'creations-empty', 'btn-cr-new']) {
     assert.ok(html.includes('id="' + id + '"'), 'ID ' + id);
   }
-  assert.ok(html.includes('Creations'), 'onglet Creations');
+  assert.ok(html.includes('Cr\u00e9ations'), 'onglet Creations');
   assert.ok(!html.includes('id="studio-tabs"'), 'ancien Studio retire du HTML');
   assert.ok(app.includes("CREATIONS_KEY = 'prism_creations'"), 'cle localStorage creations');
   assert.ok(app.includes('function loadCreations'), 'chargement creations');
@@ -917,7 +917,7 @@ test('v79 : capture automatique des creations dans la conversation', () => {
   const fs = require('fs');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   assert.ok(app.includes('extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content'), 'capture apres reponse');
-  assert.ok(app.includes('Ajoute a tes Creations'), 'toast de capture');
+  assert.ok(app.includes('Ajout\u00e9 \u00e0 tes Cr\u00e9ations'), 'toast de capture');
   assert.ok(app.includes('.cr-play'), 'bouton ouvrir');
   assert.ok(app.includes("Z.zip({ 'creation.html': item.code })"), 'export ZIP');
   assert.ok(app.includes('data-to-studio'), 'bouton Sauver present');
@@ -1093,7 +1093,7 @@ test('v89 : peigne fin - export ZIP robuste, continuation cloud, apercu fermable
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(!/[^.\w]PrismZip\./.test(app), 'PrismZip toujours utilise via window.PrismZip');
   assert.ok(app.includes("var data = Z.zip({ 'creation.html': item.code })"), 'export ZIP synchrone (zip() renvoie un Uint8Array)');
-  assert.ok(app.includes("Creation telechargee en ZIP"), 'confirmation d export ZIP');
+  assert.ok(app.includes("Cr\u00e9ation t\u00e9l\u00e9charg\u00e9e en ZIP"), 'confirmation d export ZIP');
   assert.ok(mistral.includes('return { finishReason: lastFinishReason }'), 'streamChat renvoie finishReason');
   assert.ok(app.includes('onPreviewKey'), 'apercu fermable au clavier');
   assert.ok(app.includes('queueDraftSave'), 'brouillon ecrit avec parcimonie');
@@ -1659,6 +1659,22 @@ test('v117 : compagnon Shadow Fight (expert franchise integre, detection, puce a
   assert.ok(app.includes('looksLikeShadowFight(lastUserMsg)) systemContent += SHADOW_FIGHT_DIRECTIVES;'), 'directives branchees dans le prompt systeme');
   assert.ok(app.includes('plut\\u00f4t que d\\u2019inventer'), 'anti-invention conserve');
   assert.ok(html.includes('Shadow Fight') && html.includes('\ud83e\udd4b'), 'puce Shadow Fight sur l accueil');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
+test('v118 : finition professionnelle (francais impeccable, titres de conversations propres)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(html.includes('<span class="tab-label">Cr\u00e9ations</span>'), 'onglet Creations avec accent');
+  assert.ok(!html.includes('small>Creations</small>'), 'puce accueil avec accent');
+  assert.ok(html.includes('aria-label="Jouer \u00e0 Prism Memo"'), 'aria-labels accents');
+  assert.ok(app.includes('function cleanConversationTitle') && app.includes('cleanConversationTitle(P.deriveTitle(text))'), 'titres de conversations nettoyes');
+  assert.ok(/reprenons le projet/i.test(app), 'prefixe de continuation retire des titres');
+  assert.ok(app.includes("Ajout\u00e9 \u00e0 tes Cr\u00e9ations"), 'toasts avec accents');
+  assert.ok(!app.includes(" ' creations'"), 'compteur creations avec accent');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });

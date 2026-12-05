@@ -1667,7 +1667,7 @@
 
     var isFirstExchange = conversation.title === 'Nouvelle conversation';
     if (isFirstExchange) {
-      var title = P.deriveTitle(text);
+      var title = cleanConversationTitle(P.deriveTitle(text));
       S.touchConversation(conversation.id, { title: title });
       $('topbar-title').textContent = title;
     }
@@ -1735,7 +1735,7 @@
       buzz(14);
       try {
         var created = extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content : '');
-        if (created && addCreation(conversation.title || 'Creation', created, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajoute a tes Creations !');
+        if (created && addCreation(conversation.title || 'Creation', created, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajouté à tes Créations !');
         state.lastSyntaxError = created ? validateHtmlScripts(created) : null;
         state.lastTruncated = !!(created && !/<\/html>/i.test(created));
         if (state.lastTruncated) toast('\u2702\uFE0F Code coup\u00e9 par la limite du moteur \u2014 touche \u00ab Terminer le code \u00bb.');
@@ -2324,7 +2324,7 @@
         crName = crName.trim().slice(0, 60) || 'creation' + crExt;
         addCreation(crName, crCodeText, state.activeId);
         renderCreations();
-        toast('\ud83d\uddbc\ufe0f Ajoute a tes Creations !');
+        toast('\ud83d\uddbc\ufe0f Ajouté à tes Créations !');
         return;
       }
       var speakBtn = event.target.closest('[data-speak]');
@@ -2903,6 +2903,15 @@
     try { localStorage.setItem(CREATIONS_KEY, JSON.stringify(list.slice(-CREATIONS_MAX))); } catch (eQ) {}
   }
 
+  function cleanConversationTitle(title) {
+    var t = String(title || '').trim();
+    t = t.replace(/^(reprenons le projet|continuons le projet|reprends le projet|on continue le projet)\s*("«“)?/i, '');
+    t = t.replace(/^(creer|code-moi|fais-moi|cree)\s+/i, '');
+    t = t.replace(/["«”»]/g, '').replace(/\s{2,}/g, ' ').trim();
+    if (!t || t.length < 3) return 'Nouvelle conversation';
+    return t.length > 48 ? t.slice(0, 48) + '…' : t;
+  }
+
   function deriveCreationName(name, code) {
     var n = String(name || '').trim();
     var generic = !n || n.length < 4 ||
@@ -2954,7 +2963,7 @@
     if (!grid) return;
     var list = loadCreations().slice().reverse();
     var stats = $('creations-count');
-    if (stats) stats.textContent = list.length + (list.length > 1 ? ' creations' : ' creation');
+    if (stats) stats.textContent = list.length + (list.length > 1 ? ' créations' : ' création');
     var empty = $('creations-empty');
     if (empty) empty.classList.toggle('hidden', list.length > 0);
     var html = '';
@@ -3021,13 +3030,13 @@
           a.click();
           a.remove();
           setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-          toast('\ud83d\udcbe Creation telechargee en ZIP !');
+          toast('\ud83d\udcbe Création téléchargée en ZIP !');
         } catch (eZ) { toast('Export impossible, reessaie.'); }
       } else if (event.target.closest('.cr-del')) {
         var next = loadCreations().filter(function (c) { return c.id !== item.id; });
         saveCreations(next);
         renderCreations();
-        toast('Creation supprimee.');
+        toast('Création supprimée.');
       } else {
         openCodePreview(item.code);
       }
