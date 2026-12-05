@@ -919,7 +919,7 @@ test('v79 : capture automatique des creations dans la conversation', () => {
   assert.ok(app.includes('extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content'), 'capture apres reponse');
   assert.ok(app.includes('Ajoute a tes Creations'), 'toast de capture');
   assert.ok(app.includes('.cr-play'), 'bouton ouvrir');
-  assert.ok(app.includes('PrismZip.zip({ \'creation.html\': item.code })'), 'export ZIP');
+  assert.ok(app.includes("Z.zip({ 'creation.html': item.code })"), 'export ZIP');
   assert.ok(app.includes('data-to-studio'), 'bouton Sauver present');
   assert.ok(!app.includes("window.prompt('Nom du fichier dans le Studio"), 'ancien prompt Studio supprime');
 });
@@ -1083,6 +1083,23 @@ test('v88 : moteur fiable (mod\u00e8le mort retir\u00e9) + grand champ d\u2019\u
   assert.ok(app.includes('Attends ~30 secondes') || app.includes('R\u00e9essayer'), 'message d\u2019attente clair sur limite gratuite');
   assert.ok(/v\d+/.test(html), 'badge version generique');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
+test('v89 : peigne fin - export ZIP robuste, continuation cloud, apercu fermable, brouillon econome', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const mistral = fs.readFileSync(path.join(__dirname, '..', 'js', 'mistral.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(!/[^.\w]PrismZip\./.test(app), 'PrismZip toujours utilise via window.PrismZip');
+  assert.ok(app.includes("var data = Z.zip({ 'creation.html': item.code })"), 'export ZIP synchrone (zip() renvoie un Uint8Array)');
+  assert.ok(app.includes("Creation telechargee en ZIP"), 'confirmation d export ZIP');
+  assert.ok(mistral.includes('return { finishReason: lastFinishReason }'), 'streamChat renvoie finishReason');
+  assert.ok(app.includes('onPreviewKey'), 'apercu fermable au clavier');
+  assert.ok(app.includes('queueDraftSave'), 'brouillon ecrit avec parcimonie');
+  assert.ok(app.includes("addEventListener('pagehide'"), 'brouillon flushe en sortie de page');
+  assert.ok(css.includes('overscroll-behavior: contain'), 'defilement du chat sans tirer la page');
+  assert.ok(/v\d+/.test(html), 'badge version generique');
 });
 
 test('v79 : polish professionnel (CSS)', () => {

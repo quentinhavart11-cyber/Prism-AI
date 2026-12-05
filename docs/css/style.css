@@ -472,6 +472,7 @@ body:has(#tabbar:not(.hidden)) .view { min-height: calc(100vh - 66px - 76px); }
 .message-list {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 18px 2px 10px;
   display: flex;
   flex-direction: column;

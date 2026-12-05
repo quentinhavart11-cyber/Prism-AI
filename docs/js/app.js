@@ -778,7 +778,14 @@
       '<iframe class="code-preview-frame" sandbox="allow-scripts allow-pointer-lock" title="Aper\u00e7u du code"></iframe>';
     document.body.appendChild(overlay);
     overlay.querySelector('iframe').srcdoc = code;
-    overlay.querySelector('.code-preview-close').addEventListener('click', function () { overlay.remove(); });
+    function closePreview() {
+      document.removeEventListener('keydown', onPreviewKey);
+      overlay.remove();
+    }
+    function onPreviewKey(event) { if (event.key === 'Escape') closePreview(); }
+    overlay.querySelector('.code-preview-close').addEventListener('click', closePreview);
+    overlay.addEventListener('click', function (event) { if (event.target === overlay) closePreview(); });
+    document.addEventListener('keydown', onPreviewKey);
   }
 
   function buildApiMessages(conversation, history) {
@@ -1210,6 +1217,7 @@
     input.value = '';
     autoResizeInput();
     buzz(8);
+    if (draftSaveTimer) { clearTimeout(draftSaveTimer); draftSaveTimer = null; }
     S.clearDraft(state.activeId);
     await runTurn(text);
   }
@@ -1546,6 +1554,22 @@
     input.style.height = Math.min(input.scrollHeight, 240) + 'px';
   }
 
+  var draftSaveTimer = null;
+  function queueDraftSave(text) {
+    if (draftSaveTimer) clearTimeout(draftSaveTimer);
+    draftSaveTimer = setTimeout(function () {
+      draftSaveTimer = null;
+      S.saveDraft(state.activeId, text);
+    }, 300);
+  }
+  function flushDraftSave() {
+    if (!draftSaveTimer) return;
+    clearTimeout(draftSaveTimer);
+    draftSaveTimer = null;
+    var input = $('message-input');
+    S.saveDraft(state.activeId, input ? input.value : '');
+  }
+
   function updateDraftChip() {
     var chip = $('btn-clear-draft');
     if (!chip) return;
@@ -1626,6 +1650,7 @@
 
   function bindEvents() {
     window.addEventListener('hashchange', route);
+    window.addEventListener('pagehide', function () { flushDraftSave(); });
     window.addEventListener('beforeunload', function (event) {
       if (!state.streaming) return;
       event.preventDefault();
@@ -1700,7 +1725,7 @@
     if (chatList && scrollBtn) {
       chatList.addEventListener('scroll', function () {
         scrollBtn.classList.toggle('hidden', isNearBottom(chatList));
-      });
+      }, { passive: true });
       scrollBtn.addEventListener('click', function () {
         scrollToBottom(true);
         scrollBtn.classList.add('hidden');
@@ -1973,7 +1998,7 @@
     input.addEventListener('input', function () {
       autoResizeInput();
       updateSendButtonState();
-      S.saveDraft(state.activeId, input.value);
+      queueDraftSave(input.value);
       updateDraftChip();
     });
     input.addEventListener('keydown', function (event) {
@@ -2446,19 +2471,20 @@
         openCodePreview(item.code);
       } else if (event.target.closest('.cr-zip')) {
         try {
-          PrismZip.zip({ 'creation.html': item.code }).then(function (data) {
-            var blob = new Blob([data], { type: 'application/zip' });
-            var url = URL.createObjectURL(blob);
-            var a = document.createElement('a');
-            a.href = url;
-            a.download = 'creation.zip';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-            toast('Creation telechargee !');
-          });
-        } catch (eZ) { toast('Export impossible.'); }
+          var Z = window.PrismZip;
+          if (!Z || !Z.zip) { toast('Export indisponible, recharge la page.'); return; }
+          var data = Z.zip({ 'creation.html': item.code });
+          var blob = new Blob([data], { type: 'application/zip' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'creation.zip';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          toast('\ud83d\udcbe Creation telechargee en ZIP !');
+        } catch (eZ) { toast('Export impossible, reessaie.'); }
       } else if (event.target.closest('.cr-del')) {
         var next = loadCreations().filter(function (c) { return c.id !== item.id; });
         saveCreations(next);

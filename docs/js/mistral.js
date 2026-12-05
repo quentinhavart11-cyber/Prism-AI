@@ -112,6 +112,7 @@
       err.prismaError = classifyException(err);
       throw err;
     }
+    return { finishReason: lastFinishReason };
   }
 
   var FALLBACK_MODEL = 'mistral-small-latest';
