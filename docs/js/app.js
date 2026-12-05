@@ -1667,7 +1667,7 @@
 
     var isFirstExchange = conversation.title === 'Nouvelle conversation';
     if (isFirstExchange) {
-      var title = P.deriveTitle(text);
+      var title = cleanConversationTitle(P.deriveTitle(text));
       S.touchConversation(conversation.id, { title: title });
       $('topbar-title').textContent = title;
     }
@@ -1735,7 +1735,7 @@
       buzz(14);
       try {
         var created = extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content : '');
-        if (created && addCreation(conversation.title || 'Creation', created, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajoute a tes Creations !');
+        if (created && addCreation(conversation.title || 'Creation', created, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajouté à tes Créations !');
         state.lastSyntaxError = created ? validateHtmlScripts(created) : null;
         state.lastTruncated = !!(created && !/<\/html>/i.test(created));
         if (state.lastTruncated) toast('\u2702\uFE0F Code coup\u00e9 par la limite du moteur \u2014 touche \u00ab Terminer le code \u00bb.');
@@ -2324,7 +2324,7 @@
         crName = crName.trim().slice(0, 60) || 'creation' + crExt;
         addCreation(crName, crCodeText, state.activeId);
         renderCreations();
-        toast('\ud83d\uddbc\ufe0f Ajoute a tes Creations !');
+        toast('\ud83d\uddbc\ufe0f Ajouté à tes Créations !');
         return;
       }
       var speakBtn = event.target.closest('[data-speak]');
@@ -2903,6 +2903,15 @@
     try { localStorage.setItem(CREATIONS_KEY, JSON.stringify(list.slice(-CREATIONS_MAX))); } catch (eQ) {}
   }
 
+  function cleanConversationTitle(title) {
+    var t = String(title || '').trim();
+    t = t.replace(/^(reprenons le projet|continuons le projet|reprends le projet|on continue le projet)\s*("«“)?/i, '');
+    t = t.replace(/^(creer|code-moi|fais-moi|cree)\s+/i, '');
+    t = t.replace(/["«”»]/g, '').replace(/\s{2,}/g, ' ').trim();
+    if (!t || t.length < 3) return 'Nouvelle conversation';
+    return t.length > 48 ? t.slice(0, 48) + '…' : t;
+  }
+
   function deriveCreationName(name, code) {
     var n = String(name || '').trim();
     var generic = !n || n.length < 4 ||
@@ -2954,7 +2963,7 @@
     if (!grid) return;
     var list = loadCreations().slice().reverse();
     var stats = $('creations-count');
-    if (stats) stats.textContent = list.length + (list.length > 1 ? ' creations' : ' creation');
+    if (stats) stats.textContent = list.length + (list.length > 1 ? ' créations' : ' création');
     var empty = $('creations-empty');
     if (empty) empty.classList.toggle('hidden', list.length > 0);
     var html = '';
@@ -3021,13 +3030,13 @@
           a.click();
           a.remove();
           setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-          toast('\ud83d\udcbe Creation telechargee en ZIP !');
+          toast('\ud83d\udcbe Création téléchargée en ZIP !');
         } catch (eZ) { toast('Export impossible, reessaie.'); }
       } else if (event.target.closest('.cr-del')) {
         var next = loadCreations().filter(function (c) { return c.id !== item.id; });
         saveCreations(next);
         renderCreations();
-        toast('Creation supprimee.');
+        toast('Création supprimée.');
       } else {
         openCodePreview(item.code);
       }
@@ -3252,13 +3261,45 @@
     return false;
   }
 
+  function latestDeliveredHtml() {
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      var m = state.messages[i];
+      if (m.role !== 'assistant' || !m.content) continue;
+      var html = extractHtmlCreation(m.content);
+      if (html) return html;
+    }
+    return '';
+  }
+
+  function deliveredHtmlIncomplete() {
+    var html = latestDeliveredHtml();
+    return !!(html && !/<\/html>/i.test(html));
+  }
+
   function updateDeliveryBar() {
     var bar = $('delivery-bar');
     if (!bar) return;
-    bar.classList.toggle('hidden', !conversationHasSite());
+    var has = conversationHasSite();
+    bar.classList.toggle('hidden', !has);
+    var btn = $('btn-delivery');
+    if (!btn) return;
+    var incomplete = has && !state.streaming &&
+      (deliveredHtmlIncomplete() || state.lastTruncated || state.lastSyntaxError);
+    btn.textContent = incomplete
+      ? '\u26A0\uFE0F Terminer le code avant de t\u00e9l\u00e9charger'
+      : '\uD83D\uDCE6 T\u00e9l\u00e9charger mon site';
   }
 
   function exportConversationZip() {
+    if (state.streaming) { toast('\u23F3 Attends la fin de la g\u00e9n\u00e9ration avant de t\u00e9l\u00e9charger.'); return; }
+    if (state.lastSyntaxError || deliveredHtmlIncomplete() || state.lastTruncated) {
+      if (deliveredHtmlIncomplete()) state.lastTruncated = true;
+      toast('\u26A0\uFE0F Code incomplet \u2014 je demande la suite avant de t\u00e9l\u00e9charger.');
+      buzz(20);
+      if (state.lastSyntaxError) repairDeliveredCode(); else finishTruncatedCode();
+      updateDeliveryBar();
+      return;
+    }
     var extMap = { javascript: '.js', js: '.js', python: '.py', html: '.html', css: '.css', json: '.json', markdown: '.md', bash: '.sh', java: '.java', c: '.c', cpp: '.cpp', typescript: '.ts', xml: '.xml', yaml: '.yml' };
     var baseMap = { html: 'index', css: 'style', javascript: 'app', js: 'app' };
     var files = {}, used = {}, counters = {}, total = 0;
