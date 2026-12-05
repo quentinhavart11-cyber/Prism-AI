@@ -2145,6 +2145,18 @@ test('v143 : mise a jour automatique de l application sans recharger a la main',
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
 
+test('v144 : version toujours visible dans la topbar', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(html.includes('id="topbar-ver"'), 'pastille de version dans la topbar');
+  assert.ok(/id="topbar-ver"[^>]*>v\d+</.test(html), 'pastille de version numerotee');
+  assert.ok(css.includes('.topbar-ver {'), 'style de la pastille de version');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
