@@ -212,7 +212,9 @@
         '</details>';
     }
     if (message.role === 'user') {
-      return '<div class="bubble bubble--user" data-msg-index="' + message._index + '">' + H.escapeHtml(message.content) +
+      return '<div class="bubble bubble--user" data-msg-index="' + message._index + '">' +
+        (message.image ? '<img class="msg-image" src="' + message.image + '" alt="Image envoy\u00e9e" loading="lazy">' : '') +
+        H.escapeHtml(message.content) +
         (message.createdAt ? '<span class="bubble-time">' + formatTime(message.createdAt) + '</span>' : '') +
         '<div class="bubble-actions"><button class="copy-msg user-copy" type="button" data-user-copy="' + message._index + '">Copier</button></div>' + '</div>';
     }
@@ -709,6 +711,55 @@
     return /(cr\u00e9e|cree|fais|d\u00e9veloppe|developpe|construis|g\u00e9n\u00e8re|genere).{0,40}(jeu|site|page|app|application|programme|script)/.test(t);
   }
 
+  var VISION_DIRECTIVE = ' VISION : l\u2019utilisateur a joint une image (dernier message). Analyse-la attentivement et ancre ta r\u00e9ponse dans ce qu\u2019elle montre : objets, personnes, texte visible, chiffres, couleurs, contexte. Si la question porte sur l\u2019image, r\u00e9ponds pr\u00e9cis\u00e9ment \u00e0 partir de son contenu, sans inventer ce qui n\u2019y figure pas.';
+
+  var TRANSLATE_DIRECTIVES = ' DIRECTIVES TRADUCTION : traduis fid\u00e8lement le texte fourni. D\u00e9tecte automatiquement la langue source ; si la langue cible n\u2019est pas pr\u00e9cis\u00e9e, traduis en fran\u00e7ais si le texte est \u00e9tranger, sinon en anglais. Donne : 1) la langue d\u00e9tect\u00e9e en une ligne, 2) la traduction compl\u00e8te, 3) si utile, une variante plus naturelle ou famili\u00e8re. Conserve le ton, le format et les noms propres.';
+
+  function looksLikeTranslation(text) {
+    var t = String(text || '').toLowerCase();
+    if (/(traduis|traduire|traduction|translate|translation|en anglais|en fran\u00e7ais|en espagnol|en allemand|en italien|en arabe|en japonais|en chinois|en russe|en portugais)/.test(t)) return true;
+    return /(en|vers|to)\s+(anglais|fran\u00e7ais|espagnol|allemand|italien|portugais|arabe|japonais|chinois|russe)/.test(t);
+  }
+
+  function downscaleImage(file, cb) {
+    try {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var max = 1024;
+            var k = Math.min(1, max / Math.max(img.width, img.height));
+            var cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.round(img.width * k));
+            cv.height = Math.max(1, Math.round(img.height * k));
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            cb(cv.toDataURL('image/jpeg', 0.8));
+          } catch (eC) { cb(null); }
+        };
+        img.onerror = function () { cb(null); };
+        img.src = String(reader.result || '');
+      };
+      reader.onerror = function () { cb(null); };
+      reader.readAsDataURL(file);
+    } catch (eR) { cb(null); }
+  }
+
+  function setAttachment(dataUrl) {
+    state.attach = dataUrl || null;
+    var chip = $('attach-chip');
+    if (!chip) return;
+    if (state.attach) {
+      $('attach-thumb').src = state.attach;
+      chip.classList.remove('hidden');
+    } else {
+      chip.classList.add('hidden');
+      $('attach-thumb').src = '';
+    }
+    var sendBtn = $('btn-send');
+    if (sendBtn) sendBtn.disabled = ($('message-input').value.trim().length === 0 && !state.attach);
+  }
+
   function effectiveTemperature(settings) {
     var t = typeof (settings && settings.temperature) === 'number' ? settings.temperature : 0.7;
     try {
@@ -743,13 +794,16 @@
     var notes = S.buildImprovementNotes ? S.buildImprovementNotes() : '';
     if (notes) systemContent += ' ' + notes;
     var lastUserMsg = null;
+    var lastUserImage = null;
     for (var lu = trimmed.length - 1; lu >= 0; lu--) {
-      if (trimmed[lu].role === 'user' && trimmed[lu].content) { lastUserMsg = trimmed[lu].content; break; }
+      if (trimmed[lu].role === 'user' && trimmed[lu].content) { lastUserMsg = trimmed[lu].content; lastUserImage = trimmed[lu].image || null; break; }
     }
     if (lastUserMsg && looksLikeCodeRequest(lastUserMsg)) systemContent += CODE_DIRECTIVES;
+    if (lastUserMsg && looksLikeTranslation(lastUserMsg)) systemContent += TRANSLATE_DIRECTIVES;
+    if (lastUserImage) systemContent += VISION_DIRECTIVE;
     systemContent += ' Exigences de qualit\u00e9 : informations exactes, jamais invent\u00e9es ; structure claire en Markdown (titres courts, listes) ; complet mais sans blabla ; exemple concret quand c\'est utile.';
     try {
-      if (S.loadSettings().prismMode !== false && !(lastUserMsg && looksLikeCodeRequest(lastUserMsg))) systemContent += PRISM_RAY_DIRECTIVE;
+      if (S.loadSettings().prismMode !== false && !(lastUserMsg && (looksLikeCodeRequest(lastUserMsg) || looksLikeTranslation(lastUserMsg)))) systemContent += PRISM_RAY_DIRECTIVE;
     } catch (ePrism) {}
     try {
       systemContent += ' Liens utiles : app https://quentinhavart11-cyber.github.io/Prism-AI/ \u00b7 jeu https://quentinhavart11-cyber.github.io/Prism-AI/jeu.html.';
@@ -774,6 +828,10 @@
       }
     }
     var payload = [{ role: 'system', content: systemContent }];
+    var lastImgIdx = -1;
+    for (var vi = trimmed.length - 1; vi >= 0; vi--) {
+      if (trimmed[vi].role === 'user' && trimmed[vi].image) { lastImgIdx = vi; break; }
+    }
     for (var i = 0; i < trimmed.length; i++) {
       if (trimmed[i].role === 'tool') {
         payload.push({
@@ -781,6 +839,14 @@
           content: 'Résultat de l\'exécution de ton code :\n' +
             (trimmed[i].output || 'Interrompu.') +
             '\n\nDonne maintenant ta r\u00e9ponse finale en fran\u00e7ais.',
+        });
+      } else if (i === lastImgIdx) {
+        payload.push({
+          role: 'user',
+          content: [
+            { type: 'text', text: trimmed[i].content || 'Que vois-tu sur cette image ?' },
+            { type: 'image_url', image_url: { url: trimmed[i].image } },
+          ],
         });
       } else {
         payload.push({ role: trimmed[i].role, content: trimmed[i].content });
@@ -1139,7 +1205,8 @@
 
     var input = $('message-input');
     var text = input.value.trim();
-    if (!text) return;
+    if (!text && !state.attach) return;
+    if (!text) text = 'Que vois-tu sur cette image ? Décris-la en détail.';
     input.value = '';
     autoResizeInput();
     buzz(8);
@@ -1162,7 +1229,12 @@
       return;
     }
 
-    state.messages.push({ role: 'user', content: text, createdAt: Date.now() });
+    var userMsg = { role: 'user', content: text, createdAt: Date.now() };
+    if (state.attach) {
+      userMsg.image = state.attach;
+      setAttachment(null);
+    }
+    state.messages.push(userMsg);
     state.messages.push({ role: 'assistant', content: '', createdAt: Date.now() });
     S.saveMessages(state.activeId, state.messages);
 
@@ -1478,7 +1550,7 @@
 
   function updateSendButtonState() {
     if (!state.streaming) {
-      $('btn-send').disabled = $('message-input').value.trim().length === 0;
+      $('btn-send').disabled = ($('message-input').value.trim().length === 0 && !state.attach);
     }
     var counter = $('input-count');
     if (counter) {
@@ -1843,6 +1915,24 @@
     }
 
     $('btn-send').addEventListener('click', sendCurrentInput);
+    var attachBtn = $('btn-attach');
+    var attachFile = $('attach-file');
+    if (attachBtn && attachFile) {
+      attachBtn.addEventListener('click', function () { attachFile.click(); });
+      attachFile.addEventListener('change', function () {
+        var f = attachFile.files && attachFile.files[0];
+        attachFile.value = '';
+        if (!f) return;
+        if (String(f.type || '').indexOf('image/') !== 0) { toast('Choisis une image (JPG, PNG, WebP).'); return; }
+        downscaleImage(f, function (dataUrl) {
+          if (!dataUrl) { toast('Impossible de lire cette image.'); return; }
+          setAttachment(dataUrl);
+          toast('\ud83d\udcf7 Image pr\u00eate \u2014 \u00e9cris ta question et envoie.');
+        });
+      });
+    }
+    var attachRemove = $('btn-attach-remove');
+    if (attachRemove) attachRemove.addEventListener('click', function () { setAttachment(null); });
 
     var input = $('message-input');
     input.addEventListener('input', function () {

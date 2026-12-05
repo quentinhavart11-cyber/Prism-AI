@@ -992,6 +992,34 @@ test('v75 : identite Prisme - icone conceptuelle partout, brand cliquable', () =
   assert.ok(sw.includes('icon-192.png') && sw.includes('icon-512.png'), 'sw shell icons');
 });
 
+test('v76 : vision (lecture d image) et traduction', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('function downscaleImage'), 'redimension image');
+  assert.ok(app.includes('function setAttachment'), 'piece jointe');
+  assert.ok(app.includes('VISION_DIRECTIVE'), 'consigne vision');
+  assert.ok(app.includes('image_url'), 'format image_url OpenAI');
+  assert.ok(app.includes('msg-image'), 'miniature dans la bulle');
+  assert.ok(app.includes('looksLikeTranslation'), 'detection traduction');
+  assert.ok(app.includes('TRANSLATE_DIRECTIVES'), 'consignes traduction');
+  assert.ok(!state_has_double_vision(app), 'pas de directive vision en double');
+  const free = fs.readFileSync(path.join(__dirname, '..', 'js', 'free.js'), 'utf8');
+  assert.ok(free.includes('function contentText'), 'texte extrait du contenu tableau (transport GET)');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('btn-attach') && html.includes('attach-file'), 'bouton joindre une image');
+  assert.ok(html.includes('attach-chip') && html.includes('attach-thumb'), 'apercu de la piece jointe');
+  assert.ok(html.includes('Traduction'), 'carte mission Traduction');
+  assert.ok(html.includes('envoie une photo'), 'placeholder explicite');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(css.includes('.msg-image') && css.includes('.attach-chip'), 'styles vision');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
+});
+
+function state_has_double_vision(app) {
+  return (app.match(/VISION_DIRECTIVE;/g) || []).length > 2;
+}
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

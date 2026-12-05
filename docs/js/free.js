@@ -41,15 +41,28 @@
     };
   }
 
+  function contentText(content) {
+    if (typeof content === 'string') return content;
+    if (Array.isArray(content)) {
+      var parts = [];
+      for (var i = 0; i < content.length; i++) {
+        if (content[i] && content[i].type === 'text' && content[i].text) parts.push(content[i].text);
+      }
+      return parts.join(' ');
+    }
+    return '';
+  }
+
   function flattenForGet(messages) {
     var system = '';
     var dialogue = [];
     for (var i = 0; i < messages.length; i++) {
       var m = messages[i];
-      if (!m || typeof m.content !== 'string' || !m.content.trim()) continue;
-      if (m.role === 'system' && !system) { system = m.content.trim(); continue; }
+      var text = contentText(m && m.content);
+      if (!text || !text.trim()) continue;
+      if (m.role === 'system' && !system) { system = text.trim(); continue; }
       var label = m.role === 'assistant' ? 'Assistant' : 'Utilisateur';
-      dialogue.push(label + ' : ' + m.content.trim());
+      dialogue.push(label + ' : ' + text.trim());
     }
     var prompt = dialogue.join('\n\n');
     if (prompt.length > GET_MAX_CHARS) prompt = prompt.slice(prompt.length - GET_MAX_CHARS);

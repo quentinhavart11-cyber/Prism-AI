@@ -144,6 +144,7 @@
           <button class="demo-chip demo-card" type="button" data-prompt="Crée une fonction JavaScript qui valide une adresse e-mail, puis teste-la"><span class="demo-ico">💻</span><span class="demo-txt"><strong>Code testé</strong><small>Validation d'e-mail en JavaScript</small></span></button>
           <button class="demo-chip demo-card" type="button" data-prompt="Corrige les erreurs de ce code : [colle ton code ici]"><span class="demo-ico">🛠️</span><span class="demo-txt"><strong>Débugger</strong><small>Colle ton code, je le corrige</small></span></button>
           <button class="demo-chip demo-card" type="button" data-prompt="Code-moi un jeu complet en UN SEUL fichier HTML autonome : jeu d'arcade vu de dessus avec ennemis, tirs, bonus à ramasser, écrans menu et game over avec bouton rejouer, contrôles tactiles ET clavier, graphismes soignés et animés"><span class="demo-ico">🎮</span><span class="demo-txt"><strong>Créer un jeu</strong><small>Jeu complet jouable en 1 fichier</small></span></button>
+          <button class="demo-chip demo-card" type="button" data-prompt="Traduis ce texte : [colle ton texte ici]"><span class="demo-ico">🌍</span><span class="demo-txt"><strong>Traduction</strong><small>Vers toutes les langues</small></span></button>
         </div>
       </div>
       <div id="payment-bar" class="retry-bar hidden">
@@ -155,12 +156,19 @@
       </div>
       <div class="composer" id="composer">
         <div class="composer-field">
-          <textarea id="message-input" rows="1" placeholder="Pose ta question, colle ton code…" aria-label="Message"></textarea>
+          <textarea id="message-input" rows="1" placeholder="Pose ta question, colle ton code, envoie une photo…" aria-label="Message"></textarea>
+          <button class="icon-btn" id="btn-attach" type="button" aria-label="Joindre une image">📷</button>
+          <input type="file" id="attach-file" accept="image/*" style="display:none">
           <button class="icon-btn" id="btn-voice" type="button" aria-label="Dictée vocale">🎙️</button>
           <button class="send-btn" id="btn-send" aria-label="Envoyer" disabled>
             <svg id="icon-send" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
             <svg id="icon-stop" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
           </button>
+        </div>
+        <div class="attach-chip hidden" id="attach-chip">
+          <img id="attach-thumb" alt="Aperçu de l'image jointe">
+          <span>Image jointe</span>
+          <button class="attach-remove" id="btn-attach-remove" type="button" aria-label="Retirer l'image">✕</button>
         </div>
         <div class="composer-tools">
           <button class="chip" id="btn-home-chat" type="button" title="Retour au menu principal" aria-label="Retour au menu principal">🏠</button>
@@ -328,7 +336,7 @@
         <h2>Problèmes courants</h2>
         <p class="hint">» « Clé API refusée » : la clé est incomplète ou expirée — recolle-la.<br>» « Pas de connexion réseau » : vérifie Internet.<br>» « Trop de requêtes » : patiente 1 minute.<br>» « Serveur IA (code 402) » : ton compte cloud n'a pas de crédits activés — active le plan gratuit sur la console du fournisseur (lien dans Réglages), ou passe en mode sans compte.<br>» Page blanche : recharge 2 fois la page (mise à jour).</p>
       </div>
-      <p class="version-badge">Prism AI · v75 · moteur gratuit en ligne · installable (PWA) · sans clé, sans compte</p>
+      <p class="version-badge">Prism AI · v76 · moteur gratuit en ligne · installable (PWA) · sans clé, sans compte</p>
     </section>
 
     <section id="view-download" class="view hidden" aria-label="Télécharger l'application">
