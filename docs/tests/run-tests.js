@@ -1973,7 +1973,24 @@ test('v134 : pret pour Google Play - signalement IA, mention, politique vraie, T
   assert.ok(twa.packageId === 'com.prismai.app' && twa.startUrl === '/Prism-AI/', 'twa-manifest.json coherent');
   assert.ok(app.includes("Math.ceil((error && error.retryAfterSeconds) || 45)"), 'delai image exact affiche dans le chat');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
-  assert.ok(/Prism AI \u00b7 v134 \u00b7/.test(html), 'badge v134');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v135 : composeur sans espace perdu - icones resserrrees, mention integree a la rangee, bas compact', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(css.includes('padding-left: 80px;') && css.includes('width: 24px; height: 24px;'), 'zone gauche resserree (icons 24 px, texte a 80 px)');
+  const toolsIdx = html.indexOf('composer-tools');
+  const disclaimerIdx = html.indexOf('ai-disclaimer');
+  const homeIdx = html.indexOf('btn-home-chat');
+  assert.ok(disclaimerIdx > toolsIdx && disclaimerIdx < homeIdx, 'mention IA integree a gauche de la rangee (plus de ligne perdue en bas)');
+  assert.ok(!html.includes('<p class="ai-disclaimer"'), 'ancienne ligne de mention supprimee du bas');
+  assert.ok(css.includes('v135 : composeur sans espace perdu'), 'section v135 presente');
+  assert.ok(css.includes('.composer .composer-row { margin-top: 1px; }'), 'rangée du bas compactée');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v135 \u00b7/.test(html), 'badge v135');
 });
 
 console.log('\n========================================');

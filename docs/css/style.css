@@ -3085,3 +3085,32 @@ body.chat-active #view-chat {
 #report-detail { width: 100%; box-sizing: border-box; resize: vertical; min-height: 54px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--outline); background: var(--surface-2, rgba(255,255,255,0.04)); color: var(--text); font: inherit; font-size: 13px; margin: 0 0 10px; }
 .report-row { display: flex; gap: 8px; justify-content: flex-end; }
 .ai-disclaimer { text-align: center; font-size: 10.5px; color: var(--muted); opacity: 0.75; margin: 2px 0 0; }
+
+/* ---------- v135 : composeur sans espace perdu (gauche et bas) ---------- */
+.composer { margin: 4px 8px 4px; padding: 3px 6px 2px; }
+.composer textarea { padding-left: 80px; min-height: 36px; }
+.composer:focus-within textarea { min-height: 54px; }
+.composer-media { left: 4px; bottom: 5px; gap: 1px; }
+.composer-media .icon-btn { width: 24px; height: 24px; border-radius: 8px; }
+.composer-media .icon-btn svg { width: 13px; height: 13px; }
+.composer .send-btn { width: 32px; height: 32px; margin-bottom: 1px; }
+.composer .send-btn svg { width: 14px; height: 14px; }
+.composer .composer-row { margin-top: 1px; }
+.composer .composer-tools { padding: 0 1px; gap: 4px; }
+.composer .composer-tools .chip { height: 20px; padding: 0 7px; }
+.composer .ai-disclaimer {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  font-size: 9.5px;
+  margin: 0;
+  opacity: 0.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 480px) {
+  .composer textarea { padding-left: 76px; }
+  .composer-hint { display: none; }
+  .composer .ai-disclaimer { font-size: 9px; }
+}
