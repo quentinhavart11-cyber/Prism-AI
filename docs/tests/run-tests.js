@@ -2188,6 +2188,9 @@ test('v146 : composeur redessine - champ en haut, rangee de gros boutons en bas'
   assert.ok(/\.composer \.send-btn \{[^}]*width: 48px;[^}]*height: 48px;/s.test(css), 'bouton envoyer 48 px');
   assert.ok(/\.composer-media \.icon-btn,\s*\n\.composer-actions \.icon-btn \{\s*[^}]*width: 44px;/.test(css), 'boutons 44 px');
   assert.ok(html.includes('placeholder="Pose ta question\u2026"'), 'placeholder conserve');
+  assert.ok(/\.brand-title \{ min-width: 0; flex-shrink: 1; \}/.test(css), 'titre de la topbar compressible sans pousser les boutons');
+  assert.ok(css.includes('.brand-title { display: none; }'), 'titre masque sur petit ecran pour laisser la place au mode');
+  assert.ok(/\.topbar \.chip-mode \{ max-width: 48vw; \}/.test(css), 'bouton de mode jamais expulse hors de l ecran');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
