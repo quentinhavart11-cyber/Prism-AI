@@ -1759,6 +1759,20 @@ test('v123 : barre de livraison mini + voie rapide elargie', () => {
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v124 : composeur focus + raisonnement interne', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes("value.length > 120 ? value.split"), 'compteur masque pour les textes courts');
+  assert.ok(app.includes('var THINKING_DIRECTIVE') && app.includes('systemContent += THINKING_DIRECTIVE;'), 'directive de raisonnement branchee');
+  assert.ok(app.includes('\\u00e9tape par \\u00e9tape en interne'), 'reflexion interne, resultat final expose');
+  assert.ok(css.includes('v124 : composeur focus') && css.includes('min-height: 46px'), 'composeur ressere, plus de place pour la conversation');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
