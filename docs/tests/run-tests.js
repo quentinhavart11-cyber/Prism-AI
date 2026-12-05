@@ -2215,6 +2215,23 @@ test('v147 : un seul menu ouvert a la fois - les menus ne se superposent plus', 
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
 
+test('v148 : visionneuse d images, sync multi-onglets, cache de rendu, bouton de mise a jour', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('function openImageLightbox('), 'visionneuse plein ecran des images');
+  assert.ok(app.includes("event.target.closest('img.gen-image, img.msg-image')"), 'toucher une image loupe au lieu de telecharger brutalement');
+  assert.ok(app.includes('function downloadImage(') && app.includes('downloadImage(dl.getAttribute('), 'telechargement centralise depuis la visionneuse');
+  assert.ok(app.includes("window.addEventListener('storage'"), 'les changements d un autre onglet sont suivis (sync multi-onglets)');
+  assert.ok(app.includes("document.title = streaming ?"), 'titre de longlet montre que Prism redige');
+  assert.ok(app.includes('message._bodyHtml') && app.includes('message._bodyKey'), 'cache de rendu des bulles (conversations longues fluides)');
+  assert.ok(html.includes('id="btn-update-app"'), 'bouton Mettre a jour Prism dans les reglages');
+  assert.ok(app.includes("$('btn-update-app')"), 'bouton de mise a jour branche');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

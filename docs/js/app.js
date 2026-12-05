@@ -314,10 +314,22 @@
         '<button class="quick-chip" type="button" data-quick="Continue et approfondis">➡️ Continue</button>' +
         '<button class="quick-chip" type="button" data-quick="Donne-moi la prochaine \u00e9tape concr\u00e8te \u00e0 faire pour avancer">🚀 Action</button>' +
         '</div>' : '';
+    var bodyHtml;
+    if (isStreamingMessage) {
+      bodyHtml = prismRaysHtml(message.content, true);
+    } else if (message.content && message.content.length < 20000 && message._bodyKey === message.content && message._bodyHtml) {
+      bodyHtml = message._bodyHtml;
+    } else {
+      bodyHtml = prismRaysHtml(message.content, false);
+      if (message.content && message.content.length < 20000) {
+        message._bodyHtml = bodyHtml;
+        message._bodyKey = message.content;
+      }
+    }
     return '<div class="bubble bubble--assistant">' +
       imageHtml +
       '<div class="bubble-body" data-msg-index="' + message._index + '">' +
-      prismRaysHtml(message.content, isStreamingMessage) +
+      bodyHtml +
       '</div>' +
       (message.createdAt && !isStreamingMessage ? '<div class="bubble-time">' + bubbleTimeLabel(message) + '</div>' : '') +
       actions + quick + '</div>';
@@ -858,6 +870,7 @@
 
   function setStreamingUi(streaming) {
     state.streaming = streaming;
+    try { document.title = streaming ? '\u270d Prism r\u00e9dige\u2026' : 'Prism AI'; } catch (eTitle) { /* ignore */ }
     var btn = $('btn-send');
     var input = $('message-input');
     btn.classList.toggle('send-btn--stop', streaming);
@@ -2605,6 +2618,12 @@
         topbarMenu.classList.toggle('hidden');
       });
       topbarMenu.addEventListener('click', function () { closeTopbarMenu(); });
+      document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        if (!topbarMenu.classList.contains('hidden')) { closeTopbarMenu(); return; }
+        var lbOpen = document.getElementById('img-lightbox');
+        if (lbOpen) lbOpen.remove();
+      });
       document.addEventListener('click', function (event) {
         if (topbarMenu.classList.contains('hidden')) return;
         if (event.target.closest && event.target.closest('#topbar-menu')) return;
@@ -2649,6 +2668,17 @@
         updateStreamingBubble();
         scrollToBottom(true);
       }
+    });
+    window.addEventListener('storage', function (event) {
+      if (state.streaming) return;
+      var key = event && event.key ? String(event.key) : '';
+      if (key.indexOf('prism_') !== 0) return;
+      try {
+        renderConversationsIfVisible();
+        var syncedSettings = S.loadSettings();
+        applyTheme(syncedSettings.theme);
+        applyFontSize(syncedSettings.fontSize);
+      } catch (eSync) { /* ignore */ }
     });
     $('message-list').addEventListener('error', function (event) {
       var img = event.target;
@@ -2823,26 +2853,16 @@
         regenerateImages(Number(imgRegen.getAttribute('data-img-regen')), imgRegen);
         return;
       }
+      var imgZoom = event.target.closest('img.gen-image, img.msg-image');
+      if (imgZoom) {
+        event.preventDefault();
+        openImageLightbox(imgZoom.getAttribute('src'));
+        return;
+      }
       var imgDl = event.target.closest('[data-img-dl]');
       if (imgDl) {
         event.preventDefault();
-        var dlUrl = imgDl.getAttribute('data-img-dl');
-        buzz(8);
-        if (I && typeof I.toObjectUrl === 'function') {
-          I.toObjectUrl(dlUrl).then(function (objUrl) {
-            if (!objUrl) { window.open(dlUrl, '_blank', 'noopener'); return; }
-            var a = document.createElement('a');
-            a.href = objUrl;
-            a.download = 'prism-image-' + Date.now() + '.jpg';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(function () { URL.revokeObjectURL(objUrl); }, 4000);
-            toast('\u2705 Image t\u00e9l\u00e9charg\u00e9e !');
-          });
-        } else {
-          window.open(dlUrl, '_blank', 'noopener');
-        }
+        downloadImage(imgDl.getAttribute('data-img-dl'));
         return;
       }
       var copyBtn = event.target.closest('.code-copy');
@@ -3149,6 +3169,27 @@
         renderConversations();
         location.hash = '';
         toast('Tout est effacé. Nouveau départ 🌟');
+      });
+    }
+    var updateBtn = $('btn-update-app');
+    if (updateBtn) {
+      updateBtn.addEventListener('click', function () {
+        buzz(8);
+        toast('Recherche d’une mise à jour…');
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.getRegistration().then(function (reg) {
+            if (reg && typeof reg.update === 'function') {
+              try { reg.update(); } catch (eUpd) { /* ignore */ }
+              setTimeout(function () {
+                if (!swPendingReload) toast('✅ Prism est déjà à la dernière version.');
+              }, 2500);
+            } else {
+              location.reload();
+            }
+          }).catch(function () { location.reload(); });
+        } else {
+          location.reload();
+        }
       });
     }
     $('style-chips').addEventListener('click', function (event) {
@@ -3910,6 +3951,54 @@
     } catch (eClip) { /* repli */ }
     fallbackCopy(text, ok);
   }
+  function downloadImage(dlUrl) {
+    var url = String(dlUrl || '');
+    if (!url) return;
+    buzz(8);
+    if (I && typeof I.toObjectUrl === 'function') {
+      I.toObjectUrl(url).then(function (objUrl) {
+        if (!objUrl) { window.open(url, '_blank', 'noopener'); return; }
+        var a = document.createElement('a');
+        a.href = objUrl;
+        a.download = 'prism-image-' + Date.now() + '.jpg';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(objUrl); }, 4000);
+        toast('\u2705 Image t\u00e9l\u00e9charg\u00e9e !');
+      });
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+  }
+
+  function openImageLightbox(src) {
+    var url = String(src || '');
+    if (!url) return;
+    var existing = document.getElementById('img-lightbox');
+    if (existing) existing.remove();
+    var overlay = document.createElement('div');
+    overlay.id = 'img-lightbox';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:1250;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;background:rgba(4,4,8,0.9);';
+    overlay.innerHTML = '<img src="' + H.escapeHtml(url) + '" alt="Image en grand" style="max-width:100%;max-height:78vh;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,0.6);object-fit:contain;">' +
+      '<div style="display:flex;gap:10px;margin-top:14px;">' +
+      '<button type="button" data-lb-dl="' + H.escapeHtml(url) + '" style="padding:10px 16px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:var(--surface,#161624);color:var(--text,#f1f1f7);font:inherit;font-weight:700;cursor:pointer;">\u2b07 T\u00e9l\u00e9charger</button>' +
+      '<button type="button" data-lb-close="1" style="padding:10px 16px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--text,#f1f1f7);font:inherit;font-weight:700;cursor:pointer;">Fermer</button>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    function closeLightbox() {
+      document.removeEventListener('keydown', onLbKey);
+      overlay.remove();
+    }
+    function onLbKey(event) { if (event.key === 'Escape') closeLightbox(); }
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay || event.target.closest('[data-lb-close]')) { closeLightbox(); return; }
+      var dl = event.target.closest('[data-lb-dl]');
+      if (dl) downloadImage(dl.getAttribute('data-lb-dl'));
+    });
+    document.addEventListener('keydown', onLbKey);
+  }
+
   function openReportDialog(content) {
     var existing = document.getElementById('report-overlay');
     if (existing) existing.remove();
