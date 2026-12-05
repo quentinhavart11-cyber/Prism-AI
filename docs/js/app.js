@@ -853,6 +853,8 @@
     return /(devoir|dm\\b|exercice|exercices|dissertation|expos\\u00e9|expose\\b|le\\u00e7on|reviser|r\\u00e9viser|\\u00e9tude de|allemand|anglais|espagnol|histoire|g\\u00e9ographie|maths|math\\u00e9matiques|physique|chimie|svt|conjugaison|grammaire|r\\u00e8gle d\\'orthographe)/.test(t);
   }
 
+  var THINKING_DIRECTIVE = ' RAISONNEMENT : r\u00e9fl\u00e9chis \u00e9tape par \u00e9tape en interne avant de r\u00e9pondre, mais expose uniquement le r\u00e9sultat final soign\u00e9 \u2014 jamais ton brouillon, tes h\u00e9sitations ou tes justifications inutiles ; chaque phrase doit apporter quelque chose, et pour le code privil\u00e9gie la fiabilit\u00e9 (logique simple, \u00e9prouv\u00e9e) plut\u00f4t que la complexit\u00e9 fragile. ';
+
   var LANGUAGE_DIRECTIVE = ' Langue : d\u00e9tecte toujours la langue dans laquelle l\'utilisateur t\'\u00e9crit et r\u00e9ponds dans CETTE langue (tu ma\u00eetrises toutes les langues du monde), sauf si l\'utilisateur demande explicitement une autre langue. Les noms propres, le code et les commandes techniques restent dans leur langue d\'origine.';
 
   function looksLikeCodeRequest(text) {
@@ -1007,6 +1009,7 @@
     if (lastUserMsg && looksLikeGameRequest(lastUserMsg)) systemContent += GAME_DIRECTIVES;
     systemContent += ' Quelle que soit la t\u00e2che : privil\u00e9gie toujours la correction exacte et la compl\u00e9tude plut\u00f4t que la vitesse ; un r\u00e9sultat partiel est un \u00e9chec.';
     systemContent += LANGUAGE_DIRECTIVE;
+    systemContent += THINKING_DIRECTIVE;
     if (activeMode === 'devoirs') systemContent += HOMEWORK_DIRECTIVE;
     else if (lastUserMsg && looksLikeHomeworkRequest(lastUserMsg)) systemContent += STUDY_DIRECTIVES;
     if (lastUserMsg && looksLikeShadowFight(lastUserMsg)) systemContent += SHADOW_FIGHT_DIRECTIVES;
@@ -2121,7 +2124,7 @@
     var counter = $('input-count');
     if (counter) {
       var value = $('message-input').value.trim();
-      counter.textContent = value.length > 0 ? value.split(/\s+/).filter(Boolean).length + ' mots \u00b7 ' + value.length + ' car.' : '';
+      counter.textContent = value.length > 120 ? value.split(/\s+/).filter(Boolean).length + ' mots \u00b7 ' + value.length + ' car.' : '';
     }
   }
 

@@ -3016,3 +3016,9 @@ body.chat-active #view-chat {
 .delivery-btn { padding: 6px 11px; font-size: 12px; }
 .delivery-bar.delivery-busy { padding: 5px 10px; }
 .delivery-bar.delivery-busy .delivery-label { display: none; }
+
+/* ---------- v124 : composeur focus + espace conversation ---------- */
+.composer { margin: 8px 10px 10px; padding: 8px 10px 6px; }
+.composer textarea { min-height: 46px; padding: 9px 12px; font-size: 14.5px; max-height: 220px; }
+.composer-row { margin-top: 4px; }
+.composer-tools { padding: 2px 4px 0; gap: 6px; }
