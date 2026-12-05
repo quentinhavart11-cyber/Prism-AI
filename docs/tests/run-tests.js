@@ -1277,7 +1277,19 @@ test('v92 : 5 modes contractés + jeu amélioré (Vie + boss enragé)', () => {
   assert.ok(css.includes('.mode-overlay') && css.includes('.mode-card') && css.includes('.chip-mode'), 'styles overlay modes');
   assert.ok(jeu.includes("'heart'") && jeu.includes('+1 VIE'), 'power-up Vie dans le jeu');
   assert.ok(jeu.includes('enraged') && jeu.includes('BOSS ENRAG'), 'boss 2e phase enragé');
-  assert.ok(sw.includes('prism-ai-v92'), 'cache v92');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
+});
+
+
+test('v93 : défilement de conversation fiable (modèle app)', () => {
+  const fs = require('fs');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(css.includes('body:has(#view-chat:not(.hidden)) { overflow: hidden; }'), 'un seul conteneur de scroll en chat');
+  assert.ok(/#view-chat \{[^}]*height: calc\(100dvh - 66px\)/.test(css), 'vue chat à hauteur d’écran (dvh)');
+  assert.ok(/\.message-list \{[^}]*flex: 1 1 0;[^}]*min-height: 0;/s.test(css), 'message-list conteneur de scroll réel (min-height: 0)');
+  assert.ok(css.includes('-webkit-overflow-scrolling: touch'), 'défilement tactile fluide');
+  assert.ok(sw.includes('prism-ai-v93'), 'cache v93');
 });
 
 console.log('\n========================================');
