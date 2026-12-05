@@ -13,6 +13,7 @@
   var A = window.PrismAgent;
   var L = window.PrismLocal;
   var F = window.PrismFree;
+  var I = window.PrismImage;
 
   if (!P || !H || !S || !M || !R || !A || !L || !F) {
     document.addEventListener('DOMContentLoaded', function () {
@@ -261,13 +262,20 @@
       }
     } catch (eChk) { hasCode = false; }
     var actions = (!isStreamingMessage && message.content && message.content.trim()) ?
-      '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button>' +
+      '<div class="bubble-actions">' + imageAction +
+      '<button class="copy-msg" type="button" data-copy-full="1">Copier</button>' +
       (hasCode ? '<button class="copy-msg" type="button" data-zip-msg="1" aria-label="Exporter ces fichiers en ZIP">💾 ZIP</button>' : '') +
       '<button class="copy-msg" type="button" data-speak="1" aria-label="Lire à voix haute">🔊</button>' +
       '<button class="copy-msg regen-btn" type="button" data-regen="1">R\u00e9g\u00e9n\u00e9rer</button>' +
       '<button class="fb-btn" type="button" data-fb="up" data-msg-index="' + message._index + '" aria-label="Bonne r\u00e9ponse">\uD83D\uDC4D</button>' +
       '<button class="fb-btn" type="button" data-fb="down" data-msg-index="' + message._index + '" aria-label="Mauvaise r\u00e9ponse">\uD83D\uDC4E</button>' +
       '</div>' : '';
+    var imageHtml = message.imageUrl
+      ? '<div class="gen-image-wrap"><a href="' + H.escapeHtml(message.imageUrl) + '" target="_blank" rel="noopener"><img class="gen-image" src="' + H.escapeHtml(message.imageUrl) + '" alt="Image g\u00e9n\u00e9r\u00e9e par Prism" loading="lazy"></a></div>'
+      : '';
+    var imageAction = message.imageUrl
+      ? '<a class="copy-msg" data-img-dl="' + H.escapeHtml(message.imageUrl) + '" href="' + H.escapeHtml(message.imageUrl) + '" target="_blank" rel="noopener">\u2b07 T\u00e9l\u00e9charger</a>'
+      : '';
     var quick = (message._showQuick && !isStreamingMessage && message.content && message.content.trim())
       ? '<div class="quick-row">' +
         '<button class="quick-chip" type="button" data-quick="Explique-moi ça plus simplement, avec une analogie">💡 Plus simple</button>' +
@@ -276,6 +284,7 @@
         '<button class="quick-chip" type="button" data-quick="Donne-moi la prochaine \u00e9tape concr\u00e8te \u00e0 faire pour avancer">🚀 Action</button>' +
         '</div>' : '';
     return '<div class="bubble bubble--assistant">' +
+      imageHtml +
       '<div class="bubble-body" data-msg-index="' + message._index + '">' +
       prismRaysHtml(message.content, isStreamingMessage) +
       '</div>' +
@@ -1031,6 +1040,14 @@
     return '';
   }
 
+  var IMAGE_EDIT_RE = /(modifie|modifi\u00e9|transforme|change|retouche|am\u00e9liore|redessine|refais|variante|version diff\u00e9rente)/i;
+  function looksLikeImageRequest(text) {
+    var t = String(text || '').trim();
+    if (!t) return false;
+    if (/^(image|dessin)\s*:/i.test(t) || /^\/image\b/i.test(t)) return true;
+    return /(g\u00e9n\u00e8re|g\u00e9n\u00e9rer|g\u00e9n\u00e9re|cr\u00e9e|cr\u00e9er|dessine|fais-moi|imagine|illustre|peins|peinture|draw|generate|create|make)[^.?!\n]{0,90}(image|dessin|photo|logo|illustration|portrait|tableau|affiche|sticker|wallpaper|fond d\u2019|fond de|ic\u00f4ne|banni\u00e8re|personnage|paysage|manga|animer?)/i.test(t);
+  }
+
   function updateRetryBar() {
     var bar = $('retry-bar');
     if (bar) bar.classList.toggle('hidden', !state.lastFailedText);
@@ -1226,6 +1243,40 @@
     var err = new Error('cancelled');
     err.prismaError = { type: 'cancelled' };
     return err;
+  }
+
+  async function runImageTurn(conversation, settings, edit) {
+    var text = lastUserText().replace(/^(image|dessin)\s*:\s*/i, '').replace(/^\/image\s*/i, '').trim() || 'une belle image cr\u00e9ative';
+    var prompt = text;
+    if (edit) {
+      try {
+        state.statusText = '\ud83d\udd0d Analyse de ta photo\u2026';
+        updateStreamStatus();
+        var descMessages = buildApiMessages(conversation, state.messages.slice(0, -1));
+        descMessages.push({ role: 'user', content: 'D\u00e9cris cette image en UNE phrase tr\u00e8s riche en d\u00e9tails visuels (sujet, style, couleurs, cadrage, lumi\u00e8re, ambiance), pour servir de prompt \u00e0 un g\u00e9n\u00e9rateur d\u2019images. R\u00e9ponds uniquement par cette phrase, dans la langue de l\u2019utilisateur, sans aucune introduction.' });
+        var desc = '';
+        await F.streamFree({
+          messages: descMessages,
+          temperature: 0.4,
+          signal: state.controller.signal,
+          onDelta: function (chunk) { desc += chunk; },
+        });
+        desc = String(desc || '').replace(/^["\u00ab\u201c\s]+|["\u00bb\u201d\s]+$/g, '').replace(/^.*?:\s*/, '').slice(0, 700).trim();
+        if (desc) prompt = desc + ' \u2014 ' + text;
+      } catch (eDesc) { prompt = text; }
+    }
+    var idx = lastAssistantIndex();
+    state.statusText = '\ud83c\udfa8 G\u00e9n\u00e9ration de ton image\u2026 (20 \u00e0 60 s)';
+    updateStreamStatus();
+    var url = await I.generateImage(prompt, { signal: state.controller.signal });
+    if (idx >= 0) state.messages[idx].imageUrl = url;
+    state.streamingText = edit
+      ? 'Voici ta nouvelle version \ud83c\udfa8 \u2014 recr\u00e9\u00e9e d\u2019apr\u00e8s ta photo (la retouche pixel par pixel exige un moteur payant). Dis-moi ce que tu veux changer et je recommence.'
+      : 'Voici ton image \ud83c\udfa8 ! T\u00e9l\u00e9charge-la avec le bouton sous la bulle, ou demande-moi une autre version, un autre style, ou une modification.';
+    if (idx >= 0) state.messages[idx].content = state.streamingText;
+    S.saveMessages(state.activeId, state.messages);
+    renderMessages();
+    scrollToBottom(false);
   }
 
   async function streamFreeTurn(conversation, settings, attempt) {
@@ -1467,13 +1518,27 @@
     } catch (e) { bodyEl = null; }
     updateStreamStatus();
 
+    var imageTurn = false;
+    var imageEdit = false;
+    try {
+      if (settings.engine === 'free' && I && !looksLikeCodeRequest(lastUserText())) {
+        imageTurn = looksLikeImageRequest(lastUserText());
+        var imgUserMsg = state.messages.length >= 2 ? state.messages[state.messages.length - 2] : null;
+        if (imgUserMsg && (imgUserMsg.images && imgUserMsg.images.length || imgUserMsg.image) && IMAGE_EDIT_RE.test(lastUserText())) {
+          imageTurn = true;
+          imageEdit = true;
+        }
+      }
+    } catch (eImg) { imageTurn = false; }
+
     try {
       if (settings.engine === 'local') {
         await streamLocalTurn(conversation, settings);
       } else if (settings.squad && !settings.agentMode) {
         await runSquadTurn(conversation, settings, bodyEl);
       } else if (settings.engine === 'free') {
-        await streamFreeTurn(conversation, settings);
+        if (imageTurn) await runImageTurn(conversation, settings, imageEdit);
+        else await streamFreeTurn(conversation, settings);
       } else if (settings.agentMode) {
         await runAgentTurn(conversation, settings);
       } else {
@@ -2073,6 +2138,28 @@
       if (runBtn) {
         var runCode = runBtn.closest('.codeblock').querySelector('code');
         openCodePreview(runCode.textContent);
+        return;
+      }
+      var imgDl = event.target.closest('[data-img-dl]');
+      if (imgDl) {
+        event.preventDefault();
+        var dlUrl = imgDl.getAttribute('data-img-dl');
+        buzz(8);
+        if (I && typeof I.toObjectUrl === 'function') {
+          I.toObjectUrl(dlUrl).then(function (objUrl) {
+            if (!objUrl) { window.open(dlUrl, '_blank', 'noopener'); return; }
+            var a = document.createElement('a');
+            a.href = objUrl;
+            a.download = 'prism-image-' + Date.now() + '.jpg';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(objUrl); }, 4000);
+            toast('\u2705 Image t\u00e9l\u00e9charg\u00e9e !');
+          });
+        } else {
+          window.open(dlUrl, '_blank', 'noopener');
+        }
         return;
       }
       var copyBtn = event.target.closest('.code-copy');
