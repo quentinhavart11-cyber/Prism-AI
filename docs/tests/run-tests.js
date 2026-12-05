@@ -1441,7 +1441,24 @@ test('v104 : livraison directe (jamais de renvoi vers Prism), niveau jeu, toutes
   assert.ok(app.includes('systemContent += LANGUAGE_DIRECTIVE'), 'directive langue branchée au prompt');
   assert.ok(!app.includes('ta r\\u00e9ponse finale en fran\\u00e7ais'), 'reponse finale plus imposee en francais');
   assert.ok(css.includes('padding: 6px 11px'), 'barre de recherche compacte (base)');
-  assert.ok(sw.includes('prism-ai-v104'), 'cache SW v104');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
+test('v105 : mode ingenieur (plan, robustesse, auto-controle) + modeles de code specialises', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const free = fs.readFileSync(path.join(__dirname, '..', 'js', 'free.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('DIRECTIVES ING\\u00c9NIEUR'), 'directives ingenieur presentes');
+  assert.ok(app.includes('(1) PLAN'), 'etape plan');
+  assert.ok(app.includes('(4) AUTO-CONTR\\u00d4LE'), 'etape auto-controle');
+  assert.ok(app.includes('devicePixelRatio'), 'canvas haute densite exige');
+  assert.ok(app.includes('delta-time'), 'boucle delta-time exige');
+  assert.ok(app.includes('un r\\u00e9sultat partiel est un \\u00e9chec'), 'exigence de completude');
+  assert.ok(free.includes("CODE_MODEL_CHAIN = ['qwen-coder', 'openai-large', 'openai']"), 'chaine de modeles code specialisee');
+  assert.ok(app.includes('models: codeTurn ? F.CODE_MODEL_CHAIN : undefined'), 'selection de modeles pour les tours code');
+  assert.ok(free.includes('var models = (params.models && params.models.length) ? params.models : MODEL_CHAIN;'), 'chaine par defaut conservee hors code');
+  assert.ok(sw.includes('prism-ai-v105'), 'cache SW v105');
 });
 
 console.log('\n========================================');

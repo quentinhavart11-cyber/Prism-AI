@@ -767,13 +767,15 @@
 
   /* ---------- v70 : cerveau de codeur ---------- */
 
-  var CODE_DIRECTIVES = ' DIRECTIVES CODE (\u00e0 suivre scrupuleusement d\u00e8s que tu produis du code) : ' +
-    'livre un code COMPLET et ex\u00e9cutable imm\u00e9diatement, sans placeholder, sans \u00ab \u00e0 compl\u00e9ter \u00bb, sans couper. ' +
+  var CODE_DIRECTIVES = ' DIRECTIVES ING\u00c9NIEUR (code de niveau professionnel, \u00e0 suivre scrupuleusement d\u00e8s que tu produis du code) : ' +
+    '(1) PLAN : commence par une seule ligne \u00ab Plan : \u00bb listant 3 \u00e0 6 composants cl\u00e9s, puis livre le code. ' +
+    '(2) CODE : livre un code COMPLET et ex\u00e9cutable imm\u00e9diatement, sans placeholder, sans \u00ab \u00e0 compl\u00e9ter \u00bb, sans couper. ' +
     'Pour un jeu ou une page web : UN SEUL fichier HTML autonome (CSS et JS inclus dedans), ' +
-    'canvas + requestAnimationFrame si c\'est un jeu, contr\u00f4les tactiles (joysticks virtuels ou boutons) ET clavier, ' +
-    'gestion du redimensionnement de la fen\u00eatre, \u00e9crans menu / jeu / game-over, difficult\u00e9 progressive, ' +
-    'score et relecture (bouton rejouer), effets visuels soign\u00e9s et sons courts via WebAudio. ' +
-    'Mets tout le code dans un seul bloc de code ferm\u00e9, puis explique en 2 phrases maximum APR\u00c8S le bloc.';
+    'canvas net sur \u00e9crans haute densit\u00e9 (devicePixelRatio), boucle requestAnimationFrame avec delta-time (comportement identique \u00e0 30, 60 ou 120 fps), ' +
+    'états de jeu clairs (menu / jeu / pause / game-over), contrôles tactiles (joystick virtuel ou boutons) ET clavier, gestion du redimensionnement, sons courts via WebAudio (aucun fichier externe). ' +
+    '(3) ROBUSTESSE : aucune variable non d\u00e9clar\u00e9e, aucune ressource distante, aucune erreur au d\u00e9marrage ; le jeu doit marcher du premier coup, m\u00eame hors ligne. ' +
+    '(4) AUTO-CONTR\u00d4LE : avant de livrer, relis tout ton code comme un ex\u00e9cuteur strict \u2014 v\u00e9rifie que chaque variable est d\u00e9clar\u00e9e, chaque fonction appel\u00e9e existe, chaque balise est ferm\u00e9e, et corrige avant d\'envoyer. ' +
+    'Mets tout le code dans un seul bloc de code ferm\u00e9 avec le langage, puis explique en 2 phrases maximum APR\u00c8S le bloc.';
 
   var GAME_DIRECTIVES = ' NIVEAU JEU (qualit\u00e9 maximale exig\u00e9e, digne d\'une vraie app) : gameplay complet et \u00c9QUILIBR\u00c9 d\u00e8s la premi\u00e8re seconde \u2014 ' +
     'joueur contr\u00f4lable pr\u00e9cis\u00e9ment (sur mobile : joystick virtuel + bouton d\'action ; au clavier : ZQSD/fl\u00e8ches + espace ou souris), ' +
@@ -923,6 +925,7 @@
     var activeMode = currentMode();
     if (activeMode === 'code' || (lastUserMsg && looksLikeCodeRequest(lastUserMsg))) systemContent += CODE_DIRECTIVES;
     if (lastUserMsg && looksLikeGameRequest(lastUserMsg)) systemContent += GAME_DIRECTIVES;
+    systemContent += ' Quelle que soit la t\u00e2che : privil\u00e9gie toujours la correction exacte et la compl\u00e9tude plut\u00f4t que la vitesse ; un r\u00e9sultat partiel est un \u00e9chec.';
     systemContent += LANGUAGE_DIRECTIVE;
     if (activeMode === 'devoirs') systemContent += HOMEWORK_DIRECTIVE;
     if (lastUserMsg && looksLikeTranslation(lastUserMsg)) systemContent += TRANSLATE_DIRECTIVES;
@@ -1184,9 +1187,12 @@
     }
     startFreeStatus();
     try {
+      var codeTurn = false;
+      try { codeTurn = looksLikeCodeRequest(lastUserText()); } catch (eCT) {}
       await F.streamFree({
         messages: messages,
         temperature: effectiveTemperature(settings),
+        models: codeTurn ? F.CODE_MODEL_CHAIN : undefined,
         signal: state.controller.signal,
         onActivity: function () { state.freeThinking = true; },
         onDelta: function (chunk) {

@@ -12,6 +12,7 @@
   var HOST = 'https://text.pollinations.ai';
   var MODEL = 'openai';
   var MODEL_CHAIN = ['openai', 'openai-fast', 'openai'];
+  var CODE_MODEL_CHAIN = ['qwen-coder', 'openai-large', 'openai'];
   function chainModel(i) { return MODEL_CHAIN[Math.max(0, Math.min(i, MODEL_CHAIN.length - 1))] || MODEL; }
   var REQUEST_TIMEOUT_MS = 75000;
   var OVERALL_TIMEOUT_MS = 150000;
@@ -339,6 +340,7 @@
     var onDelta = params.onDelta;
     var onReady = params.onReady;
     var onActivity = params.onActivity;
+    var models = (params.models && params.models.length) ? params.models : MODEL_CHAIN;
 
     var emitted = false;
     var announce = function (chunk) {
@@ -359,7 +361,7 @@
     var attempt = 0;
     while (true) {
       try {
-        var streamed = await requestChatStream(messages, temperature, signal, announce, onActivity, chainModel(0));
+        var streamed = await requestChatStream(messages, temperature, signal, announce, onActivity, models[0] || chainModel(0));
         if (!streamed && !emitted) remember(prismError('parsing'));
       } catch (err) {
         if (attempt === 0 && !emitted && err && err.prismaError && err.prismaError.type === 'network') {
@@ -374,7 +376,7 @@
 
     if (!emitted) {
       try {
-        var content = await requestChat(messages, temperature, signal, chainModel(1));
+        var content = await requestChat(messages, temperature, signal, models[1] || chainModel(1));
         if (onReady) { onReady('free'); onReady = null; }
         if (!onDelta) return;
         var chunks = chunkText(content);
@@ -392,7 +394,7 @@
 
     if (!emitted) {
       try {
-        var text = await requestChatGet(messages, signal, chainModel(2));
+        var text = await requestChatGet(messages, signal, models[2] || chainModel(2));
         if (onReady) { onReady('free'); onReady = null; }
         var getChunks = chunkText(text);
         for (var k = 0; k < getChunks.length; k++) {
@@ -416,6 +418,7 @@
     HOST: HOST,
     MODEL: MODEL,
     MODEL_CHAIN: MODEL_CHAIN,
+    CODE_MODEL_CHAIN: CODE_MODEL_CHAIN,
     chainModel: chainModel,
     buildRequestBody: buildRequestBody,
     buildGetUrl: buildGetUrl,
