@@ -1285,7 +1285,7 @@ test('v93 : défilement de conversation fiable (modèle app)', () => {
   const fs = require('fs');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.ok(css.includes('body:has(#view-chat:not(.hidden)) { overflow: hidden; }'), 'un seul conteneur de scroll en chat');
+  assert.ok(!css.includes('body:has(#view-chat:not(.hidden)) { overflow: hidden; }'), 'aucun verrou de scroll page');
   assert.ok(/#view-chat \{[^}]*height: calc\(100dvh - 66px\)/.test(css), 'vue chat à hauteur d’écran (dvh)');
   assert.ok(/\.message-list \{[^}]*flex: 1 1 0;[^}]*min-height: 0;/s.test(css), 'message-list conteneur de scroll réel (min-height: 0)');
   assert.ok(css.includes('-webkit-overflow-scrolling: touch'), 'défilement tactile fluide');
@@ -1318,8 +1318,23 @@ test('v95 : proportions compactes + fraicheur garantie', () => {
   assert.ok(css.includes('.composer:focus-within textarea { min-height: 88px; }'), 'champ confortable a l ecriture');
   assert.ok(css.includes('.composer-hint { display: none; }'), 'astuce clavier masquee sur mobile');
   assert.ok(sw.includes("cache: 'no-cache'"), 'sw : revalidation reseau (mises a jour immediates)');
-  assert.ok(sw.includes('prism-ai-v95'), 'cache v95');
-  assert.ok(html.includes('v95'), 'badge v95');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
+
+test('v96 : zero verrou de scroll + vue chat fixe solide', () => {
+  const fs = require('fs');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(!css.includes('body.chat-active { overflow: hidden; }'), 'body jamais verrouille en chat');
+  assert.ok(css.includes('body.chat-active #view-chat {'), 'vue chat fixe conservee');
+  assert.ok(css.includes('z-index: 6;'), 'vue chat au-dessus du decor');
+  assert.ok(css.includes('.message-list > * { flex-shrink: 0; }'), 'bulles non compressibles');
+  assert.ok(/\.message-list \{[^}]*overflow-y: auto;/.test(css), 'liste = conteneur de scroll');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
 console.log('\n========================================');

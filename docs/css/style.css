@@ -2758,7 +2758,6 @@ body::before {
 @media (max-width: 380px) { .mode-grid { grid-template-columns: 1fr; } }
 
 /* ---------- v93 : défilement de conversation fiable (modèle app) ---------- */
-body:has(#view-chat:not(.hidden)) { overflow: hidden; }
 body:has(#view-chat:not(.hidden)) #main { padding-bottom: 0; }
 #view-chat {
   height: calc(100vh - 66px);
@@ -2778,10 +2777,10 @@ body:has(#view-chat:not(.hidden)) #main { padding-bottom: 0; }
 #view-chat .composer { position: static; }
 
 /* ---------- v94 : viewport de chat fixe (fiable partout, sans :has ni dvh) ---------- */
-body.chat-active { overflow: hidden; }
 body.chat-active #main { padding-bottom: 0; }
 body.chat-active #view-chat {
   position: fixed;
+  z-index: 6;
   top: var(--topbar-h, 66px);
   left: 0;
   right: 0;
