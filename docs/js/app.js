@@ -2334,6 +2334,8 @@
       '<div class="fiche-card-body">' + prismRaysHtml(f.content, false) + '</div>' +
       '<div class="fiche-card-actions">' +
       '<button class="chip" type="button" data-fiche-copy="' + f.id + '">📋 Copier la fiche</button>' +
+      '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
+      '<button class="chip" type="button" data-fiche-print="' + f.id + '">🖨️ Imprimer / PDF</button>' +
       '<button class="chip" type="button" data-fiche-del="' + f.id + '">🗑️ Supprimer</button>' +
       '</div></article>';
   }
@@ -2369,6 +2371,11 @@
   function deleteFiche(id) {
     if (!confirm('Supprimer cette fiche ?')) return;
     saveFiches(loadFiches().filter(function (f) { return f.id !== id; }));
+    if (training.fiche && training.fiche.id === id) {
+      training.fiche = null;
+      var panel = $('training-panel');
+      if (panel) panel.classList.add('hidden');
+    }
     var result = $('fiche-result');
     if (result && result.querySelector('[data-fiche-id="' + id + '"]')) {
       result.classList.add('hidden');
@@ -2390,6 +2397,10 @@
         if (f) copyFicheText(f.topic + '\n\n' + f.content);
         return;
       }
+      var trainBtn = e.target.closest('[data-fiche-train]');
+      if (trainBtn) { startTraining(trainBtn.getAttribute('data-fiche-train')); return; }
+      var printBtn = e.target.closest('[data-fiche-print]');
+      if (printBtn) { printFiche(printBtn.getAttribute('data-fiche-print')); return; }
       if (openBtn) openFiche(openBtn.getAttribute('data-fiche-open'));
     });
   }
@@ -2558,6 +2569,10 @@
     });
     bindFicheCard($('fiche-result'));
     bindFicheCard($('fiches-list'));
+    var trainingAsk = $('btn-training-ask');
+    if (trainingAsk) trainingAsk.addEventListener('click', askTrainingQuestion);
+    var trainingCheck = $('btn-training-check');
+    if (trainingCheck) trainingCheck.addEventListener('click', checkTrainingAnswer);
     $('btn-back').addEventListener('click', function () { location.hash = ''; });
     $('btn-export').addEventListener('click', exportConversation);
     var exportTxtBtn = $('btn-export-txt');
@@ -3609,6 +3624,137 @@
     };
     return recognition;
   }
+  /* ---------- Impression + question d'entraînement (v141) ---------- */
+
+  function printFiche(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    var area = $('print-area');
+    if (!area) return;
+    area.innerHTML = '<h1>' + H.escapeHtml(f.topic) + '</h1>' +
+      '<p class="print-meta">Fiche de révision · ' + H.escapeHtml(f.level) + ' · Prism AI</p>' +
+      '<div class="print-body">' + prismRaysHtml(f.content, false) + '</div>';
+    var body = document.body;
+    body.classList.add('printing-fiche');
+    var cleanup = function () {
+      body.classList.remove('printing-fiche');
+      area.innerHTML = '';
+      try { window.removeEventListener('afterprint', cleanup); } catch (eRm) {}
+    };
+    try { window.addEventListener('afterprint', cleanup); } catch (eAdd) {}
+    try {
+      window.print();
+      setTimeout(cleanup, 1500);
+    } catch (ePrint) { cleanup(); toast('Impression indisponible ici.'); }
+  }
+
+  var training = { fiche: null, question: '', busy: false };
+
+  function startTraining(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    training.fiche = f;
+    training.question = '';
+    var panel = $('training-panel');
+    if (!panel) return;
+    panel.classList.remove('hidden');
+    var sub = $('training-sub');
+    if (sub) sub.textContent = 'Fiche : ' + f.topic + ' · ' + f.level + '. Prism pose une question, tu réponds, il corrige.';
+    var q = $('training-question');
+    var ans = $('training-answer');
+    var fb = $('training-feedback');
+    var check = $('btn-training-check');
+    if (q) { q.classList.add('hidden'); q.innerHTML = ''; }
+    if (ans) { ans.classList.add('hidden'); ans.value = ''; }
+    if (fb) { fb.classList.add('hidden'); fb.innerHTML = ''; }
+    if (check) check.classList.add('hidden');
+    try { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScroll) {}
+    askTrainingQuestion();
+  }
+
+  async function askTrainingQuestion() {
+    if (training.busy) return;
+    var f = training.fiche;
+    if (!f) { toast('Ouvre une fiche puis appuie sur S’entraîner.'); return; }
+    training.busy = true;
+    var ask = $('btn-training-ask');
+    if (ask) ask.disabled = true;
+    var q = $('training-question');
+    if (q) { q.classList.remove('hidden'); q.textContent = '✍️ Prism prépare une question…'; }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: 'Tu es un professeur qui entraîne un élève. Pose UNE seule question d’entraînement claire et précise sur le sujet donné, adaptée au niveau. Ne donne JAMAIS la réponse, aucun indice de correction. Réponds uniquement par la question, en français, 40 mots maximum.' },
+          { role: 'user', content: 'Sujet : ' + f.topic + '\nNiveau : ' + f.level }
+        ],
+        temperature: 0.8,
+        signal: null,
+        onDelta: function (chunk) { out += chunk; }
+      });
+    } catch (eAsk) {
+      training.busy = false;
+      if (ask) ask.disabled = false;
+      if (q) q.classList.add('hidden');
+      toast('⚠️ Le moteur gratuit n’a pas répondu — réessaie dans ~30 secondes.');
+      return;
+    }
+    training.busy = false;
+    if (ask) ask.disabled = false;
+    training.question = String(out || '').replace(/\s+/g, ' ').trim();
+    if (!training.question) {
+      if (q) q.classList.add('hidden');
+      toast('⚠️ Question vide — réessaie.');
+      return;
+    }
+    if (q) q.textContent = '❓ ' + training.question;
+    var ans = $('training-answer');
+    var check = $('btn-training-check');
+    if (ans) { ans.classList.remove('hidden'); ans.value = ''; }
+    if (check) check.classList.remove('hidden');
+  }
+
+  async function checkTrainingAnswer() {
+    if (training.busy) return;
+    var f = training.fiche;
+    var ansEl = $('training-answer');
+    var answer = ansEl ? ansEl.value.trim() : '';
+    if (!f || !training.question) { toast('Pose d’abord une question d’entraînement.'); return; }
+    if (!answer) { toast('Écris ta réponse avant de demander la correction.'); return; }
+    training.busy = true;
+    var check = $('btn-training-check');
+    if (check) check.disabled = true;
+    var fb = $('training-feedback');
+    if (fb) { fb.classList.remove('hidden'); fb.textContent = '✍️ Prism corrige ta réponse…'; }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: 'Tu es un professeur bienveillant qui corrige la réponse d’un élève. Commence par « ✅ Correct », « 🟡 Presque » ou « ❌ Incorrect », puis explique en 3 phrases maximum, puis donne la bonne réponse en une phrase. Français simple adapté au niveau, sans titres Markdown.' },
+          { role: 'user', content: 'Sujet : ' + f.topic + '\nNiveau : ' + f.level + '\nQuestion : ' + training.question + '\nRéponse de l’élève : ' + answer }
+        ],
+        temperature: 0.3,
+        signal: null,
+        onDelta: function (chunk) { out += chunk; }
+      });
+    } catch (eCheck) {
+      training.busy = false;
+      if (check) check.disabled = false;
+      if (fb) fb.classList.add('hidden');
+      toast('⚠️ Le moteur gratuit n’a pas répondu — réessaie dans ~30 secondes.');
+      return;
+    }
+    training.busy = false;
+    if (check) check.disabled = false;
+    out = String(out || '').trim();
+    if (!out) {
+      if (fb) fb.classList.add('hidden');
+      toast('⚠️ Correction vide — réessaie.');
+      return;
+    }
+    if (fb) fb.innerHTML = prismRaysHtml(out, false);
+  }
+
   function bindVoiceMode() {
     var btn = $('btn-voice-mode');
     if (!btn) return;

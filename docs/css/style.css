@@ -3268,3 +3268,55 @@ body.chat-active #view-chat {
   0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.35); }
   50% { box-shadow: 0 0 0 8px rgba(255, 107, 107, 0); }
 }
+
+/* ---------- v141 : impression des fiches + entrainement ---------- */
+.training-panel {
+  border: 1px solid var(--outline);
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin: 0 0 16px;
+  background: var(--surface);
+}
+.training-panel .cr-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.training-panel .cr-sub { margin: 6px 0 10px; }
+.training-question {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(var(--accent2-rgb), 0.10);
+  border: 1px solid rgba(var(--accent2-rgb), 0.3);
+  margin: 0 0 10px;
+}
+.training-answer {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--outline);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+  margin: 0 0 10px;
+  box-sizing: border-box;
+}
+.training-feedback {
+  font-size: 14px;
+  line-height: 1.55;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(var(--accent-rgb), 0.08);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  margin-top: 10px;
+}
+#print-area { display: none; }
+@media print {
+  body.printing-fiche main, body.printing-fiche .topbar, body.printing-fiche .tabbar, body.printing-fiche .toast { display: none !important; }
+  body.printing-fiche #print-area { display: block !important; }
+  #print-area { color: #111; background: #fff; font-size: 13px; line-height: 1.5; }
+  #print-area h1 { font-size: 22px; margin: 0 0 4px; }
+  #print-area .print-meta { font-size: 12px; color: #555; margin: 0 0 16px; }
+  #print-area h2 { font-size: 16px; margin: 16px 0 6px; border-bottom: 1px solid #bbb; padding-bottom: 3px; }
+}
