@@ -335,9 +335,9 @@
 
   var TIPS_KEY = 'prism_coach_tips_v1';
   var COACH_TIPS = [
-    { ico: '🖼️', text: 'Sous le champ : 🖼️ joindre une photo, 📷 caméra, 🎙️ dictée vocale.' },
+    { ico: '🖼️', text: 'Sous le champ, à gauche : ta photo, la caméra et la dictée vocale.' },
     { ico: '◈', text: 'Le bouton du mode change les réponses : Simple, Prisme, Devoirs, Code, Escouade.' },
-    { ico: '🏠', text: 'Le bouton 🏠 ramène au menu à tout moment — ton texte est gardé en brouillon.' },
+    { ico: '🏠', text: 'Le bouton maison (à droite du champ) ramène au menu à tout moment — ton texte est gardé en brouillon.' },
   ];
   var coachTimer = null;
 
@@ -2702,7 +2702,10 @@
     var chip = $('btn-mode');
     if (!chip) return;
     var mode = modeById(currentMode()) || MODES[0];
-    chip.textContent = mode.icon + ' ' + mode.name;
+    var label = chip.querySelector('.chip-mode-label');
+    if (label) { label.textContent = mode.name; }
+    else { chip.textContent = mode.name; }
+    chip.title = 'Mode ' + mode.name + ' : ' + mode.desc;
     chip.classList.toggle('chip-mode--on', mode.id !== 'simple');
   }
 

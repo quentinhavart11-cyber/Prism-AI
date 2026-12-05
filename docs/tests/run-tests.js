@@ -1392,6 +1392,21 @@ test('v100 : composeur reorganise (envoi a cote du champ)', () => {
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v101 : icones SVG professionnelles partout', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const svgCount = (html.match(/<svg/g) || []).length;
+  assert.ok(svgCount >= 18, 'assez d icones SVG dans l interface (' + svgCount + ')');
+  for (const emo of ['\uD83D\uDCAC', '>\uD83D\uDCE5<', '>\u2699\uFE0F<', '>\uD83D\uDCD6<']) {
+    assert.ok(!html.includes(emo), 'emoji d interface supprime : ' + emo);
+  }
+  assert.ok(html.includes('chip-mode-label') && app.includes("chip.querySelector('.chip-mode-label')"), 'puce de mode a un label dedie');
+  assert.ok(app.includes('Mode ' + "' + mode.name + '"), 'titre dynamique de la puce de mode');
+  assert.ok(!html.includes('\u2716 Brouillon'), 'brouillon avec icone SVG');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

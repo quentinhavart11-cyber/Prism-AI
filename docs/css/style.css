@@ -2907,3 +2907,12 @@ body.chat-active #view-chat {
 @media (max-width: 480px) {
   .composer-media .icon-btn { width: 38px; height: 38px; font-size: 17px; }
 }
+
+/* v101 : iconographie SVG professionnelle */
+.tab-ico svg, .quick-tile svg, .icon-btn svg { display: block; }
+.quick-tile span { display: flex; align-items: center; justify-content: center; height: 22px; }
+.chip-mode { display: inline-flex; align-items: center; gap: 5px; }
+.chip-mode svg { flex-shrink: 0; }
+.chip-mode .chip-mode-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-ico { display: inline-flex; align-items: center; justify-content: center; }
+.draft-chip { display: inline-flex; align-items: center; gap: 5px; }
