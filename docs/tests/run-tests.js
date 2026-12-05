@@ -1346,7 +1346,8 @@ test('v97 : accueil de conversation scrollable + hero compact', () => {
   assert.ok(/body\.chat-active #view-chat \{[^}]*overflow-y: auto;/.test(css), 'vue chat scrollable si debordement');
   assert.ok(css.includes('#view-chat .chat-empty { flex-shrink: 0; }'), 'accueil non compresse');
   assert.ok(css.includes('@media (max-height: 800px)'), 'hero compact sur petits ecrans');
-  assert.ok(!css.includes('overflow: hidden; }\nbody.chat-active'), 'aucun verrou de scroll');
+  assert.ok(!css.includes('html, body { overflow: hidden; }') && !css.includes('body { overflow: hidden; }'), 'aucun verrou de scroll page');
+  assert.ok(css.includes('body.chat-active #view-chat { overflow: hidden; }'), 'verrou limite au conteneur chat fixe, listes internes scrollables');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
@@ -2108,6 +2109,23 @@ test('v141 : impression/PDF des fiches + question d entrainement corrige par l I
   assert.ok(app.includes("prismRaysHtml(out, false)"), 'correction rendue avec le formatage du chat');
   assert.ok(css.includes('.training-question {') && css.includes('.training-feedback {'), 'styles entrainement presents');
   assert.ok(css.includes('@media print') && css.includes('body.printing-fiche #print-area'), 'feuille d impression dediee');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v142 : barre du bas refondue - composeur epingle, zero superposition', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/body\.chat-active #view-chat \{ overflow: hidden; \}/.test(css), 'le conteneur chat ne scrolle plus lui-meme');
+  assert.ok(/body\.chat-active \.message-list \{[^}]*min-height: 0;[^}]*overflow-y: auto;/.test(css), 'seule la liste de messages scrolle');
+  assert.ok(/#view-chat \.chat-empty \{[^}]*overflow-y: auto;/.test(css), 'les suggestions scrollent sans pousser le composeur');
+  assert.ok(/#view-chat \.(?:chat-search-bar,\n)?(?:#view-chat )?\.?delivery-bar,\n#view-chat \.retry-bar,\n#view-chat \.coach-tip \{ flex-shrink: 0; \}/.test(css), 'barres d etat non compressibles');
+  assert.ok(/\.composer textarea \{[^}]*min-height: 44px;/.test(css), 'composeur compact mais confortable');
+  assert.ok(/\.composer \{[^}]*safe-area-inset-bottom/.test(css), 'composeur respecte la zone securisee');
+  assert.ok(/\.tab \{ min-height: 50px;/.test(css), 'onglets tactiles confortables');
+  assert.ok(/\.scroll-down \{ bottom: calc\(84px \+ env\(safe-area-inset-bottom, 0px\)\);/.test(css), 'bouton retour en bas au-dessus du composeur');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
