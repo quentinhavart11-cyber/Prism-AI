@@ -1679,6 +1679,22 @@ test('v118 : finition professionnelle (francais impeccable, titres de conversati
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v119 : telechargement protege (code incomplet refuse, continuation automatique, label dynamique)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('function latestDeliveredHtml') && app.includes('function deliveredHtmlIncomplete'), 'dernier HTML livre detecte');
+  assert.ok(app.includes("!/<\\/html>/i.test(html)"), 'troncature detectee sur le contenu reel');
+  assert.ok(app.includes('if (state.lastSyntaxError || deliveredHtmlIncomplete() || state.lastTruncated)'), 'telechargement bloque si code incomplet');
+  assert.ok(app.includes('if (state.lastSyntaxError) repairDeliveredCode(); else finishTruncatedCode();'), 'continuation automatique en un appui');
+  assert.ok(app.includes("Attends la fin de la g\\u00e9n\\u00e9ration avant de t\\u00e9l\\u00e9charger"), 'pas de reparation pendant le stream');
+  assert.ok(app.includes("Terminer le code avant de t\\u00e9l\\u00e9charger"), 'label d avertissement sur le bouton');
+  assert.ok(app.includes("'\\uD83D\\uDCE6 T\\u00e9l\\u00e9charger mon site'"), 'label normal preserve');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

@@ -3261,13 +3261,45 @@
     return false;
   }
 
+  function latestDeliveredHtml() {
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      var m = state.messages[i];
+      if (m.role !== 'assistant' || !m.content) continue;
+      var html = extractHtmlCreation(m.content);
+      if (html) return html;
+    }
+    return '';
+  }
+
+  function deliveredHtmlIncomplete() {
+    var html = latestDeliveredHtml();
+    return !!(html && !/<\/html>/i.test(html));
+  }
+
   function updateDeliveryBar() {
     var bar = $('delivery-bar');
     if (!bar) return;
-    bar.classList.toggle('hidden', !conversationHasSite());
+    var has = conversationHasSite();
+    bar.classList.toggle('hidden', !has);
+    var btn = $('btn-delivery');
+    if (!btn) return;
+    var incomplete = has && !state.streaming &&
+      (deliveredHtmlIncomplete() || state.lastTruncated || state.lastSyntaxError);
+    btn.textContent = incomplete
+      ? '\u26A0\uFE0F Terminer le code avant de t\u00e9l\u00e9charger'
+      : '\uD83D\uDCE6 T\u00e9l\u00e9charger mon site';
   }
 
   function exportConversationZip() {
+    if (state.streaming) { toast('\u23F3 Attends la fin de la g\u00e9n\u00e9ration avant de t\u00e9l\u00e9charger.'); return; }
+    if (state.lastSyntaxError || deliveredHtmlIncomplete() || state.lastTruncated) {
+      if (deliveredHtmlIncomplete()) state.lastTruncated = true;
+      toast('\u26A0\uFE0F Code incomplet \u2014 je demande la suite avant de t\u00e9l\u00e9charger.');
+      buzz(20);
+      if (state.lastSyntaxError) repairDeliveredCode(); else finishTruncatedCode();
+      updateDeliveryBar();
+      return;
+    }
     var extMap = { javascript: '.js', js: '.js', python: '.py', html: '.html', css: '.css', json: '.json', markdown: '.md', bash: '.sh', java: '.java', c: '.c', cpp: '.cpp', typescript: '.ts', xml: '.xml', yaml: '.yml' };
     var baseMap = { html: 'index', css: 'style', javascript: 'app', js: 'app' };
     var files = {}, used = {}, counters = {}, total = 0;
