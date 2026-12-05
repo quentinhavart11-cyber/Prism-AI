@@ -1488,7 +1488,7 @@ test('v107 : verificateur de syntaxe du code livre + bouton Reparer', () => {
   assert.ok(app.includes("if (state.lastTruncated && !state.lastSyntaxError) finishTruncatedCode();") && app.includes('function repairDeliveredCode'), 'bouton reparer/terminer branche');
   assert.ok(app.includes('state.lastSyntaxError = created ? validateHtmlScripts(created) : null;'), 'validation branchee a la fin de stream');
   assert.ok(html.includes('id="repair-bar"') && html.includes('id="btn-repair-code"'), 'barre de reparation dans le HTML');
-  assert.ok(app.includes("repairBar.classList.toggle('hidden', !state.lastSyntaxError && !state.lastTruncated)"), 'affichage conditionnel de la barre');
+  assert.ok(app.includes("stitchBusy || (!state.lastSyntaxError && !state.lastTruncated)"), 'affichage conditionnel de la barre');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
@@ -1707,6 +1707,24 @@ test('v120 : assemblage automatique du code long (continuations auto, recollage,
   assert.ok(app.includes('if (!stitchArmed) state.stitch = null;'), 'pas de recollage sur un tour non lie');
   assert.ok(app.includes('STITCH_MAX_ATTEMPTS = 2'), 'boucle bornee (pas de spam de requetes)');
   assert.ok(app.includes('state.stitch = null;'), 'nettoyage en cas d erreur');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
+test('v121 : interface du bas compacte + reparation auto silencieuse', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('runTurn(buildStitchPrompt(state.stitch.html))'), 'continuation envoyee directement (champ de saisie intact)');
+  assert.ok(!app.includes('input.value = buildStitchPrompt'), 'plus de prompt geant dans la zone de texte');
+  assert.ok(app.includes("slice(-700)"), 'contexte de continuation allege');
+  assert.ok(app.includes('stitchBusy || (!state.lastSyntaxError && !state.lastTruncated)'), 'barre de reparation masquee pendant la reparation auto');
+  assert.ok(app.includes('Je termine le code automatiquement'), 'label livraison pendant la reparation auto');
+  assert.ok(app.includes('Je termine d\\u00e9j\\u00e0 le code automatiquement'), 'pas de double declenchement');
+  assert.ok(css.includes('min-height: 56px'), 'zone de saisie plus basse');
+  assert.ok(css.includes('v121 : interface du bas compacte') && css.includes('.composer textarea { min-height: 56px; }'), 'barres et champ compactes');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
