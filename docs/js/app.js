@@ -482,6 +482,8 @@
     if ($('btn-copy-all')) $('btn-copy-all').classList.toggle('hidden', name !== 'chat');
     if ($('btn-share-conv')) $('btn-share-conv').classList.toggle('hidden', name !== 'chat');
     if ($('btn-more')) $('btn-more').classList.toggle('hidden', name !== 'chat');
+    if ($('btn-home-chat')) $('btn-home-chat').classList.toggle('hidden', name !== 'chat');
+    if ($('btn-mode')) $('btn-mode').classList.toggle('hidden', name !== 'chat');
     closeTopbarMenu();
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger', studio: '🖼️ Créations' };
     $('topbar-title').textContent = titles[name];
@@ -2248,11 +2250,24 @@
     S.saveDraft(state.activeId, input ? input.value : '');
   }
 
+  function syncComposerRow() {
+    var row = $('composer-row');
+    if (!row) return;
+    var counter = $('input-count');
+    var hint = row.querySelector('.composer-hint');
+    var draft = $('btn-clear-draft');
+    var visible = !!(counter && counter.textContent);
+    if (draft && !draft.classList.contains('hidden')) visible = true;
+    try { if (hint && hint.offsetParent !== null) visible = true; } catch (eHint) {}
+    row.classList.toggle('hidden', !visible);
+  }
+
   function updateDraftChip() {
     var chip = $('btn-clear-draft');
     if (!chip) return;
     var hasDraft = $('message-input').value.length > 0;
     chip.classList.toggle('hidden', !hasDraft);
+    syncComposerRow();
   }
 
   function updateSendButtonState() {
@@ -2264,6 +2279,7 @@
       var value = $('message-input').value.trim();
       counter.textContent = value.length > 120 ? value.split(/\s+/).filter(Boolean).length + ' mots \u00b7 ' + value.length + ' car.' : '';
     }
+    syncComposerRow();
   }
 
   /* ---------- Événements ---------- */
