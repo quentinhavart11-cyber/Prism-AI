@@ -763,6 +763,31 @@ test('failover + auto-continue branchés dans le turn cloud', () => {
   assert.ok(app.includes('streamCloudTurn(conversation, bodyEl, conversation.model, 0)'), 'runTurn routé');
 });
 
+console.log('\n— Livraison v67 —');
+
+test('mode Livraison : barre + export ZIP de toute la conversation', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(html.includes('id="delivery-bar"'), 'barre de livraison présente');
+  assert.ok(html.includes('id="btn-delivery"'), 'bouton livraison présent');
+  assert.ok(app.includes('function updateDeliveryBar'), 'updateDeliveryBar présent');
+  assert.ok(app.includes('function conversationHasSite'), 'détection de site présente');
+  assert.ok(app.includes('function exportConversationZip'), 'exportConversationZip présent');
+  assert.ok(app.includes("'prism-livraison.zip'"), 'nom de fichier livraison');
+  assert.ok(app.includes('updateDeliveryBar();'), 'barre rafraîchie au rendu');
+  assert.ok(app.includes("deliveryBtn.addEventListener('click', exportConversationZip)"), 'bouton branché');
+});
+
+test('Studio : renommage de fichier', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(html.includes('id="btn-studio-rename"'), 'bouton renommer présent');
+  assert.ok(app.includes("btn-studio-rename"), 'binding renommage présent');
+  assert.ok(app.includes("Fichier renommé"), 'confirmation renommage');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

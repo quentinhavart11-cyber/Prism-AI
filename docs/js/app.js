@@ -211,6 +211,7 @@
       html += messageHtml(m, isStreamingMessage);
     }
     list.innerHTML = html;
+    updateDeliveryBar();
   }
 
   var pendingStreamFrame = 0;
@@ -1692,6 +1693,10 @@
       }
     });
 
+    var deliveryBtn = $('btn-delivery');
+    if (deliveryBtn) {
+      deliveryBtn.addEventListener('click', exportConversationZip);
+    }
     var scrollDownBtn = $('btn-scroll-down');
     if (scrollDownBtn) {
       scrollDownBtn.addEventListener('click', function () {
@@ -2174,6 +2179,25 @@
       renderStudio();
       toast('Fichier supprimé.');
     });
+    var renameBtn = $('btn-studio-rename');
+    if (renameBtn) {
+      renameBtn.addEventListener('click', function () {
+        var files = studioFiles();
+        if (!studioActiveFile || files[studioActiveFile] === undefined) { toast('Aucun fichier sélectionné.'); return; }
+        var newName = window.prompt('Nouveau nom du fichier :', studioActiveFile);
+        if (!newName) return;
+        newName = newName.trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 60);
+        if (!newName) { toast('Nom invalide.'); return; }
+        if (newName === studioActiveFile) return;
+        if (files[newName] !== undefined) { toast('Un fichier porte déjà ce nom.'); return; }
+        files[newName] = files[studioActiveFile];
+        delete files[studioActiveFile];
+        studioActiveFile = newName;
+        S.studioSave(files);
+        renderStudio();
+        toast('Fichier renommé ✏️');
+      });
+    }
     $('studio-files').addEventListener('click', function (event) {
       var btn = event.target.closest('[data-studio-file]');
       if (!btn) return;
@@ -2309,6 +2333,68 @@
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
     toast('💾 ' + Object.keys(files).length + ' fichier(s) exporté(s) en ZIP !');
+  }
+
+  /* ---------- v67 : Mode Livraison ---------- */
+
+  function conversationHasSite() {
+    for (var i = 0; i < state.messages.length; i++) {
+      var m = state.messages[i];
+      if (m.role !== 'assistant' || !m.content) continue;
+      var segs;
+      try { segs = P.parseMessage(m.content, {}); } catch (eParse) { continue; }
+      for (var j = 0; j < segs.length; j++) {
+        if (segs[j].code !== undefined && segs[j].code !== null &&
+            String(segs[j].language || '').toLowerCase().indexOf('html') !== -1) return true;
+      }
+    }
+    return false;
+  }
+
+  function updateDeliveryBar() {
+    var bar = $('delivery-bar');
+    if (!bar) return;
+    bar.classList.toggle('hidden', !conversationHasSite());
+  }
+
+  function exportConversationZip() {
+    var extMap = { javascript: '.js', js: '.js', python: '.py', html: '.html', css: '.css', json: '.json', markdown: '.md', bash: '.sh', java: '.java', c: '.c', cpp: '.cpp', typescript: '.ts', xml: '.xml', yaml: '.yml' };
+    var baseMap = { html: 'index', css: 'style', javascript: 'app', js: 'app' };
+    var files = {}, used = {}, counters = {}, total = 0;
+    for (var i = 0; i < state.messages.length; i++) {
+      var m = state.messages[i];
+      if (m.role !== 'assistant' || !m.content) continue;
+      var segs;
+      try { segs = P.parseMessage(m.content, {}); } catch (eParse) { continue; }
+      for (var j = 0; j < segs.length; j++) {
+        if (segs[j].code === undefined || segs[j].code === null || !String(segs[j].code).trim()) continue;
+        var lang = String(segs[j].language || 'txt').toLowerCase();
+        var ext = extMap[lang] || '.' + (lang || 'txt');
+        var base = baseMap[lang] || ('fichier-' + (lang || 'txt'));
+        var name = base + ext;
+        if (used[name]) {
+          counters[base] = (counters[base] || 1) + 1;
+          name = base + '-' + counters[base] + ext;
+        }
+        used[name] = true;
+        files[name] = segs[j].code;
+        total++;
+      }
+    }
+    if (!total) { toast('Aucun code détecté dans cette conversation.'); return; }
+    var Z = window.PrismZip;
+    if (!Z) { toast('Module ZIP indisponible.'); return; }
+    var data = Z.zip(files);
+    var blob = new Blob([data], { type: 'application/zip' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'prism-livraison.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    toast('🚀 Livraison prête : ' + Object.keys(files).length + ' fichier(s) téléchargé(s) !');
   }
 
   function bindCreditsChip() {
