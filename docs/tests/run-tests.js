@@ -1695,6 +1695,22 @@ test('v119 : telechargement protege (code incomplet refuse, continuation automat
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v120 : assemblage automatique du code long (continuations auto, recollage, fichier complet)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('function stitchJoin') && app.includes('function stripCodeFences'), 'recollage avec detection de recouvrement');
+  assert.ok(app.includes('function buildStitchPrompt') && app.includes('UNIQUEMENT la suite du code'), 'demande de continuation precise');
+  assert.ok(app.includes('function consumeStitch') && app.includes('Code termin\\u00e9 automatiquement'), 'assemblage automatique en fin de tour');
+  assert.ok(app.includes('autoStartStitch(created)'), 'continuation declenchee sans clic');
+  assert.ok(app.includes('if (!stitchArmed) state.stitch = null;'), 'pas de recollage sur un tour non lie');
+  assert.ok(app.includes('STITCH_MAX_ATTEMPTS = 2'), 'boucle bornee (pas de spam de requetes)');
+  assert.ok(app.includes('state.stitch = null;'), 'nettoyage en cas d erreur');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
