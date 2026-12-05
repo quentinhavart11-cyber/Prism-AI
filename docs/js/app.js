@@ -1145,6 +1145,27 @@
     return /(g\u00e9n\u00e8re|g\u00e9n\u00e9rer|g\u00e9n\u00e9re|cr\u00e9e|cr\u00e9er|dessine|fais-moi|imagine|illustre|peins|peinture|draw|generate|create|make)[^.?!\n]{0,90}(image|dessin|photo|logo|illustration|portrait|tableau|affiche|sticker|wallpaper|fond d\u2019|fond de|ic\u00f4ne|banni\u00e8re|personnage|paysage|manga|animer?)/i.test(t);
   }
 
+  var retryCountdownTimer = null;
+  var RETRY_LABEL = '\u21bb R\u00e9essayer le dernier message';
+  function stopRetryCountdown() {
+    if (retryCountdownTimer) { clearInterval(retryCountdownTimer); retryCountdownTimer = null; }
+    var b = $('btn-retry');
+    if (b) b.textContent = RETRY_LABEL;
+  }
+  function startRetryCountdown(seconds) {
+    stopRetryCountdown();
+    var remain = Math.max(5, Math.min(120, Math.ceil(Number(seconds) || 20)));
+    var tick = function () {
+      var b = $('btn-retry');
+      if (!b || !state.lastFailedText) { stopRetryCountdown(); return; }
+      if (remain <= 0) { stopRetryCountdown(); return; }
+      b.textContent = '\u21bb Nouvelle tentative dans ' + remain + ' s';
+      remain -= 1;
+    };
+    tick();
+    retryCountdownTimer = setInterval(tick, 1000);
+  }
+
   function updateRetryBar() {
     var bar = $('retry-bar');
     if (bar) bar.classList.toggle('hidden', !state.lastFailedText);
@@ -1285,6 +1306,8 @@
     state.stitch = null;
     var prismaError = err && err.prismaError ? err.prismaError : { type: 'unknown' };
     if (prismaError.type !== 'cancelled') state.lastFailedText = lastUserText();
+    if (prismaError.type === 'free_rate' && !(prismaError.retryAfterSeconds > 300)) startRetryCountdown(prismaError.retryAfterSeconds);
+    else stopRetryCountdown();
     updateRetryBar();
     updatePaymentBar(prismaError.type === 'payment');
     var lastIndex = lastAssistantIndex();
@@ -1878,6 +1901,7 @@
         }
       } catch (eCr) { state.lastSyntaxError = null; }
       state.lastFailedText = null;
+      stopRetryCountdown();
       updateRetryBar();
       updatePaymentBar(false);
     } catch (err) {
@@ -2369,6 +2393,7 @@
     }
     function retryLastFailed() {
       if (!state.lastFailedText || state.streaming) return;
+      stopRetryCountdown();
       var text = state.lastFailedText;
       while (state.messages.length && state.messages[state.messages.length - 1].role !== 'user') {
         state.messages.pop();
