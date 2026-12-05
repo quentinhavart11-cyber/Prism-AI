@@ -4182,6 +4182,16 @@
         if (reg && typeof reg.update === 'function') {
           try { reg.update(); } catch (e) { /* ignore */ }
         }
+        function checkSWUpdate() {
+          if (!reg || typeof reg.update !== 'function') return;
+          if (state.streaming || swPendingReload) return;
+          try { reg.update(); } catch (eUpdate) { /* ignore */ }
+        }
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') checkSWUpdate();
+        });
+        window.addEventListener('online', checkSWUpdate);
+        setInterval(checkSWUpdate, 30 * 60 * 1000);
       }).catch(function () {});
       var swReloaded = false;
       var hadController = !!navigator.serviceWorker.controller;
