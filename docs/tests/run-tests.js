@@ -2181,6 +2181,7 @@ test('v146 : composeur redessine - champ en haut, rangee de gros boutons en bas'
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   assert.ok(/grid-template-areas:\s*"field field"\s*"media actions"/.test(css), 'champ en haut, boutons sur la rangee du bas (grid)');
   assert.ok(/\.composer-media \{\s*grid-area: media;\s*position: static;/.test(css), 'photo et camera sorties du champ, rangees en bas a gauche');
   assert.ok(/\.composer-actions \{\s*grid-area: actions;/.test(css), 'micro/voix/envoyer ranges en bas a droite');
@@ -2191,6 +2192,9 @@ test('v146 : composeur redessine - champ en haut, rangee de gros boutons en bas'
   assert.ok(/\.brand-title \{ min-width: 0; flex-shrink: 1; \}/.test(css), 'titre de la topbar compressible sans pousser les boutons');
   assert.ok(css.includes('.brand-title { display: none; }'), 'titre masque sur petit ecran pour laisser la place au mode');
   assert.ok(/\.topbar \.chip-mode \{ max-width: 48vw; \}/.test(css), 'bouton de mode jamais expulse hors de l ecran');
+  assert.ok(app.includes('function openModeOverlayInner') && app.includes('openModeOverlayInner();'), 'menu des modes isole dans une fonction protegee');
+  assert.ok(app.includes("catch (eMode)"), 'si le menu echoue, bascule quand meme vers le mode suivant');
+  assert.ok(app.includes("overlay.style.cssText = 'position:fixed;inset:0;z-index:1200"), 'menu affiche devant l ecran meme sans CSS (styles inline)');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
