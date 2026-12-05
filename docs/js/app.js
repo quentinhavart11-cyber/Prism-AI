@@ -812,6 +812,8 @@
 
   /* ---------- v70 : cerveau de codeur ---------- */
 
+  var COMPACT_CODE_DIRECTIVE = ' CONTRAINTE DE TAILLE (moteur gratuit) : ta r\u00e9ponse est coup\u00e9e vers 1 500 tokens, donc pour tout jeu ou page livre un code TENU (environ 500 lignes maximum) : fonctions courtes, z\u00e9ro commentaire superflu, z\u00e9ro code mort, assets dessin\u00e9s au canvas plut\u00f4t que d\u00e9taill\u00e9s en data ; si le projet demande beaucoup plus, livre d\u2019abord une version compl\u00e8te mais compacte qui marche \u00e0 100 %, puis propose d\u2019ajouter des bonus. ';
+
   var CODE_DIRECTIVES = ' DIRECTIVES ING\u00c9NIEUR (code de niveau professionnel, \u00e0 suivre scrupuleusement d\u00e8s que tu produis du code) : ' +
     '(1) PLAN : commence par une seule ligne \u00ab Plan : \u00bb listant 3 \u00e0 6 composants cl\u00e9s, puis livre le code. ' +
     '(2) CODE : livre un code COMPLET et ex\u00e9cutable imm\u00e9diatement, sans placeholder, sans \u00ab \u00e0 compl\u00e9ter \u00bb, sans couper. ' +
@@ -1001,6 +1003,7 @@
     }
     var activeMode = currentMode();
     if (activeMode === 'code' || (lastUserMsg && looksLikeCodeRequest(lastUserMsg))) systemContent += CODE_DIRECTIVES;
+    if (activeMode === 'code' || (lastUserMsg && looksLikeCodeRequest(lastUserMsg))) systemContent += COMPACT_CODE_DIRECTIVE;
     if (lastUserMsg && looksLikeGameRequest(lastUserMsg)) systemContent += GAME_DIRECTIVES;
     systemContent += ' Quelle que soit la t\u00e2che : privil\u00e9gie toujours la correction exacte et la compl\u00e9tude plut\u00f4t que la vitesse ; un r\u00e9sultat partiel est un \u00e9chec.';
     systemContent += LANGUAGE_DIRECTIVE;
@@ -2508,6 +2511,16 @@
     var deliveryBtn = $('btn-delivery');
     if (deliveryBtn) {
       deliveryBtn.addEventListener('click', exportConversationZip);
+    }
+    var previewBtn = $('btn-preview');
+    if (previewBtn) {
+      previewBtn.addEventListener('click', function () {
+        var html = latestDeliveredHtml();
+        if (!html) { toast('Aucun site \u00e0 ouvrir dans cette conversation.'); return; }
+        if (deliveredHtmlIncomplete()) { toast('\u26A0\uFE0F Le code est encore incomplet \u2014 je le termine avant l\u2019aper\u00e7u.'); autoStartStitch(html); return; }
+        if (state.lastSyntaxError) toast('\u26A0\uFE0F Ce code contient une erreur de syntaxe \u2014 appuie sur Corriger si l\u2019aper\u00e7u d\u00e9raille.');
+        openCodePreview(html);
+      });
     }
     var homeChatBtn = $('btn-home-chat');
     if (homeChatBtn) {

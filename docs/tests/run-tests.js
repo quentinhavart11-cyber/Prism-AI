@@ -1729,6 +1729,22 @@ test('v121 : interface du bas compacte + reparation auto silencieuse', () => {
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v122 : code compact des la source + apercu instantane du site livre', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('var COMPACT_CODE_DIRECTIVE') && app.includes('systemContent += COMPACT_CODE_DIRECTIVE;'), 'directive de compacite branchee sur les tours de code');
+  assert.ok(app.includes('500 lignes maximum'), 'objectif de taille explicite');
+  assert.ok(app.includes("previewBtn.addEventListener('click'") && app.includes('openCodePreview(html)'), 'bouton Ouvrir branche sur l apercu');
+  assert.ok(app.includes("id=\"btn-preview\"") || html.includes('id="btn-preview"'), 'bouton Ouvrir present dans la barre de livraison');
+  assert.ok(app.includes('Le code est encore incomplet'), 'apercu protege si code tronque');
+  assert.ok(css.includes('.delivery-btn-ghost'), 'style du bouton fantome');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
