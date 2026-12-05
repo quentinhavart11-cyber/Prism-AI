@@ -2499,3 +2499,11 @@ body.theme-day {
   .creation-card,
   .creations-empty { animation: none !important; }
 }
+
+/* ---------- v82 : mobile & tactile ---------- */
+button, a, input, .tab, .chip, .demo-chip, .demo-card, .quick-tile, .creation-card { touch-action: manipulation; }
+.tab { min-height: 48px; }
+@media (max-height: 700px) {
+  .home-hero h2 { font-size: 22px; }
+  .home-quick { gap: 8px; }
+}

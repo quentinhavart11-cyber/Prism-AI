@@ -964,6 +964,28 @@ test('v81 : carte Traduire une photo + retour haptique', () => {
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
+test('v82 : jeux tactiles et scrolling mobile', () => {
+  const fs = require('fs');
+  const jeu = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
+  const memo = fs.readFileSync(path.join(__dirname, '..', 'memo.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const screenBlock = jeu.match(/\.screen \{[\s\S]*?\n  \}/);
+  assert.ok(screenBlock, 'bloc .screen extrait');
+  assert.ok(screenBlock[0].includes('justify-content: flex-start'), 'centrage securise (pas de clipping)');
+  assert.ok(screenBlock[0].includes('touch-action: pan-y'), 'ecrans depliables au doigt');
+  assert.ok(jeu.includes('.screen > :first-child { margin-top: auto; }'), 'marges auto de centrage');
+  assert.ok(jeu.includes('@media (max-height: 740px)'), 'variante compacte pour petits ecrans');
+  assert.ok(jeu.includes('touch-action: manipulation;'), 'body tactile sans blocage');
+  assert.ok(jeu.includes("touch-action: none; }") || /#cv \{[^}]*touch-action: none/.test(jeu), 'canvas du jeu toujours non defilant');
+  assert.ok(memo.includes('touch-action: manipulation'), 'Memo sans latence tactile');
+  assert.ok(app.includes("'\ud83d\uddbc\ufe0f Cr\u00e9ations'"), 'titre de vue Creations');
+  assert.ok(!app.includes("'Studio \ud83d\udee0\ufe0f'"), 'ancien titre Studio supprime');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('Jeux 100 % tactiles'), 'changelog v82 present');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
 test('v79 : polish professionnel (CSS)', () => {
   const fs = require('fs');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');

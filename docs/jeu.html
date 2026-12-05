@@ -17,7 +17,7 @@
   body {
     background: #0b0714; color: #f5f2ff;
     font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-    user-select: none; -webkit-user-select: none; touch-action: none;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
   }
   #stage { position: fixed; inset: 0; overflow: hidden; }
   #cv { position: absolute; inset: 0; display: block; touch-action: none; }
@@ -59,10 +59,21 @@
   }
   .screen {
     position: absolute; inset: 0; z-index: 10;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
     gap: 12px; padding: 22px 16px calc(22px + env(safe-area-inset-bottom));
     background: radial-gradient(ellipse at 50% 28%, rgba(64, 26, 92, 0.55), rgba(11, 7, 20, 0.94) 72%);
     backdrop-filter: blur(4px); overflow-y: auto;
+    touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  }
+  .screen > :first-child { margin-top: auto; }
+  .screen > :last-child { margin-bottom: auto; }
+  @media (max-height: 740px) {
+    .screen { gap: 9px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+    .logo-title { font-size: clamp(26px, 7vw, 40px); }
+    .btn-primary { padding: 11px 30px; font-size: 15px; }
+    .btn-ghost { padding: 10px 22px; font-size: 13px; }
+    .panel { padding: 10px 12px; border-radius: 15px; }
+    .logo-sub { font-size: 11px; letter-spacing: 2px; }
   }
   .screen.hidden { display: none; }
   .hidden { display: none !important; }
