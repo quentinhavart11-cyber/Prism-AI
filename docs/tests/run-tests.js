@@ -788,6 +788,38 @@ test('Studio : renommage de fichier', () => {
   assert.ok(app.includes("Fichier renommé"), 'confirmation renommage');
 });
 
+console.log('\n— Composer v68 —');
+
+test('bulle de saisie refonte : composer, outils, hint, glow', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(html.includes('class="composer"'), 'composer présent');
+  assert.ok(html.includes('composer-field'), 'zone de saisie structurée');
+  assert.ok(html.includes('composer-tools'), 'rangée outils présente');
+  assert.ok(html.includes('composer-hint'), 'indication Entrée présente');
+  assert.ok(html.includes('id="message-input"'), 'textarea conservé');
+  assert.ok(html.includes('id="btn-voice"') && html.includes('id="btn-send"') && html.includes('id="btn-squad"'), 'contrôles conservés');
+  assert.ok(!html.includes('class="input-bar"'), 'ancienne barre supprimée');
+  assert.ok(css.includes('.composer:focus-within'), 'glow au focus');
+  assert.ok(css.includes('send-ready'), 'pulsation du bouton envoyer');
+  assert.ok(css.includes('.composer textarea'), 'textarea stylé');
+});
+
+test('v68 : badge version + cache service worker', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(html.includes('v68'), 'badge v68');
+  assert.ok(sw.includes('prism-ai-v68'), 'cache v68');
+});
+
+test('v68 vague 2 : bulles adaptees au theme + code-head', () => {
+  const fs = require('fs');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(css.includes('linear-gradient(135deg, rgb(var(--accent-rgb)) 0%, rgb(var(--accent2-rgb)) 100%)'), 'bulle utilisateur themee');
+  assert.ok(css.includes('.code-head::after'), 'ligne gradient en-tete de code');
+});
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
