@@ -1821,6 +1821,53 @@ test('v127 : composeur une seule ligne (icones dans le champ, focus compact)', (
   assert.ok(/Prism AI \u00b7 v127 \u00b7/.test(html), 'badge v127');
 });
 
+
+test('v128 : memoire pleine maitrisee (epargne, photos allegées, aucune perte brutale)', () => {
+  const Store = require(path.join(__dirname, '..', 'js', 'store.js'));
+  const g = globalThis;
+  const prevLS = g.localStorage;
+  function tightStorage(limit, sink) {
+    return {
+      getItem: function () { return null; },
+      setItem: function (k, v) { if (String(v).length > limit) { throw new Error('QuotaExceededError'); } sink.value = v; },
+      removeItem: function (k) { sink.removed.push(k); },
+    };
+  }
+
+  const sinkA = { value: '', removed: [] };
+  g.localStorage = tightStorage(4000, sinkA);
+  const many = [];
+  for (let i = 0; i < 100; i++) many.push({ id: 'c' + i, title: 'Conversation ' + i, pinned: i === 3, updatedAt: i });
+  let ok = false;
+  assert.doesNotThrow(function () { ok = Store.saveConversations(many); }, 'aucune exception si quota saturé');
+  assert.strictEqual(ok, true, 'epargne jusqu’à tenir dans le quota');
+  const kept = JSON.parse(sinkA.value);
+  assert.ok(kept.length < many.length, 'liste reduite');
+  assert.ok(kept.some(function (c) { return c.id === 'c3'; }), 'conversation epinglée conservée');
+  assert.ok(sinkA.removed.some(function (k) { return k === Store.KEYS.messages + 'c99'; }), 'messages des conversations retirees nettoyes');
+
+  const sinkB = { value: '', removed: [] };
+  g.localStorage = tightStorage(20000, sinkB);
+  const msgs = [];
+  for (let j = 0; j < 40; j++) {
+    msgs.push({ role: 'user', content: 'x'.repeat(50), images: ['data:image/jpeg;base64,' + 'A'.repeat(3000)], createdAt: j });
+  }
+  assert.doesNotThrow(function () { ok = Store.saveMessages('ctest', msgs); });
+  assert.strictEqual(ok, true, 'messages : allège les photos et tient dans le quota');
+  const keptMsgs = JSON.parse(sinkB.value);
+  const withImages = keptMsgs.filter(function (m) { return m.images && m.images.length; });
+  assert.ok(withImages.length <= 3, 'seules les 3 dernières photos restent');
+  assert.strictEqual(keptMsgs.length, msgs.length, 'aucun message perdu à ce stade');
+
+  const huge = [];
+  for (let k2 = 0; k2 < 2000; k2++) huge.push({ role: 'user', content: 'y'.repeat(50) });
+  sinkB.value = '';
+  assert.doesNotThrow(function () { ok = Store.saveMessages('ctest2', huge); });
+  assert.strictEqual(ok, true, 'trop long : tronque au dernier recours');
+  assert.ok(JSON.parse(sinkB.value).length < huge.length, 'historique tronqué proprement');
+  g.localStorage = prevLS;
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

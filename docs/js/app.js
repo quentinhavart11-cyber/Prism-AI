@@ -79,6 +79,15 @@
       if (reason) reportGlobalError(reason);
     });
   }
+  var lastStorageWarnAt = 0;
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('prism-storage-full', function () {
+      var now = Date.now();
+      if (now - lastStorageWarnAt < 30000) return;
+      lastStorageWarnAt = now;
+      toast('\ud83d\uddd2 M\u00e9moire pleine : les conversations les plus anciennes ont \u00e9t\u00e9 all\u00e9g\u00e9es pour continuer \u00e0 tout enregistrer. Pense \u00e0 faire une sauvegarde dans R\u00e9glages.');
+    });
+  }
 
   function errorToFrench(error) {
     var type = error && error.type ? error.type : 'unknown';
@@ -253,12 +262,17 @@
     if (message.role === 'user') {
       return '<div class="bubble bubble--user" data-msg-index="' + message._index + '">' +
         (message.images && message.images.length
-          ? '<div class="msg-images">' + message.images.map(function (src, mi) { return '<img class="msg-image" src="' + src + '" alt="Photo ' + (mi + 1) + '" loading="lazy">'; }).join('') + '</div>'
-          : (message.image ? '<img class="msg-image" src="' + message.image + '" alt="Image envoy\u00e9e" loading="lazy">' : '')) +
+          ? '<div class="msg-images">' + message.images.map(function (src, mi) { return '<img class="msg-image" src="' + H.escapeHtml(src) + '" alt="Photo ' + (mi + 1) + '" loading="lazy">'; }).join('') + '</div>'
+          : (message.image ? '<img class="msg-image" src="' + H.escapeHtml(message.image) + '" alt="Image envoy\u00e9e" loading="lazy">' : '')) +
         H.escapeHtml(message.content) +
         (message.createdAt ? '<span class="bubble-time">' + formatTime(message.createdAt) + '</span>' : '') +
         '<div class="bubble-actions"><button class="copy-msg user-copy" type="button" data-user-copy="' + message._index + '">Copier</button></div>' + '</div>';
     }
+    var genImages = (message.imageUrls && message.imageUrls.length ? message.imageUrls : (message.imageUrl ? [message.imageUrl] : []));
+    var imageAction = genImages.length
+      ? '<a class="copy-msg" data-img-dl="' + H.escapeHtml(genImages[0]) + '" href="' + H.escapeHtml(genImages[0]) + '" target="_blank" rel="noopener">\u2b07 T\u00e9l\u00e9charger</a>' +
+        (message.imagePrompt ? '<button class="copy-msg" type="button" data-img-regen="' + message._index + '" aria-label="G\u00e9n\u00e9rer 2 nouvelles versions">\ud83d\udd04 Versions</button>' : '')
+      : '';
     var hasCode = false;
     try {
       var segsChk = P.parseMessage(message.content || '', {});
@@ -275,15 +289,10 @@
       '<button class="fb-btn" type="button" data-fb="up" data-msg-index="' + message._index + '" aria-label="Bonne r\u00e9ponse">\uD83D\uDC4D</button>' +
       '<button class="fb-btn" type="button" data-fb="down" data-msg-index="' + message._index + '" aria-label="Mauvaise r\u00e9ponse">\uD83D\uDC4E</button>' +
       '</div>' : '';
-    var genImages = (message.imageUrls && message.imageUrls.length ? message.imageUrls : (message.imageUrl ? [message.imageUrl] : []));
     var imageHtml = genImages.length
       ? '<div class="gen-image-grid">' + genImages.map(function (u) {
           return '<div class="gen-image-wrap"><a href="' + H.escapeHtml(u) + '" data-img-dl="' + H.escapeHtml(u) + '"><img class="gen-image" src="' + H.escapeHtml(u) + '" alt="Image g\u00e9n\u00e9r\u00e9e par Prism" loading="lazy"></a></div>';
         }).join('') + '</div>'
-      : '';
-    var imageAction = genImages.length
-      ? '<a class="copy-msg" data-img-dl="' + H.escapeHtml(genImages[0]) + '" href="' + H.escapeHtml(genImages[0]) + '" target="_blank" rel="noopener">\u2b07 T\u00e9l\u00e9charger</a>' +
-        (message.imagePrompt ? '<button class="copy-msg" type="button" data-img-regen="' + message._index + '" aria-label="G\u00e9n\u00e9rer 2 nouvelles versions">\ud83d\udd04 Versions</button>' : '')
       : '';
     var quick = (message._showQuick && !isStreamingMessage && message.content && message.content.trim())
       ? '<div class="quick-row">' +
@@ -329,6 +338,8 @@
   }
 
   var pendingStreamFrame = 0;
+  var lastStreamParseAt = 0;
+  var STREAM_PARSE_INTERVAL_MS = 50;
 
   function scheduleFrame(callback) {
     if (typeof window !== 'undefined' && window.requestAnimationFrame) {
@@ -339,13 +350,23 @@
 
   function updateStreamingBubble() {
     if (pendingStreamFrame) return;
-    pendingStreamFrame = scheduleFrame(function () {
+    var run = function () {
       pendingStreamFrame = 0;
       var body = $('message-list').querySelector('.bubble-body[data-streaming="1"]');
       if (!body) return;
       body.innerHTML = prismRaysHtml(state.streamingText, true);
       scrollToBottom(false);
-    });
+    };
+    var wait = Math.max(0, lastStreamParseAt + STREAM_PARSE_INTERVAL_MS - Date.now());
+    if (wait === 0) {
+      lastStreamParseAt = Date.now();
+      pendingStreamFrame = scheduleFrame(run);
+    } else {
+      pendingStreamFrame = setTimeout(function () {
+        lastStreamParseAt = Date.now();
+        pendingStreamFrame = scheduleFrame(run);
+      }, wait);
+    }
   }
 
   function updateStreamStatus() {
@@ -881,19 +902,28 @@
   function downscaleImage(file, cb, maxDim, quality) {
     maxDim = maxDim || 1024;
     quality = quality || 0.8;
+    var MAX_DATAURL_CHARS = 280000;
     try {
       var reader = new FileReader();
       reader.onload = function () {
         var img = new Image();
         img.onload = function () {
-          try {
-            var k = Math.min(1, maxDim / Math.max(img.width, img.height));
-            var cv = document.createElement('canvas');
-            cv.width = Math.max(1, Math.round(img.width * k));
-            cv.height = Math.max(1, Math.round(img.height * k));
-            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-            cb(cv.toDataURL('image/jpeg', quality));
-          } catch (eC) { cb(null); }
+          function render(dim, q) {
+            try {
+              var k = Math.min(1, dim / Math.max(img.width, img.height));
+              var cv = document.createElement('canvas');
+              cv.width = Math.max(1, Math.round(img.width * k));
+              cv.height = Math.max(1, Math.round(img.height * k));
+              cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+              var dataUrl = cv.toDataURL('image/jpeg', q);
+              if (dataUrl.length > MAX_DATAURL_CHARS && dim > 640) {
+                render(Math.max(640, Math.round(dim * 0.72)), 0.62);
+                return;
+              }
+              cb(dataUrl);
+            } catch (eC) { cb(null); }
+          }
+          render(maxDim, quality);
         };
         img.onerror = function () { cb(null); };
         img.src = String(reader.result || '');
