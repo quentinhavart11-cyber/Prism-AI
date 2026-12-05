@@ -411,8 +411,8 @@ test('chunkText : découpe finie qui reconstitue exactement le texte', () => {
 
 console.log('\n— Thèmes —');
 
-test('THEME_OPTIONS : quatre thèmes avec ids valides', () => {
-  assert.strictEqual(S.THEME_OPTIONS.length, 6);
+test('THEME_OPTIONS : sept thèmes avec ids valides', () => {
+  assert.strictEqual(S.THEME_OPTIONS.length, 7);
   assert.ok(S.THEME_OPTIONS.every((t) => t.id && t.label));
 });
 
@@ -458,19 +458,20 @@ test('recherche conversation + bannière streak : présentes dans index.html', (
 test('jeu : exploits présents dans jeu.html', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
-  assert.ok(html.indexOf('prism_break_ach') !== -1);
+  assert.ok(html.indexOf('prism_reflex_ach') !== -1);
   assert.ok(html.indexOf('ach-list') !== -1);
   assert.ok(html.indexOf('ACHIEVEMENTS') !== -1);
 });
 
-test('jeu : power-ups et persistance présents dans jeu.html', () => {
+test('jeu : boutique et persistance présents dans jeu.html', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
-  assert.ok(html.indexOf('POWER_TYPES') !== -1);
-  assert.ok(html.indexOf("'laser'") !== -1);
-  assert.ok(html.indexOf("'fire'") !== -1);
-  assert.ok(html.indexOf('prism_break_stats') !== -1);
-  assert.ok(html.indexOf('prism_break_name') !== -1);
+  assert.ok(html.indexOf('PALETTES') !== -1);
+  assert.ok(html.indexOf('EFFECTS') !== -1);
+  assert.ok(html.indexOf('screen-shop') !== -1);
+  assert.ok(html.indexOf('prism_reflex_stats') !== -1);
+  assert.ok(html.indexOf('prism_reflex_name') !== -1);
+  assert.ok(html.indexOf('prism_reflex_credits') !== -1);
 });
 
 test('jeu : mécaniques de gameplay présentes dans jeu.html', () => {
@@ -478,14 +479,34 @@ test('jeu : mécaniques de gameplay présentes dans jeu.html', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
   assert.ok(html.indexOf('comboMul') !== -1);
   assert.ok(html.indexOf('NIVEAU') !== -1);
-  assert.ok(html.indexOf('PATTERNS') !== -1);
-  assert.ok(html.indexOf('levelCleared') !== -1);
-  assert.ok(html.indexOf('loseBall') !== -1);
+  assert.ok(html.indexOf('targetLife') !== -1);
+  assert.ok(html.indexOf('spawnInterval') !== -1);
+  assert.ok(html.indexOf('spawnTarget') !== -1);
+  assert.ok(html.indexOf('frenzyQueue') !== -1);
+  assert.ok(html.indexOf('prism_reflex_pro') !== -1);
 });
 
 test('theme auto : option disponible', () => {
   assert.strictEqual(S.themeById('auto').id, 'auto');
   assert.ok(S.THEME_OPTIONS.some((t) => t.id === 'auto'));
+});
+
+test('crédits Prism Reflex : ajout et dépense contrôlée', () => {
+  S.addCredits(10);
+  const before = S.getCredits();
+  assert.ok(before >= 10);
+  assert.strictEqual(S.spendCredits(before + 1), false);
+  assert.strictEqual(S.getCredits(), before);
+  assert.strictEqual(S.spendCredits(4), true);
+  assert.strictEqual(S.getCredits(), before - 4);
+  S.addCredits(-S.getCredits());
+});
+
+test('thème Réflexe : option présente, prix et déverrouillage', () => {
+  assert.ok(S.THEME_OPTIONS.some((t) => t.id === 'reflex'));
+  assert.strictEqual(S.REFLEX_THEME_PRICE, 100);
+  S.unlockReflexTheme();
+  assert.strictEqual(S.isReflexThemeUnlocked(), true);
 });
 
 test('themeById : existe, et null si inconnu', () => {
@@ -585,19 +606,19 @@ test('clearAllData : vide le contenu mais garde les réglages', () => {
   S.saveSettings({ pseudo: pseudo || '' });
 });
 
-console.log('\n— Jeu Prism Break —');
+console.log('\n— Jeu Prism Reflex —');
 
 test('jeu.html : script syntaxiquement valide et IDs essentiels présents', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
   const match = html.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(match, 'script trouv\u00e9');
-  new Function(match[1].replace(/^\(function \(\) \{/, '').replace(/\}\)\(\);$/, 'return;'));
-  for (const id of ['cv', 'hud', 'hud-score', 'hud-lives', 'btn-play', 'btn-retry', 'btn-share', 'btn-pause', 'btn-resume', 'btn-sound', 'screen-start', 'screen-over', 'screen-pause']) {
+  new Function(match[1].replace(/^\(function \(\) \{/, '').replace(/\}\)\(\);\s*$/, 'return;'));
+  for (const id of ['cv', 'hud', 'hud-score', 'hud-lives', 'btn-play', 'btn-pro', 'btn-retry', 'btn-share', 'btn-pause', 'btn-resume', 'btn-sound', 'screen-start', 'screen-over', 'screen-pause', 'screen-shop', 'shop-palettes', 'shop-effects', 'over-credits', 'credits-line']) {
     assert.ok(html.includes('id="' + id + '"'), 'id pr\u00e9sent : ' + id);
   }
-  assert.ok(html.includes('POWER_TYPES'), 'power-ups pr\u00e9sents');
-  assert.ok(html.includes('prism_break_top'), 'top scores persistants');
+  assert.ok(html.includes('PALETTES'), 'boutique palettes pr\u00e9sente');
+  assert.ok(html.includes('prism_reflex_top'), 'top scores persistants');
   assert.ok(html.includes('requestAnimationFrame'), 'boucle de rendu');
 });
 

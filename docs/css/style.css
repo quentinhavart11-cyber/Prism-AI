@@ -1166,6 +1166,45 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
+body.theme-reflex {
+  --bg: #0d0718;
+  --bg-mid: #150b26;
+  --surface: #180d2b;
+  --surface-2: #1f1238;
+  --outline: #33205c;
+  --text: #f0eaff;
+  --muted: #a48fd0;
+  --ember: #a855f7;
+  --amber: #22d3ee;
+  --ember-dark: #221040;
+  --code-bg: #100a1e;
+  --accent-rgb: 168, 85, 247;
+  --accent2-rgb: 34, 211, 238;
+  --btn-deep: #7c3aed;
+  --glow-soft: #e4d4ff;
+  --glow-softer: #d0bcff;
+  --shine: #67e8f9;
+}
+
+.credits-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 2px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 215, 106, 0.4);
+  background: linear-gradient(135deg, rgba(255, 215, 106, 0.14), rgba(168, 85, 247, 0.14));
+  color: #ffd76a;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.credits-chip:hover { box-shadow: 0 0 14px rgba(255, 215, 106, 0.3); }
+.credits-chip:active { transform: scale(0.95); }
+
 body.theme-day {
   --bg: #f6f3ee;
   --bg-mid: #efe9e0;

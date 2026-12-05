@@ -411,6 +411,13 @@
       }
     }
 
+    var creditsChip = $('credits-chip');
+    if (creditsChip) {
+      var creditCount = S.getCredits();
+      creditsChip.textContent = '💎 ' + creditCount + ' éclat' + (creditCount > 1 ? 's' : '');
+      creditsChip.classList.remove('hidden');
+    }
+
     $('onboarding').classList.toggle('hidden', !!settings.apiKey || S.loadConversations().length > 0);
 
     var searchEl = $('conv-search');
@@ -1200,7 +1207,8 @@
       var themeHtml = '';
       for (var th = 0; th < themes.length; th++) {
         themeHtml += '<button class="chip' + (settings.theme === themes[th].id ? ' chip--selected' : '') +
-          '" data-theme-set="' + themes[th].id + '" type="button">' + themes[th].label + '</button>';
+          '" data-theme-set="' + themes[th].id + '" type="button">' + themes[th].label +
+          (themes[th].id === 'reflex' && !S.isReflexThemeUnlocked() ? ' 🔒' : '') + '</button>';
       }
       themeChips.innerHTML = themeHtml;
     }
@@ -1727,7 +1735,19 @@
     $('theme-chips').addEventListener('click', function (event) {
       var chip = event.target.closest('[data-theme-set]');
       if (!chip) return;
-      updateSetting({ theme: chip.getAttribute('data-theme-set') });
+      var themeId = chip.getAttribute('data-theme-set');
+      if (themeId === 'reflex' && !S.isReflexThemeUnlocked()) {
+        if (S.spendCredits(S.REFLEX_THEME_PRICE)) {
+          S.unlockReflexTheme();
+          updateSetting({ theme: 'reflex' });
+          renderSettings();
+          toast('Thème Réflexe débloqué 💜');
+        } else {
+          toast('Il te faut ' + S.REFLEX_THEME_PRICE + ' 💎 — gagne des éclats dans Prism Reflex !');
+        }
+        return;
+      }
+      updateSetting({ theme: themeId });
       renderSettings();
       toast('Thème changé ✨');
     });
@@ -1771,7 +1791,7 @@
     { icon: '👋', title: 'Bienvenue sur Prism !', text: '\u00c9cris ta question, Prism r\u00e9pond en ligne. Aucune cl\u00e9, aucun compte : \u00e7a marche direct.' },
     { icon: '\u2699\ufe0f', title: 'Elle code pour de vrai', text: 'Calculs ex\u00e9cut\u00e9s r\u00e9ellement, code color\u00e9 copiable en un clic, recherche web int\u00e9gr\u00e9e.' },
     { icon: '📌', title: 'Garde tout organis\u00e9', text: '\u00c9pingle, cherche, renomme tes conversations, exporte-les en .md ou .txt.' },
-    { icon: '🎨', title: 'Personnalise et joue', text: '6 th\u00e8mes, taille du texte, personnalit\u00e9s\u2026 et le jeu Prism Break 🧱 dans le menu !' },
+    { icon: '🎨', title: 'Personnalise et joue', text: '7 th\u00e8mes, taille du texte, personnalit\u00e9s\u2026 et le jeu Prism Reflex ⚡ dans le menu !' },
   ];
   var tutorialIndex = 0;
 
@@ -1878,6 +1898,12 @@
     });
   }
 
+  function bindCreditsChip() {
+    var chip = $('credits-chip');
+    if (!chip) return;
+    chip.addEventListener('click', function () { location.href = 'jeu.html'; });
+  }
+
   function watchColorScheme() {
     if (!window.matchMedia) return;
     var mq = window.matchMedia('(prefers-color-scheme: light)');
@@ -1897,6 +1923,7 @@
     bindEvents();
     bindShortcuts();
     bindImport();
+    bindCreditsChip();
     bindChatSearch();
     bindTutorial();
     watchColorScheme();

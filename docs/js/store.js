@@ -34,6 +34,7 @@
     { id: 'rose', label: '🌸 Rose' },
     { id: 'day', label: '☀️ Jour' },
     { id: 'auto', label: '🌙 Auto' },
+    { id: 'reflex', label: '💜 Réflexe' },
   ];
 
   var FONT_OPTIONS = [
@@ -131,6 +132,36 @@
       }
     }
     memoryStore[key] = value;
+    return true;
+  }
+
+  var REFLEX_THEME_PRICE = 100;
+
+  function getCredits() {
+    var raw = storageGet('prism_reflex_credits');
+    var n = raw === null ? 0 : Number(raw);
+    return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+
+  function addCredits(n) {
+    var next = getCredits() + Math.floor(n || 0);
+    if (next < 0) next = 0;
+    storageSet('prism_reflex_credits', JSON.stringify(next));
+    return next;
+  }
+
+  function spendCredits(n) {
+    if (getCredits() < n) return false;
+    addCredits(-n);
+    return true;
+  }
+
+  function isReflexThemeUnlocked() {
+    return storageGet('prism_reflex_theme') === '1';
+  }
+
+  function unlockReflexTheme() {
+    storageSet('prism_reflex_theme', '1');
     return true;
   }
 
@@ -471,6 +502,12 @@
     loadFeedback: loadFeedback,
     addFeedback: addFeedback,
     buildImprovementNotes: buildImprovementNotes,
+    REFLEX_THEME_PRICE: REFLEX_THEME_PRICE,
+    getCredits: getCredits,
+    addCredits: addCredits,
+    spendCredits: spendCredits,
+    isReflexThemeUnlocked: isReflexThemeUnlocked,
+    unlockReflexTheme: unlockReflexTheme,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
