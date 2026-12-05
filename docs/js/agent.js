@@ -102,8 +102,8 @@
       rounds = round + 1;
       text = '';
       await streamFn(apiMessages, function (chunk) {
-        text += chunk;
-        onDelta(chunk);
+        text += (chunk || '');
+        onDelta(chunk || '');
       });
 
       var tool = extractToolCall(text);

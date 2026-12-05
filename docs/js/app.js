@@ -954,7 +954,7 @@
     overlay.id = 'code-preview-overlay';
     overlay.innerHTML = '<div class="code-preview-bar"><span>\u25b6\ufe0f Aper\u00e7u de ton code</span>' +
       '<button class="code-preview-close" type="button" aria-label="Fermer l\'aper\u00e7u">\u2715</button></div>' +
-      '<iframe class="code-preview-frame" sandbox="allow-scripts allow-pointer-lock" title="Aper\u00e7u du code"></iframe>';
+      '<iframe class="code-preview-frame" sandbox="allow-scripts allow-same-origin allow-pointer-lock" title="Aper\u00e7u du code"></iframe>';
     document.body.appendChild(overlay);
     overlay.querySelector('iframe').srcdoc = code;
     function closePreview() {
@@ -2981,7 +2981,7 @@
         messages: verify,
         temperature: 0.3,
         signal: state.controller.signal,
-        onDelta: function (chunk) { verdict += chunk; },
+        onDelta: function (chunk) { verdict += (chunk || ''); },
       });
     } catch (err3) {
       if (err3 && err3.prismaError && err3.prismaError.type === 'cancelled') throw err3;
@@ -3440,6 +3440,17 @@
       }
     }
     if (!total) { toast('Aucun code détecté dans cette conversation.'); return; }
+    for (var fname in files) {
+      if (/\.html?$/i.test(fname) && /<html[\s>]|<!doctype/i.test(files[fname]) && !/<\/html>/i.test(files[fname])) {
+        if (state.stitch || stitchArmed) { toast('\ud83e\udde9 Je termine d\u00e9j\u00e0 le code automatiquement \u2014 patiente un instant.'); return; }
+        state.lastTruncated = true;
+        toast('\u26A0\uFE0F Un fichier HTML est incomplet \u2014 je termine le code avant de t\u00e9l\u00e9charger.');
+        buzz(20);
+        if (state.lastSyntaxError) repairDeliveredCode(); else finishTruncatedCode();
+        updateDeliveryBar();
+        return;
+      }
+    }
     var Z = window.PrismZip;
     if (!Z) { toast('Module ZIP indisponible.'); return; }
     var data = Z.zip(files);
