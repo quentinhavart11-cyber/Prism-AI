@@ -1472,7 +1472,7 @@ test('v106 : excellence scolaire (methode, langues vivantes, anti-invention) + m
   assert.ok(app.includes("plut\\u00f4t que d\\'inventer"), 'anti-invention imposee');
   assert.ok(app.includes('le genre, le cas et la conjugaison exacte'), 'rigueur langues vivantes');
   assert.ok(free.includes("KNOWLEDGE_MODEL_CHAIN = ['openai-large', 'openai', 'openai-fast']"), 'chaine de modeles savoir avec raisonnement');
-  assert.ok(app.includes('knowledgeTurn ? F.KNOWLEDGE_MODEL_CHAIN : undefined'), 'selection de modeles pour les tours etude');
+  assert.ok(app.includes('knowledgeTurn ? F.KNOWLEDGE_MODEL_CHAIN : (simpleTurn ? F.FAST_MODEL_CHAIN : undefined)'), 'selection de modeles pour les tours etude');
   assert.ok(app.includes("currentMode() === 'devoirs' || looksLikeHomeworkRequest(lastUserText())"), 'devoirs mode ou matiere detectee');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
@@ -1590,6 +1590,26 @@ test('v113 : page Creations claire (nommage intelligent, type, renommage, clic =
   assert.ok(app.includes('} else {\n        openCodePreview(item.code);\n      }'), 'clic sur la carte = ouvrir la creation');
   assert.ok(html.includes('Mes jeux &amp; sites'), 'en-tete clair (Mes jeux & sites)');
   assert.ok(css.includes('.cr-ren') && css.includes('.creation-card { cursor: pointer; }'), 'styles v113');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
+test('v114 : topbar claire (menu plus), fond et rapidite', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const free = fs.readFileSync(path.join(__dirname, '..', 'js', 'free.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(html.includes('id="btn-more"') && html.includes('id="topbar-menu"'), 'menu plus dans la topbar');
+  assert.ok(html.includes('topbar-menu-label') && html.includes('Chercher') && html.includes('Partager'), 'actions etiquetees dans le menu');
+  assert.ok(css.includes('.topbar-menu') && css.includes('.topbar-menu .icon-btn'), 'styles du menu topbar');
+  assert.ok(app.includes('function closeTopbarMenu') && app.includes("topbarMenu.classList.toggle('hidden')"), 'menu ouvrable/fermable');
+  assert.ok(app.includes("function requestWakeLock") && app.includes("releaseWakeLock();"), 'wake lock pendant la generation');
+  assert.ok(app.includes("document.addEventListener('visibilitychange'") && app.includes('if (document.hidden) return;'), 'rattrapage d affichage au retour + rendu allege en fond');
+  assert.ok(free.includes('FAST_MODEL_CHAIN') && app.includes('F.FAST_MODEL_CHAIN'), 'chaine rapide pour les questions simples');
+  assert.ok(app.includes('function looksLikeSimpleChat'), 'detection des questions simples');
+  assert.ok(html.includes('https://image.pollinations.ai'), 'preconnect du moteur d images');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
