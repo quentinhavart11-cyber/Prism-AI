@@ -1537,8 +1537,8 @@ test('v110 : generation et modification d images (moteur gratuit)', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   assert.ok(gen.includes('image.pollinations.ai'), 'module image sur le moteur gratuit');
-  assert.ok(gen.includes('function generateImage') && gen.includes('MAX_ATTEMPTS = 3'), 'generation avec 3 essais de graine');
-  assert.ok(gen.includes('nologo=true'), 'image sans logo');
+  assert.ok(gen.includes('function generateImage') && gen.includes('MAX_ATTEMPTS = 2'), 'generation avec essais de graine multiples');
+  assert.ok(gen.includes('MAX_SIDE = 768'), 'taille d image conforme au quota gratuit (768 px max)');
   assert.ok(app.includes('function looksLikeImageRequest') && app.includes('IMAGE_EDIT_RE'), 'detection des demandes d image et de modification');
   assert.ok(app.includes('async function runImageTurn'), 'tour de generation d image branche');
   assert.ok(app.includes('if (imageTurn) await runImageTurn(conversation, settings, imageEdit);'), 'routage image avant le tour texte');
@@ -1552,21 +1552,24 @@ test('v110 : generation et modification d images (moteur gratuit)', () => {
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
-test('v111 : images niveau pro (prompt DA, 2 versions, formats, nouvelles versions)', () => {
+test('v111 : images niveau pro (prompt DA, formats, nouvelles versions)', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const gen = fs.readFileSync(path.join(__dirname, '..', 'js', 'imagegen.js'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   assert.ok(app.includes('function buildImagePrompt'), 'prompt enrichi par IA (directeur artistique)');
   assert.ok(app.includes("en anglais"), 'prompt produit en anglais pour le generateur');
-  assert.ok(app.includes('Promise.allSettled') && app.includes('G\\u00e9n\\u00e9ration de 2 versions'), '2 versions generees en parallele');
-  assert.ok(app.includes('function imageDimensions') && app.includes('1280, height: 768'), 'formats paysage/portrait adaptes');
+  assert.ok(app.includes('G\\u00e9n\\u00e9ration de ton image'), 'une image par demande (quota gratuit respecte)');
+  assert.ok(app.includes('function imageDimensions') && app.includes('width: 768, height: 576'), 'formats paysage/portrait adaptes au quota');
   assert.ok(app.includes('async function regenerateImages') && app.includes('data-img-regen'), 'bouton nouvelles versions');
   assert.ok(app.includes('gen-image-grid'), 'grille de variantes cote a cote');
   assert.ok(app.includes('state.messages[idx].imagePrompt = prompt'), 'prompt memorise pour la regeneration');
+  assert.ok(gen.includes('errRate.imageRate = true') || gen.includes('imageRate'), 'quota image detecte (402/429)');
+  assert.ok(app.includes("case 'image_rate'"), 'message clair quand le quota image est atteint');
   assert.ok(css.includes('.gen-image-grid'), 'styles de la grille de variantes');
-  assert.ok(sw.includes('prism-ai-v111'), 'cache SW v111');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
