@@ -121,9 +121,12 @@
   /* ---------- Rendu des segments ---------- */
 
   function codeBlockHtml(code, language) {
+    var langLabel = String(language || 'text');
+    var runnable = langLabel.toLowerCase().indexOf('html') !== -1 && /<html|<!doctype|<body|<canvas/i.test(code);
     return '<div class="codeblock">' +
       '<div class="code-head">' +
-      '<span class="code-lang">' + H.escapeHtml(language || 'text') + '</span>' +
+      '<span class="code-lang">' + H.escapeHtml(langLabel) + '</span>' +
+      (runnable ? '<button class="code-copy" type="button" data-run="1">▶️ Aperçu</button>' : '') +
       '<button class="code-copy" type="button" data-to-studio="1">→ Studio</button>' +
       '<button class="code-copy" type="button">Copier</button>' +
       '</div>' +
@@ -633,6 +636,39 @@
     btn.setAttribute('aria-label', streaming ? 'Arrêter' : 'Envoyer');
   }
 
+  /* ---------- v70 : cerveau de codeur ---------- */
+
+  var CODE_DIRECTIVES = ' DIRECTIVES CODE (\u00e0 suivre scrupuleusement d\u00e8s que tu produis du code) : ' +
+    'livre un code COMPLET et ex\u00e9cutable imm\u00e9diatement, sans placeholder, sans \u00ab \u00e0 compl\u00e9ter \u00bb, sans couper. ' +
+    'Pour un jeu ou une page web : UN SEUL fichier HTML autonome (CSS et JS inclus dedans), ' +
+    'canvas + requestAnimationFrame si c\'est un jeu, contr\u00f4les tactiles (joysticks virtuels ou boutons) ET clavier, ' +
+    'gestion du redimensionnement de la fen\u00eatre, \u00e9crans menu / jeu / game-over, difficult\u00e9 progressive, ' +
+    'score et relecture (bouton rejouer), effets visuels soign\u00e9s et sons courts via WebAudio. ' +
+    'Mets tout le code dans un seul bloc de code ferm\u00e9, puis explique en 2 phrases maximum APR\u00c8S le bloc.';
+
+  function looksLikeCodeRequest(text) {
+    var t = String(text || '').toLowerCase();
+    if (!t) return false;
+    var keywords = ['jeu', 'game', 'site ', 'page web', 'application', 'app ', 'programme', 'script', 'code', 'html', 'css', 'javascript', 'python', 'canvas', 'algorithme', 'snake', 'morpion', 'casse-briques', 'ar\u00e8ne', 'brawl', 'calculette', 'todolist'];
+    for (var i = 0; i < keywords.length; i++) {
+      if (t.indexOf(keywords[i]) !== -1) return true;
+    }
+    return /(cr\u00e9e|cree|fais|d\u00e9veloppe|developpe|construis|g\u00e9n\u00e8re|genere).{0,40}(jeu|site|page|app|application|programme|script)/.test(t);
+  }
+
+  function openCodePreview(code) {
+    var existing = document.getElementById('code-preview-overlay');
+    if (existing) existing.remove();
+    var overlay = document.createElement('div');
+    overlay.id = 'code-preview-overlay';
+    overlay.innerHTML = '<div class="code-preview-bar"><span>\u25b6\ufe0f Aper\u00e7u de ton code</span>' +
+      '<button class="code-preview-close" type="button" aria-label="Fermer l\'aper\u00e7u">\u2715</button></div>' +
+      '<iframe class="code-preview-frame" sandbox="allow-scripts allow-pointer-lock" title="Aper\u00e7u du code"></iframe>';
+    document.body.appendChild(overlay);
+    overlay.querySelector('iframe').srcdoc = code;
+    overlay.querySelector('.code-preview-close').addEventListener('click', function () { overlay.remove(); });
+  }
+
   function buildApiMessages(conversation, history) {
     var persona = S.personaById(conversation.personaId);
     var trimmed = history.filter(function (m) {
@@ -645,6 +681,11 @@
     else if (style && style.id === 'detailed') systemContent += ' Réponds de façon détaillée et structurée : étapes numérotées, exemples concrets, explications complètes.';
     var notes = S.buildImprovementNotes ? S.buildImprovementNotes() : '';
     if (notes) systemContent += ' ' + notes;
+    var lastUserMsg = null;
+    for (var lu = trimmed.length - 1; lu >= 0; lu--) {
+      if (trimmed[lu].role === 'user' && trimmed[lu].content) { lastUserMsg = trimmed[lu].content; break; }
+    }
+    if (lastUserMsg && looksLikeCodeRequest(lastUserMsg)) systemContent += CODE_DIRECTIVES;
     try {
       systemContent += ' Liens utiles : app https://quentinhavart11-cyber.github.io/Prism-AI/ \u00b7 jeu https://quentinhavart11-cyber.github.io/Prism-AI/jeu.html.';
     } catch (e) {}
@@ -1654,6 +1695,12 @@
         var zpBubble = zipBtn.closest('.bubble--assistant');
         var zpBody = zpBubble ? zpBubble.querySelector('.bubble-body') : null;
         exportMessageZip(zpBody ? Number(zpBody.getAttribute('data-msg-index')) : -1);
+        return;
+      }
+      var runBtn = event.target.closest('[data-run]');
+      if (runBtn) {
+        var runCode = runBtn.closest('.codeblock').querySelector('code');
+        openCodePreview(runCode.textContent);
         return;
       }
       var copyBtn = event.target.closest('.code-copy');

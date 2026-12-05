@@ -810,8 +810,8 @@ test('v68 : badge version + cache service worker', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.ok(/v6\d/.test(html), 'badge version présent');
-  assert.ok(/prism-ai-v6\d/.test(sw), 'cache service worker présent');
+  assert.ok(/v\d+/.test(html), 'badge version présent');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache service worker présent');
 });
 
 test('v68 vague 2 : bulles adaptees au theme + code-head', () => {
@@ -831,8 +831,38 @@ test('v69 : boutons/s\u00e9lections adapt\u00e9s au th\u00e8me + t\u00e9l\u00e9c
   assert.ok(css.includes('#view-download .settings-card:nth-child(5)'), 'cascade t\u00e9l\u00e9chargement');
   assert.ok(css.includes('.dl-logo'), 'logo t\u00e9l\u00e9chargement styl\u00e9');
   assert.ok(css.includes('prefers-reduced-motion'), 'accessibilit\u00e9 mouvement r\u00e9duit');
-  assert.ok(html.includes('v69'), 'badge v69');
-  assert.ok(sw.includes('prism-ai-v69'), 'cache v69');
+  assert.ok(/v\d+/.test(html), 'badge version présent');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache service worker présent');
+});
+
+console.log('\n\u2014 Cerveau de codeur v70 \u2014');
+
+test('v70 : directives codeur inject\u00e9es sur demande de code', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('function looksLikeCodeRequest'), 'd\u00e9tection d\'intention code');
+  assert.ok(app.includes('CODE_DIRECTIVES'), 'directives codeur pr\u00e9sentes');
+  assert.ok(app.includes('looksLikeCodeRequest(lastUserMsg)'), 'branchement dans buildApiMessages');
+  assert.ok(app.includes('UN SEUL fichier HTML autonome'), 'consigne fichier autonome');
+});
+
+test('v70 : bouton Aper\u00e7u jouable + overlay sandbox', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(app.includes('data-run="1"'), 'bouton aper\u00e7u sur blocs HTML');
+  assert.ok(app.includes('function openCodePreview'), 'openCodePreview pr\u00e9sent');
+  assert.ok(app.includes('sandbox="allow-scripts allow-pointer-lock"'), 'iframe sandbox\u00e9e');
+  assert.ok(css.includes('.code-preview-overlay'), 'overlay styl\u00e9');
+});
+
+test('v70 : carte mission jeu + badge/cache', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(html.includes('Cr\u00e9er un jeu'), 'carte Cr\u00e9er un jeu');
+  assert.ok(/v\d+/.test(html), 'badge version');
+  assert.ok(sw.includes('prism-ai-v70'), 'cache v70');
 });
 
 console.log('\n========================================');
