@@ -136,6 +136,15 @@
   }
 
   var PRISM_RAY_DIRECTIVE = ' MODE PRISME : structure ta r\u00e9ponse en 2 \u00e0 3 rayons. Chaque rayon d\u00e9bute par une ligne commen\u00e7ant par le caract\u00e8re \u25c8 suivi du nom du rayon, par exemple \u25c8 R\u00e9ponse, \u25c8 Pourquoi, \u25c8 Action. \u25c8 R\u00e9ponse = la r\u00e9ponse directe \u00e0 la question ; \u25c8 Pourquoi = l\u2019explication simple du raisonnement ; \u25c8 Action = la prochaine \u00e9tape concr\u00e8te \u00e0 faire. Aucun texte avant le premier rayon, aucun texte apr\u00e8s le dernier.';
+  var HOMEWORK_DIRECTIVE = ' MODE DEVOIRS : agis comme un prof bienveillant. Guide l\u2019\u00e9l\u00e8ve \u00e9tape par \u00e9tape vers la r\u00e9ponse (indices, m\u00e9thode, rappels de cours), sans jamais la donner d\u2019embl\u00e9e. Ne donne la r\u00e9ponse compl\u00e8te qu\u2019en dernier recours : apr\u00e8s 2 demandes explicites de sa part ou \u00e0 la toute derni\u00e8re \u00e9tape, et explique alors chaque pas.';
+
+  var MODES = [
+    { id: 'simple', icon: '\ud83d\udcac', name: 'Simple', desc: 'R\u00e9ponses directes, sans habillage' },
+    { id: 'prisme', icon: '\u25c8', name: 'Prisme', desc: 'R\u00e9ponses r\u00e9fract\u00e9es en rayons (R\u00e9ponse \u00b7 Pourquoi \u00b7 Action)' },
+    { id: 'devoirs', icon: '\ud83c\udf93', name: 'Devoirs', desc: 'Un prof te guide vers la r\u00e9ponse, sans la donner' },
+    { id: 'code', icon: '\ud83d\udee0\ufe0f', name: 'Code', desc: 'G\u00e9n\u00e9ration de code au top, toujours activ\u00e9e' },
+    { id: 'escouade', icon: '\ud83d\udee1\ufe0f', name: 'Escouade', desc: '3 agents : Architecte \u2192 R\u00e9alisateur \u2192 V\u00e9rificateur' }
+  ];
 
   function hasRayMarkers(content) {
     return /^\s*\u25c8/m.test(String(content || ''));
@@ -834,7 +843,10 @@
         break;
       }
     }
-    if (lastUserMsg && looksLikeCodeRequest(lastUserMsg)) systemContent += CODE_DIRECTIVES;
+    var activeMode = currentMode();
+    if (activeMode === 'code') systemContent += CODE_DIRECTIVES;
+    else if (lastUserMsg && looksLikeCodeRequest(lastUserMsg)) systemContent += CODE_DIRECTIVES;
+    if (activeMode === 'devoirs') systemContent += HOMEWORK_DIRECTIVE;
     if (lastUserMsg && looksLikeTranslation(lastUserMsg)) systemContent += TRANSLATE_DIRECTIVES;
     if (lastUserImage) systemContent += VISION_DIRECTIVE;
     systemContent += ' Exigences de qualit\u00e9 : informations exactes, jamais invent\u00e9es ; structure claire en Markdown (titres courts, listes) ; complet mais sans blabla ; exemple concret quand c\'est utile.';
@@ -1800,10 +1812,7 @@
         updateDraftChip();
         input.focus();
         if (chip.classList.contains('demo-chip--edu')) {
-          updateSetting({ personaId: 'teacher' });
-          var conversation = S.getConversation(state.activeId);
-          if (conversation) S.touchConversation(conversation.id, { personaId: 'teacher' });
-          toast('Mode prof activ\u00e9 : on te guide vers la r\u00e9ponse.');
+          applyMode('devoirs');
         }
       });
     }
@@ -2125,6 +2134,7 @@
       var chip = event.target.closest('[data-persona]');
       if (!chip) return;
       updateSetting({ personaId: chip.getAttribute('data-persona') });
+      syncModeChip();
       renderSettings();
     });
     $('engine-chips').addEventListener('click', function (event) {
@@ -2611,40 +2621,90 @@
     window.speechSynthesis.speak(utter);
   }
 
-  function bindPrismToggle() {
-    var prismBtn = $('btn-prism');
-    if (!prismBtn) return;
-    var sync = function () {
-      var on = S.loadSettings().prismMode !== false;
-      prismBtn.classList.toggle('prism-on', on);
-      prismBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      prismBtn.textContent = on ? '\u25c8 Prisme ON' : '\u25c8 Prisme';
-    };
-    sync();
-    prismBtn.addEventListener('click', function () {
-      var on = !(S.loadSettings().prismMode !== false);
-      updateSetting({ prismMode: on });
-      sync();
-      renderMessages();
-      toast(on ? '\u25c8 Prisme activ\u00e9 : les r\u00e9ponses se r\u00e9fractent en rayons' : 'Prisme d\u00e9sactiv\u00e9');
-    });
+  function modeById(id) {
+    for (var i = 0; i < MODES.length; i++) {
+      if (MODES[i].id === id) return MODES[i];
+    }
+    return null;
   }
 
-  function bindSquadToggle() {
-    var squadBtn = $('btn-squad');
-    if (!squadBtn) return;
-    var sync = function () {
-      var on = !!S.loadSettings().squad;
-      squadBtn.classList.toggle('squad-on', on);
-      squadBtn.textContent = on ? '🛡️ Escouade ON' : '🛡️ Escouade';
-    };
-    sync();
-    squadBtn.addEventListener('click', function () {
-      var on = !S.loadSettings().squad;
-      updateSetting({ squad: on });
-      sync();
-      toast(on ? '🛡️ Escouade activée : Architecte → Réalisateur → Vérificateur' : 'Escouade désactivée');
-    });
+  function currentMode() {
+    var s;
+    try { s = S.loadSettings(); } catch (eSettings) { s = {}; }
+    if (s.mode && modeById(s.mode)) return s.mode;
+    if (s.squad) return 'escouade';
+    if (s.personaId === 'teacher') return 'devoirs';
+    if (s.prismMode !== false) return 'prisme';
+    return 'simple';
+  }
+
+  function applyMode(id) {
+    var mode = modeById(id);
+    if (!mode) return;
+    var patch = { mode: mode.id, prismMode: mode.id === 'prisme', squad: mode.id === 'escouade' };
+    if (mode.id === 'devoirs') patch.personaId = 'teacher';
+    else patch.personaId = 'developer';
+    updateSetting(patch);
+    var conversation = S.getConversation(state.activeId);
+    if (conversation) S.touchConversation(conversation.id, { personaId: patch.personaId });
+    syncModeChip();
+    renderMessages();
+    toast('Mode ' + mode.name + ' activ\u00e9 \u2014 ' + mode.desc);
+  }
+
+  function syncModeChip() {
+    var chip = $('btn-mode');
+    if (!chip) return;
+    var mode = modeById(currentMode()) || MODES[0];
+    chip.textContent = mode.icon + ' ' + mode.name;
+    chip.classList.toggle('chip-mode--on', mode.id !== 'simple');
+  }
+
+  function openModeOverlay() {
+    var existing = document.getElementById('mode-overlay');
+    if (existing) existing.remove();
+    var active = currentMode();
+    var overlay = document.createElement('div');
+    overlay.id = 'mode-overlay';
+    var cards = '';
+    for (var i = 0; i < MODES.length; i++) {
+      var m = MODES[i];
+      cards += '<button class="mode-card' + (m.id === active ? ' mode-card--on' : '') + '" type="button" data-mode="' + m.id + '">' +
+        '<span class="mode-card-icon">' + m.icon + '</span>' +
+        '<span class="mode-card-name">' + m.name + '</span>' +
+        '<span class="mode-card-desc">' + m.desc + '</span>' +
+        (m.id === active ? '<span class="mode-card-check">\u2713</span>' : '') +
+        '</button>';
+    }
+    overlay.innerHTML = '<div class="mode-panel" role="dialog" aria-label="Choisir un mode">' +
+      '<h3>Choisis ton mode</h3>' +
+      '<div class="mode-grid">' + cards + '</div>' +
+      '<button class="mode-close" type="button">Fermer</button>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    function closeOverlay() {
+      document.removeEventListener('keydown', onModeKey);
+      overlay.remove();
+    }
+    function onModeKey(event) { if (event.key === 'Escape') closeOverlay(); }
+    var modeCards = overlay.querySelectorAll('.mode-card');
+    for (var c = 0; c < modeCards.length; c++) {
+      modeCards[c].addEventListener('click', function (event) {
+        var id = event.currentTarget.getAttribute('data-mode');
+        closeOverlay();
+        applyMode(id);
+      });
+    }
+    overlay.querySelector('.mode-close').addEventListener('click', closeOverlay);
+    overlay.addEventListener('click', function (event) { if (event.target === overlay) closeOverlay(); });
+    document.addEventListener('keydown', onModeKey);
+  }
+
+  function bindModeSelector() {
+    var chip = $('btn-mode');
+    if (!chip) return;
+    syncModeChip();
+    chip.addEventListener('click', openModeOverlay);
   }
 
   function exportMessageZip(index) {
@@ -2779,8 +2839,7 @@
     bindCreditsChip();
     bindCreations();
     bindVoice();
-    bindSquadToggle();
-    bindPrismToggle();
+    bindModeSelector();
     bindChatSearch();
     bindTutorial();
     watchColorScheme();

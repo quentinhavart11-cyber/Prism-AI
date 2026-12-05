@@ -655,7 +655,7 @@ test('Studio : persistance multi-fichiers', () => {
 test('Prism X : UI présente dans index.html', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  for (const id of ['view-studio', 'creations-grid', 'creations-count', 'creations-empty', 'btn-cr-new', 'btn-voice', 'btn-squad', 'tab-studio']) {
+  for (const id of ['view-studio', 'creations-grid', 'creations-count', 'creations-empty', 'btn-cr-new', 'btn-voice', 'btn-mode', 'tab-studio']) {
     assert.ok(html.includes('id="' + id + '"'), 'id présent : ' + id);
   }
   assert.ok(html.includes('js/zip.js'), 'module zip chargé');
@@ -798,7 +798,7 @@ test('bulle de saisie refonte : composer, outils, hint, glow', () => {
   assert.ok(html.includes('composer-tools'), 'rangée outils présente');
   assert.ok(html.includes('composer-hint'), 'indication Entrée présente');
   assert.ok(html.includes('id="message-input"'), 'textarea conservé');
-  assert.ok(html.includes('id="btn-voice"') && html.includes('id="btn-send"') && html.includes('id="btn-squad"'), 'contrôles conservés');
+  assert.ok(html.includes('id="btn-voice"') && html.includes('id="btn-send"') && html.includes('id="btn-mode"'), 'contrôles conservés');
   assert.ok(!html.includes('class="input-bar"'), 'ancienne barre supprimée');
   assert.ok(css.includes('.composer:focus-within'), 'glow au focus');
   assert.ok(css.includes('send-ready'), 'pulsation du bouton envoyer');
@@ -1182,12 +1182,12 @@ test('v74 : Le Prisme - rayons, toggle, memoire vivante', () => {
   assert.ok(app.includes('PRISM_RAY_DIRECTIVE'), 'directive Prisme');
   assert.ok(app.includes('prismRaysHtml(message.content'), 'bulles refractees');
   assert.ok(app.includes('prismRaysHtml(state.streamingText'), 'streaming refracte');
-  assert.ok(app.includes('function bindPrismToggle'), 'toggle Prisme');
+  assert.ok(app.includes('function bindModeSelector'), 'selection de mode');
   assert.ok(app.includes('function updatePrismMemory'), 'memoire vivante');
   const store = fs.readFileSync(path.join(__dirname, '..', 'js', 'store.js'), 'utf8');
   assert.ok(store.includes('prismMode: true'), 'Prisme actif par defaut');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.ok(html.includes('btn-prism'), 'bouton Prisme');
+  assert.ok(html.includes('btn-mode'), 'puce de mode (Prisme par defaut)');
   assert.ok(html.includes('prism-memory'), 'carte memoire');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   assert.ok(css.includes('.ray-card') && css.includes('.ray--3'), 'styles rayons');
@@ -1256,6 +1256,28 @@ test('v78 : carte Analyser une photo (ouvre la galerie)', () => {
   assert.ok(html.includes('data-attach="1"'), 'carte photo');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   assert.ok(app.includes("chip.getAttribute('data-attach') === '1'"), 'clic carte ouvre le picker');
+});
+
+
+test('v92 : 5 modes contractés + jeu amélioré (Vie + boss enragé)', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const jeu = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('var MODES = ['), 'tableau des modes');
+  assert.ok(app.includes("id: 'simple'") && app.includes("id: 'prisme'") && app.includes("id: 'devoirs'") && app.includes("id: 'code'") && app.includes("id: 'escouade'"), '5 modes présents');
+  assert.ok(app.includes('function currentMode()') && app.includes('function applyMode('), 'currentMode + applyMode');
+  assert.ok(app.includes('function bindModeSelector') && app.includes('openModeOverlay'), 'sélecteur de mode branché');
+  assert.ok(!app.includes('function bindPrismToggle') && !app.includes('function bindSquadToggle'), 'anciens toggles supprimés');
+  assert.ok(app.includes('HOMEWORK_DIRECTIVE'), 'consigne mode Devoirs');
+  assert.ok(app.includes("activeMode === 'code'") && app.includes("activeMode === 'devoirs'"), 'directives Devoirs/Code dans buildApiMessages');
+  assert.ok(html.includes('id="btn-mode"') && !html.includes('id="btn-prism"') && !html.includes('id="btn-squad"'), 'une seule puce de mode');
+  assert.ok(css.includes('.mode-overlay') && css.includes('.mode-card') && css.includes('.chip-mode'), 'styles overlay modes');
+  assert.ok(jeu.includes("'heart'") && jeu.includes('+1 VIE'), 'power-up Vie dans le jeu');
+  assert.ok(jeu.includes('enraged') && jeu.includes('BOSS ENRAG'), 'boss 2e phase enragé');
+  assert.ok(sw.includes('prism-ai-v92'), 'cache v92');
 });
 
 console.log('\n========================================');

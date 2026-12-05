@@ -2668,3 +2668,91 @@ body::before {
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
+
+/* ---------- v92 : sélecteur de modes ---------- */
+.chip-mode {
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-color: rgba(255, 209, 102, 0.55);
+}
+.chip-mode--on {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.28), rgba(var(--accent2-rgb), 0.22));
+  box-shadow: 0 0 0 1px rgba(255, 209, 102, 0.45), 0 0 14px rgba(var(--accent2-rgb), 0.25);
+}
+.mode-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(5, 5, 10, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: modeFade 0.18s ease;
+}
+@keyframes modeFade { from { opacity: 0; } to { opacity: 1; } }
+.mode-panel {
+  width: 100%;
+  max-width: 400px;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 20px;
+  padding: 18px 16px 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  animation: modePop 0.2s ease;
+}
+@keyframes modePop { from { transform: translateY(14px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
+.mode-panel h3 { margin: 0 0 12px; font-size: 17px; }
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mode-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--outline);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.mode-card:active { transform: scale(0.96); }
+.mode-card--on {
+  border-color: var(--ember);
+  box-shadow: 0 0 0 1px var(--ember), 0 0 16px rgba(var(--accent-rgb), 0.3);
+}
+.mode-card-icon { font-size: 22px; line-height: 1; }
+.mode-card-name { font-weight: 800; font-size: 14px; }
+.mode-card-desc { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.mode-card-check {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ember);
+}
+.mode-close {
+  margin-top: 12px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--outline);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mode-close:active { transform: scale(0.98); }
+@media (max-width: 380px) { .mode-grid { grid-template-columns: 1fr; } }

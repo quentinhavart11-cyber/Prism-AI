@@ -630,6 +630,7 @@
     if (state.level >= 3 && r < bombChance + 0.12) return 'frenzy';
     if (state.level >= 2 && r < bombChance + 0.16) return 'shield';
     if (state.level >= 4 && r < bombChance + 0.19) return 'x2';
+    if (state.level >= 2 && r < bombChance + 0.22 && ((cfg().lives > 0 && state.lives < cfg().lives) || cfg().time > 0)) return 'heart';
     return 'normal';
   }
   function spawnTarget(type, padIndex) {
@@ -724,6 +725,15 @@
         state.shake = 6;
         impactFx(cx, cy, '#ffd76a', true);
         addPop(cx, cy, target.tapsLeft + ' restants', '#ffd76a');
+        if (target.tapsLeft === 2 && !target.enraged) {
+          target.enraged = true;
+          target.born -= target.life * 0.2;
+          state.shake = 12;
+          state.banner = '⚡ BOSS ENRAGÉ !';
+          state.bannerT = 1;
+          impactFx(cx, cy, '#ff8b3d', true);
+          addPop(cx, cy - 30, 'ENRAGÉ !', '#ff8b3d');
+        }
         return;
       }
       state.targets.splice(idx, 1);
@@ -792,6 +802,19 @@
       SFX.x2();
       impactFx(cx, cy, '#c792ea', true);
       addPop(cx, cy - 74, '×2 PENDANT 6 s !', '#c792ea');
+      renderHud();
+    } else if (target.type === 'heart') {
+      if (cfg().time > 0) {
+        state.timeLeft = Math.min(cfg().time, state.timeLeft + 4);
+        addPop(cx, cy - 50, '+4 s !', '#ff8ba0');
+      } else {
+        state.lives = Math.min(cfg().lives, state.lives + 1);
+        addPop(cx, cy - 50, '+1 VIE !', '#ff8ba0');
+      }
+      addScore(60 * mul, cx, cy - 26, '#ff8ba0');
+      SFX.shield();
+      buzz(15);
+      impactFx(cx, cy, '#ff8ba0', true);
       renderHud();
     } else if (target.type === 'frenzy') {
       addScore(40, cx, cy - 24, '#b06cff');
@@ -1241,7 +1264,7 @@
       var left = 1 - (now - tg.born) / (tg.life * state.timeScale);
       var popIn = clamp((now - tg.born) / 120, 0, 1);
       var scale = 0.55 + 0.45 * (1 - (1 - popIn) * (1 - popIn));
-      var color = tg.type === 'bomb' ? '#ff4d5e' : tg.type === 'star' ? '#ffd76a' : tg.type === 'frenzy' ? '#b06cff' : tg.type === 'shield' ? '#7ef3e0' : tg.type === 'x2' ? '#c792ea' : tg.type === 'boss' ? '#ffd76a' : pal.accent;
+      var color = tg.type === 'bomb' ? '#ff4d5e' : tg.type === 'star' ? '#ffd76a' : tg.type === 'frenzy' ? '#b06cff' : tg.type === 'shield' ? '#7ef3e0' : tg.type === 'x2' ? '#c792ea' : tg.type === 'heart' ? '#ff8ba0' : tg.type === 'boss' ? (tg.enraged ? '#ff8b3d' : '#ffd76a') : pal.accent;
       var cxT = tr.x + tr.w / 2, cyT = tr.y + tr.h / 2;
 
       ctx.save();
@@ -1290,7 +1313,7 @@
         ctx.strokeStyle = left < 0.3 ? '#ff4d5e' : 'rgba(255,255,255,0.85)';
         ctx.lineWidth = 3;
         ctx.stroke();
-        var emoji = tg.type === 'bomb' ? '💥' : tg.type === 'star' ? '⭐' : tg.type === 'frenzy' ? '⚡' : tg.type === 'shield' ? '🛡️' : tg.type === 'x2' ? '✨' : '';
+        var emoji = tg.type === 'bomb' ? '💥' : tg.type === 'star' ? '⭐' : tg.type === 'frenzy' ? '⚡' : tg.type === 'shield' ? '🛡️' : tg.type === 'x2' ? '✨' : tg.type === 'heart' ? '❤️' : '';
         if (emoji) {
           ctx.font = Math.floor(tr.w * 0.34) + 'px sans-serif';
           ctx.textAlign = 'center';
