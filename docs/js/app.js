@@ -1744,6 +1744,28 @@
     if (deliveryBtn) {
       deliveryBtn.addEventListener('click', exportConversationZip);
     }
+    var homeChatBtn = $('btn-home-chat');
+    if (homeChatBtn) {
+      homeChatBtn.addEventListener('click', function () {
+        if (state.streaming) {
+          if (state.controller) state.controller.abort();
+          L.abort();
+        }
+        location.hash = '#/conversations';
+      });
+    }
+    var topTitle = $('topbar-title');
+    if (topTitle) {
+      topTitle.addEventListener('click', function () {
+        if (location.hash.indexOf('#/chat/') === 0) {
+          if (state.streaming) {
+            if (state.controller) state.controller.abort();
+            L.abort();
+          }
+          location.hash = '';
+        }
+      });
+    }
     var scrollDownBtn = $('btn-scroll-down');
     if (scrollDownBtn) {
       scrollDownBtn.addEventListener('click', function () {

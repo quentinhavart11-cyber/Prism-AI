@@ -1978,3 +1978,16 @@ body.theme-day {
   border: none;
   background: #0b0b12;
 }
+
+/* ---------- v71 : sortie permanente du chat ---------- */
+#btn-home-chat {
+  color: rgb(var(--accent-rgb));
+  border-color: rgba(var(--accent-rgb), 0.35);
+  flex-shrink: 0;
+}
+#btn-home-chat:active { transform: scale(0.94); }
+#topbar-title { cursor: pointer; }
+#topbar-title:active { opacity: 0.7; }
+@media (max-width: 480px) {
+  #btn-home-chat { padding: 7px 11px; }
+}

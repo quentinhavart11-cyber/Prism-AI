@@ -862,7 +862,28 @@ test('v70 : carte mission jeu + badge/cache', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(html.includes('Cr\u00e9er un jeu'), 'carte Cr\u00e9er un jeu');
   assert.ok(/v\d+/.test(html), 'badge version');
-  assert.ok(sw.includes('prism-ai-v70'), 'cache v70');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache service worker present');
+});
+
+console.log('\n\u2014 Sortie du chat v71 \u2014');
+
+test('v71 : bouton Accueil permanent dans la conversation', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(html.includes('id="btn-home-chat"'), 'bouton Accueil pr\u00e9sent dans le composer');
+  assert.ok(app.includes("homeChatBtn.addEventListener"), 'bouton Accueil branch\u00e9');
+  assert.ok(app.includes("'#/conversations'"), 'retour au menu principal');
+  assert.ok(app.includes('state.controller.abort()'), 'stream interrompu en quittant');
+  assert.ok(app.includes("topTitle.addEventListener"), 'titre cliquable pour quitter');
+  assert.ok(css.includes('#btn-home-chat'), 'style du bouton Accueil');
+  assert.ok(html.includes('v71'), 'badge v71');
+  assert.ok(sw65(), 'cache sw');
+  function sw65() {
+    const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+    return sw.includes('prism-ai-v71');
+  }
 });
 
 console.log('\n========================================');
