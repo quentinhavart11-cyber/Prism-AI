@@ -2776,3 +2776,22 @@ body:has(#view-chat:not(.hidden)) #main { padding-bottom: 0; }
 #view-chat .chat-search-bar,
 #view-chat .delivery-bar { flex-shrink: 0; }
 #view-chat .composer { position: static; }
+
+/* ---------- v94 : viewport de chat fixe (fiable partout, sans :has ni dvh) ---------- */
+body.chat-active { overflow: hidden; }
+body.chat-active #main { padding-bottom: 0; }
+body.chat-active #view-chat {
+  position: fixed;
+  top: var(--topbar-h, 66px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  padding: 0 16px;
+}
+.message-list > * { flex-shrink: 0; }

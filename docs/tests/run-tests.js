@@ -1289,7 +1289,23 @@ test('v93 : défilement de conversation fiable (modèle app)', () => {
   assert.ok(/#view-chat \{[^}]*height: calc\(100dvh - 66px\)/.test(css), 'vue chat à hauteur d’écran (dvh)');
   assert.ok(/\.message-list \{[^}]*flex: 1 1 0;[^}]*min-height: 0;/s.test(css), 'message-list conteneur de scroll réel (min-height: 0)');
   assert.ok(css.includes('-webkit-overflow-scrolling: touch'), 'défilement tactile fluide');
-  assert.ok(sw.includes('prism-ai-v93'), 'cache v93');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
+});
+
+
+test('v94 : viewport de chat fixe mesuré (scroll garanti)', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes("document.body.classList.toggle('chat-active', name === 'chat')"), 'classe chat-active pilotée par showView');
+  assert.ok(app.includes("style.setProperty('--topbar-h'"), 'hauteur du topbar mesurée en JS');
+  assert.ok(css.includes('body.chat-active #view-chat {'), 'vue chat fixe');
+  assert.ok(css.includes('position: fixed;') && css.includes('top: var(--topbar-h, 66px);'), 'position fixe sous le topbar');
+  assert.ok(css.includes('.message-list > * { flex-shrink: 0; }'), 'bulles non compressibles dans la liste');
+  assert.ok(html.includes('interactive-widget=resizes-content'), 'clavier géré (viewport resizes-content)');
+  assert.ok(sw.includes('prism-ai-v94'), 'cache v94');
 });
 
 console.log('\n========================================');

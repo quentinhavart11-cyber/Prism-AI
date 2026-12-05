@@ -350,6 +350,11 @@
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger', studio: '🖼️ Créations' };
     $('topbar-title').textContent = titles[name];
     $('btn-new-conversation').classList.toggle('hidden', name !== 'conversations');
+    var topbarEl = $('topbar');
+    var topbarH = 66;
+    try { if (topbarEl && topbarEl.offsetHeight) topbarH = topbarEl.offsetHeight; } catch (eTopbar) {}
+    document.documentElement.style.setProperty('--topbar-h', topbarH + 'px');
+    document.body.classList.toggle('chat-active', name === 'chat');
     var tabbar = $('tabbar');
     if (tabbar) {
       tabbar.classList.toggle('hidden', name === 'chat');
