@@ -1397,7 +1397,8 @@ test('v101 : icones SVG professionnelles partout', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   const svgCount = (html.match(/<svg/g) || []).length;
-  assert.ok(svgCount >= 18, 'assez d icones SVG dans l interface (' + svgCount + ')');
+  assert.ok(svgCount >= 30, 'assez d icones SVG dans l interface (' + svgCount + ')');
+  assert.ok(html.indexOf('svg') < html.indexOf('Cr\u00e9er mon code'), 'boutons de sauvegarde avec icones SVG');
   for (const emo of ['\uD83D\uDCAC', '>\uD83D\uDCE5<', '>\u2699\uFE0F<', '>\uD83D\uDCD6<']) {
     assert.ok(!html.includes(emo), 'emoji d interface supprime : ' + emo);
   }
