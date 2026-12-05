@@ -13,6 +13,7 @@
   var MODEL = 'openai';
   var MODEL_CHAIN = ['openai', 'openai-fast', 'openai'];
   var CODE_MODEL_CHAIN = ['qwen-coder', 'openai-large', 'openai'];
+  var KNOWLEDGE_MODEL_CHAIN = ['openai-large', 'openai', 'openai-fast'];
   function chainModel(i) { return MODEL_CHAIN[Math.max(0, Math.min(i, MODEL_CHAIN.length - 1))] || MODEL; }
   var REQUEST_TIMEOUT_MS = 75000;
   var OVERALL_TIMEOUT_MS = 150000;
@@ -419,6 +420,7 @@
     MODEL: MODEL,
     MODEL_CHAIN: MODEL_CHAIN,
     CODE_MODEL_CHAIN: CODE_MODEL_CHAIN,
+    KNOWLEDGE_MODEL_CHAIN: KNOWLEDGE_MODEL_CHAIN,
     chainModel: chainModel,
     buildRequestBody: buildRequestBody,
     buildGetUrl: buildGetUrl,

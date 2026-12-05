@@ -790,6 +790,22 @@
     return /(jeu|game|arcade|brawl|ar\u00e8ne|arene|shooter|plateforme|puzzle|snake|morpion|casse-briques|invasion)/.test(t);
   }
 
+  var STUDY_DIRECTIVES = ' MODE \u00c9TUDE (devoirs, allemand, histoire, etc.) : ' +
+    '(1) reformule la consigne en une phrase pour confirmer ce qu\'on attend, ' +
+    '(2) raisonne \u00e9tape par \u00e9tape et montre la m\u00e9thode, ' +
+    '(3) donne la r\u00e9ponse claire, compl\u00e8te et structur\u00e9e, ' +
+    '(4) termine par une v\u00e9rification : relis la consigne et confirme que chaque point est trait\u00e9. ' +
+    'Langues vivantes (allemand, espagnol, etc.) : grammaire rigoureuse \u2014 marque le genre, le cas et la conjugaison exacte ; ' +
+    'donne la phrase naturelle, sa traduction si utile, et le vocabulaire cl\u00e9. ' +
+    'Histoire, g\u00e9ographie, sciences : faits, dates et chiffres exacts uniquement ; contexte clair (qui, quoi, quand, o\u00f9, pourquoi) ; ' +
+    'si tu n\'es pas certain d\'un d\u00e9tail, dis-le franchement plut\u00f4t que d\'inventer. ' +
+    'Adapte le niveau \u00e0 celui de l\'\u00e9l\u00e8ve (coll\u00e8ge, lyc\u00e9e) et explique les mots difficiles.';
+
+  function looksLikeHomeworkRequest(text) {
+    var t = String(text || '').toLowerCase();
+    return /(devoir|dm\\b|exercice|exercices|dissertation|expos\\u00e9|expose\\b|le\\u00e7on|reviser|r\\u00e9viser|\\u00e9tude de|allemand|anglais|espagnol|histoire|g\\u00e9ographie|maths|math\\u00e9matiques|physique|chimie|svt|conjugaison|grammaire|r\\u00e8gle d\\'orthographe)/.test(t);
+  }
+
   var LANGUAGE_DIRECTIVE = ' Langue : d\u00e9tecte toujours la langue dans laquelle l\'utilisateur t\'\u00e9crit et r\u00e9ponds dans CETTE langue (tu ma\u00eetrises toutes les langues du monde), sauf si l\'utilisateur demande explicitement une autre langue. Les noms propres, le code et les commandes techniques restent dans leur langue d\'origine.';
 
   function looksLikeCodeRequest(text) {
@@ -928,6 +944,7 @@
     systemContent += ' Quelle que soit la t\u00e2che : privil\u00e9gie toujours la correction exacte et la compl\u00e9tude plut\u00f4t que la vitesse ; un r\u00e9sultat partiel est un \u00e9chec.';
     systemContent += LANGUAGE_DIRECTIVE;
     if (activeMode === 'devoirs') systemContent += HOMEWORK_DIRECTIVE;
+    else if (lastUserMsg && looksLikeHomeworkRequest(lastUserMsg)) systemContent += STUDY_DIRECTIVES;
     if (lastUserMsg && looksLikeTranslation(lastUserMsg)) systemContent += TRANSLATE_DIRECTIVES;
     if (lastUserImage) systemContent += VISION_DIRECTIVE;
     systemContent += ' Exigences de qualit\u00e9 : informations exactes, jamais invent\u00e9es ; structure claire en Markdown (titres courts, listes) ; complet mais sans blabla ; exemple concret quand c\'est utile.';
@@ -1011,6 +1028,31 @@
   function updateRetryBar() {
     var bar = $('retry-bar');
     if (bar) bar.classList.toggle('hidden', !state.lastFailedText);
+    var repairBar = $('repair-bar');
+    if (repairBar) repairBar.classList.toggle('hidden', !state.lastSyntaxError);
+  }
+
+  function validateHtmlScripts(html) {
+    if (!html || typeof Function !== 'function') return null;
+    var re = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+    var m;
+    while ((m = re.exec(String(html))) !== null) {
+      var code = m[1];
+      if (!code || !code.trim()) continue;
+      try { new Function(code); } catch (e) { return String((e && e.message) || e); }
+    }
+    return null;
+  }
+
+  function repairDeliveredCode() {
+    var err = state.lastSyntaxError;
+    if (!err) return;
+    var input = $('message-input');
+    input.value = "Ton dernier code livré a une erreur de syntaxe : « " + err + " ». Relis-le, corrige-la, et redonne le fichier complet corrigé en un seul bloc de code.";
+    updateSendButtonState();
+    state.lastSyntaxError = null;
+    updateRetryBar();
+    sendCurrentInput();
   }
 
   function updatePaymentBar(show) {
@@ -1188,11 +1230,15 @@
     startFreeStatus();
     try {
       var codeTurn = false;
-      try { codeTurn = looksLikeCodeRequest(lastUserText()); } catch (eCT) {}
+      var knowledgeTurn = false;
+      try {
+        codeTurn = looksLikeCodeRequest(lastUserText());
+        knowledgeTurn = !codeTurn && (currentMode() === 'devoirs' || looksLikeHomeworkRequest(lastUserText()));
+      } catch (eCT) {}
       await F.streamFree({
         messages: messages,
         temperature: effectiveTemperature(settings),
-        models: codeTurn ? F.CODE_MODEL_CHAIN : undefined,
+        models: codeTurn ? F.CODE_MODEL_CHAIN : (knowledgeTurn ? F.KNOWLEDGE_MODEL_CHAIN : undefined),
         signal: state.controller.signal,
         onActivity: function () { state.freeThinking = true; },
         onDelta: function (chunk) {
@@ -1428,7 +1474,8 @@
       try {
         var created = extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content : '');
         if (created && addCreation(conversation.title || 'Creation', created, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajoute a tes Creations !');
-      } catch (eCr) {}
+        state.lastSyntaxError = created ? validateHtmlScripts(created) : null;
+      } catch (eCr) { state.lastSyntaxError = null; }
       state.lastFailedText = null;
       updateRetryBar();
       updatePaymentBar(false);
@@ -1923,6 +1970,7 @@
     }
     state.retryLastFailed = retryLastFailed;
     $('btn-retry').addEventListener('click', retryLastFailed);
+    $('btn-repair-code').addEventListener('click', repairDeliveredCode);
     $('btn-pay-local').addEventListener('click', function () {
       updateSetting({ engine: 'free' });
       updatePaymentBar(false);

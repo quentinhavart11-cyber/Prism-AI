@@ -1456,9 +1456,40 @@ test('v105 : mode ingenieur (plan, robustesse, auto-controle) + modeles de code 
   assert.ok(app.includes('delta-time'), 'boucle delta-time exige');
   assert.ok(app.includes('un r\\u00e9sultat partiel est un \\u00e9chec'), 'exigence de completude');
   assert.ok(free.includes("CODE_MODEL_CHAIN = ['qwen-coder', 'openai-large', 'openai']"), 'chaine de modeles code specialisee');
-  assert.ok(app.includes('models: codeTurn ? F.CODE_MODEL_CHAIN : undefined'), 'selection de modeles pour les tours code');
+  assert.ok(app.includes('codeTurn ? F.CODE_MODEL_CHAIN :'), 'selection de modeles pour les tours code');
   assert.ok(free.includes('var models = (params.models && params.models.length) ? params.models : MODEL_CHAIN;'), 'chaine par defaut conservee hors code');
-  assert.ok(sw.includes('prism-ai-v105'), 'cache SW v105');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
+test('v106 : excellence scolaire (methode, langues vivantes, anti-invention) + modele raisonne pour les devoirs', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const free = fs.readFileSync(path.join(__dirname, '..', 'js', 'free.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('var STUDY_DIRECTIVES'), 'directives etude presentes');
+  assert.ok(app.includes('function looksLikeHomeworkRequest'), 'detection de devoir');
+  assert.ok(app.includes('systemContent += STUDY_DIRECTIVES'), 'directives etude branchees au prompt');
+  assert.ok(app.includes("plut\\u00f4t que d\\'inventer"), 'anti-invention imposee');
+  assert.ok(app.includes('le genre, le cas et la conjugaison exacte'), 'rigueur langues vivantes');
+  assert.ok(free.includes("KNOWLEDGE_MODEL_CHAIN = ['openai-large', 'openai', 'openai-fast']"), 'chaine de modeles savoir avec raisonnement');
+  assert.ok(app.includes('knowledgeTurn ? F.KNOWLEDGE_MODEL_CHAIN : undefined'), 'selection de modeles pour les tours etude');
+  assert.ok(app.includes("currentMode() === 'devoirs' || looksLikeHomeworkRequest(lastUserText())"), 'devoirs mode ou matiere detectee');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
+test('v107 : verificateur de syntaxe du code livre + bouton Reparer', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('function validateHtmlScripts'), 'validateur de syntaxe present');
+  assert.ok(app.includes('new Function(code)'), 'compilation sans execution du script extrait');
+  assert.ok(app.includes('function repairDeliveredCode'), 'fonction de reparation');
+  assert.ok(app.includes("$('btn-repair-code').addEventListener('click', repairDeliveredCode)"), 'bouton reparer branche');
+  assert.ok(app.includes('state.lastSyntaxError = created ? validateHtmlScripts(created) : null;'), 'validation branchee a la fin de stream');
+  assert.ok(html.includes('id="repair-bar"') && html.includes('id="btn-repair-code"'), 'barre de reparation dans le HTML');
+  assert.ok(app.includes("repairBar.classList.toggle('hidden', !state.lastSyntaxError)"), 'affichage conditionnel de la barre');
+  assert.ok(sw.includes('prism-ai-v107'), 'cache SW v107');
 });
 
 console.log('\n========================================');
