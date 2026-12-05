@@ -13,6 +13,7 @@
   var A = window.PrismAgent;
   var L = window.PrismLocal;
   var F = window.PrismFree;
+  var I = window.PrismImage;
 
   if (!P || !H || !S || !M || !R || !A || !L || !F) {
     document.addEventListener('DOMContentLoaded', function () {
@@ -261,13 +262,24 @@
       }
     } catch (eChk) { hasCode = false; }
     var actions = (!isStreamingMessage && message.content && message.content.trim()) ?
-      '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button>' +
+      '<div class="bubble-actions">' + imageAction +
+      '<button class="copy-msg" type="button" data-copy-full="1">Copier</button>' +
       (hasCode ? '<button class="copy-msg" type="button" data-zip-msg="1" aria-label="Exporter ces fichiers en ZIP">💾 ZIP</button>' : '') +
       '<button class="copy-msg" type="button" data-speak="1" aria-label="Lire à voix haute">🔊</button>' +
       '<button class="copy-msg regen-btn" type="button" data-regen="1">R\u00e9g\u00e9n\u00e9rer</button>' +
       '<button class="fb-btn" type="button" data-fb="up" data-msg-index="' + message._index + '" aria-label="Bonne r\u00e9ponse">\uD83D\uDC4D</button>' +
       '<button class="fb-btn" type="button" data-fb="down" data-msg-index="' + message._index + '" aria-label="Mauvaise r\u00e9ponse">\uD83D\uDC4E</button>' +
       '</div>' : '';
+    var genImages = (message.imageUrls && message.imageUrls.length ? message.imageUrls : (message.imageUrl ? [message.imageUrl] : []));
+    var imageHtml = genImages.length
+      ? '<div class="gen-image-grid">' + genImages.map(function (u) {
+          return '<div class="gen-image-wrap"><a href="' + H.escapeHtml(u) + '" data-img-dl="' + H.escapeHtml(u) + '"><img class="gen-image" src="' + H.escapeHtml(u) + '" alt="Image g\u00e9n\u00e9r\u00e9e par Prism" loading="lazy"></a></div>';
+        }).join('') + '</div>'
+      : '';
+    var imageAction = genImages.length
+      ? '<a class="copy-msg" data-img-dl="' + H.escapeHtml(genImages[0]) + '" href="' + H.escapeHtml(genImages[0]) + '" target="_blank" rel="noopener">\u2b07 T\u00e9l\u00e9charger</a>' +
+        (message.imagePrompt ? '<button class="copy-msg" type="button" data-img-regen="' + message._index + '" aria-label="G\u00e9n\u00e9rer 2 nouvelles versions">\ud83d\udd04 Versions</button>' : '')
+      : '';
     var quick = (message._showQuick && !isStreamingMessage && message.content && message.content.trim())
       ? '<div class="quick-row">' +
         '<button class="quick-chip" type="button" data-quick="Explique-moi ça plus simplement, avec une analogie">💡 Plus simple</button>' +
@@ -276,6 +288,7 @@
         '<button class="quick-chip" type="button" data-quick="Donne-moi la prochaine \u00e9tape concr\u00e8te \u00e0 faire pour avancer">🚀 Action</button>' +
         '</div>' : '';
     return '<div class="bubble bubble--assistant">' +
+      imageHtml +
       '<div class="bubble-body" data-msg-index="' + message._index + '">' +
       prismRaysHtml(message.content, isStreamingMessage) +
       '</div>' +
@@ -1031,6 +1044,14 @@
     return '';
   }
 
+  var IMAGE_EDIT_RE = /(modifie|modifi\u00e9|transforme|change|retouche|am\u00e9liore|redessine|refais|variante|version diff\u00e9rente)/i;
+  function looksLikeImageRequest(text) {
+    var t = String(text || '').trim();
+    if (!t) return false;
+    if (/^(image|dessin)\s*:/i.test(t) || /^\/image\b/i.test(t)) return true;
+    return /(g\u00e9n\u00e8re|g\u00e9n\u00e9rer|g\u00e9n\u00e9re|cr\u00e9e|cr\u00e9er|dessine|fais-moi|imagine|illustre|peins|peinture|draw|generate|create|make)[^.?!\n]{0,90}(image|dessin|photo|logo|illustration|portrait|tableau|affiche|sticker|wallpaper|fond d\u2019|fond de|ic\u00f4ne|banni\u00e8re|personnage|paysage|manga|animer?)/i.test(t);
+  }
+
   function updateRetryBar() {
     var bar = $('retry-bar');
     if (bar) bar.classList.toggle('hidden', !state.lastFailedText);
@@ -1226,6 +1247,92 @@
     var err = new Error('cancelled');
     err.prismaError = { type: 'cancelled' };
     return err;
+  }
+
+  var IMAGE_QUALITY_SUFFIX = ' ultra detailed, sharp focus, professional composition, high quality, rich colors, dramatic lighting';
+
+  function imageDimensions(text) {
+    var t = String(text || '').toLowerCase();
+    if (/(portrait|vertical|affiche|poster)/.test(t)) return { width: 768, height: 1280 };
+    if (/(paysage|horizontal|large|banni\u00e8re|cin\u00e9ma|panorama)/.test(t)) return { width: 1280, height: 768 };
+    return { width: 1024, height: 1024 };
+  }
+
+  async function buildImagePrompt(conversation, text, edit) {
+    var instruction = edit
+      ? 'Tu es directeur artistique. La premiere partie du message decrit une photo existante, la seconde demande une modification. Ecris UN SEUL prompt tres detaille pour un generateur d\u2019images : decris la scene finale souhaitee avec la modification appliquee (sujet, style, couleurs, cadrage, lumiere, ambiance, arriere-plan).'
+      : 'Tu es directeur artistique. Transforme cette demande en UN SEUL prompt tres detaille pour un generateur d\u2019images : sujet principal, action, arriere-plan, style visuel, palette de couleurs, lumiere, cadrage, ambiance. Garde tous les elements demandes par l\u2019utilisateur.';
+    instruction += ' Reponds UNIQUEMENT par le prompt, en anglais (les generateurs comprennent mieux), 40 a 90 mots, sans titre, sans guillemets, sans explication.';
+    var out = '';
+    try {
+      var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
+      messages.push({ role: 'user', content: instruction + '\n\nDemande de l\u2019utilisateur : ' + text });
+      await F.streamFree({
+        messages: messages,
+        temperature: 0.7,
+        signal: state.controller.signal,
+        onDelta: function (chunk) { out += chunk; },
+      });
+    } catch (eEnh) { return text + IMAGE_QUALITY_SUFFIX; }
+    out = String(out || '').replace(/^["\u00ab\u201c\s]+|["\u00bb\u201d\s]+$/g, '').replace(/^(prompt|image)\s*:\s*/i, '').replace(/\s+/g, ' ').trim();
+    if (!out || out.length < 20) return text + IMAGE_QUALITY_SUFFIX;
+    return out.slice(0, 900) + IMAGE_QUALITY_SUFFIX;
+  }
+
+  async function runImageTurn(conversation, settings, edit) {
+    var text = lastUserText().replace(/^(image|dessin)\s*:\s*/i, '').replace(/^\/image\s*/i, '').trim() || 'une belle image cr\u00e9ative';
+    var dims = imageDimensions(text);
+    var prompt = text;
+    try {
+      state.statusText = edit
+        ? '\ud83d\udd0d Analyse de ta photo + pr\u00e9paration du prompt pro\u2026'
+        : '\ud83e\uddf0 Pr\u00e9paration d\u2019un prompt niveau directeur artistique\u2026';
+      updateStreamStatus();
+      prompt = await buildImagePrompt(conversation, text, edit);
+    } catch (ePrompt) { prompt = text + IMAGE_QUALITY_SUFFIX; }
+    var idx = lastAssistantIndex();
+    state.statusText = '\ud83c\udfa8 G\u00e9n\u00e9ration de 2 versions\u2026 (20 \u00e0 60 s)';
+    updateStreamStatus();
+    var seeds = [Math.floor(Math.random() * 1000000000), Math.floor(Math.random() * 1000000000)];
+    var settled = await Promise.allSettled([
+      I.generateImage(prompt, { signal: state.controller.signal, seed: seeds[0], width: dims.width, height: dims.height }),
+      I.generateImage(prompt, { signal: state.controller.signal, seed: seeds[1], width: dims.width, height: dims.height }),
+    ]);
+    var urls = settled.filter(function (r) { return r.status === 'fulfilled'; }).map(function (r) { return r.value; });
+    if (!urls.length) throw (settled[0] && settled[0].reason) || (settled[1] && settled[1].reason) || new Error('image');
+    if (idx >= 0) {
+      state.messages[idx].imageUrl = urls[0];
+      if (urls.length > 1) state.messages[idx].imageUrls = urls;
+      state.messages[idx].imagePrompt = prompt;
+      state.messages[idx].imageW = dims.width;
+      state.messages[idx].imageH = dims.height;
+    }
+    state.streamingText = edit
+      ? 'Voici ' + (urls.length > 1 ? '2 versions' : 'ta version') + ' \ud83c\udfa8 recr\u00e9\u00e9\u00b7e\u00b7s d\u2019apr\u00e8s ta photo (la retouche pixel par pixel exige un moteur payant). Choisis ta pr\u00e9f\u00e9r\u00e9e, t\u00e9l\u00e9charge-la, ou demande d\u2019autres versions.'
+      : 'Voici ' + (urls.length > 1 ? '2 versions' : 'ton image') + ' \ud83c\udfa8 ! Clique sur une image pour la t\u00e9l\u00e9charger, ou demande des nouvelles versions, un autre style, une modification.';
+    if (idx >= 0) state.messages[idx].content = state.streamingText;
+    S.saveMessages(state.activeId, state.messages);
+    renderMessages();
+    scrollToBottom(false);
+  }
+
+  async function regenerateImages(msgIndex) {
+    var msg = state.messages[msgIndex];
+    if (!msg || !msg.imagePrompt || state.streaming) return;
+    buzz(8);
+    toast('\ud83c\udfa8 Deux nouvelles versions en cours\u2026');
+    var settled = await Promise.allSettled([
+      I.generateImage(msg.imagePrompt, { seed: Math.floor(Math.random() * 1000000000), width: msg.imageW || 1024, height: msg.imageH || 1024 }),
+      I.generateImage(msg.imagePrompt, { seed: Math.floor(Math.random() * 1000000000), width: msg.imageW || 1024, height: msg.imageH || 1024 }),
+    ]);
+    var urls = settled.filter(function (r) { return r.status === 'fulfilled'; }).map(function (r) { return r.value; });
+    if (!urls.length) { toast('\u26a0\ufe0f Le g\u00e9n\u00e9rateur d\u2019images est occup\u00e9 \u2014 r\u00e9essaie dans quelques secondes.'); return; }
+    msg.imageUrl = urls[0];
+    msg.imageUrls = urls.length > 1 ? urls : undefined;
+    S.saveMessages(state.activeId, state.messages);
+    renderMessages();
+    scrollToBottom(false);
+    buzz(14);
   }
 
   async function streamFreeTurn(conversation, settings, attempt) {
@@ -1467,13 +1574,27 @@
     } catch (e) { bodyEl = null; }
     updateStreamStatus();
 
+    var imageTurn = false;
+    var imageEdit = false;
+    try {
+      if (settings.engine === 'free' && I && !looksLikeCodeRequest(lastUserText())) {
+        imageTurn = looksLikeImageRequest(lastUserText());
+        var imgUserMsg = state.messages.length >= 2 ? state.messages[state.messages.length - 2] : null;
+        if (imgUserMsg && (imgUserMsg.images && imgUserMsg.images.length || imgUserMsg.image) && IMAGE_EDIT_RE.test(lastUserText())) {
+          imageTurn = true;
+          imageEdit = true;
+        }
+      }
+    } catch (eImg) { imageTurn = false; }
+
     try {
       if (settings.engine === 'local') {
         await streamLocalTurn(conversation, settings);
       } else if (settings.squad && !settings.agentMode) {
         await runSquadTurn(conversation, settings, bodyEl);
       } else if (settings.engine === 'free') {
-        await streamFreeTurn(conversation, settings);
+        if (imageTurn) await runImageTurn(conversation, settings, imageEdit);
+        else await streamFreeTurn(conversation, settings);
       } else if (settings.agentMode) {
         await runAgentTurn(conversation, settings);
       } else {
@@ -2073,6 +2194,33 @@
       if (runBtn) {
         var runCode = runBtn.closest('.codeblock').querySelector('code');
         openCodePreview(runCode.textContent);
+        return;
+      }
+      var imgRegen = event.target.closest('[data-img-regen]');
+      if (imgRegen) {
+        regenerateImages(Number(imgRegen.getAttribute('data-img-regen')));
+        return;
+      }
+      var imgDl = event.target.closest('[data-img-dl]');
+      if (imgDl) {
+        event.preventDefault();
+        var dlUrl = imgDl.getAttribute('data-img-dl');
+        buzz(8);
+        if (I && typeof I.toObjectUrl === 'function') {
+          I.toObjectUrl(dlUrl).then(function (objUrl) {
+            if (!objUrl) { window.open(dlUrl, '_blank', 'noopener'); return; }
+            var a = document.createElement('a');
+            a.href = objUrl;
+            a.download = 'prism-image-' + Date.now() + '.jpg';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(objUrl); }, 4000);
+            toast('\u2705 Image t\u00e9l\u00e9charg\u00e9e !');
+          });
+        } else {
+          window.open(dlUrl, '_blank', 'noopener');
+        }
         return;
       }
       var copyBtn = event.target.closest('.code-copy');

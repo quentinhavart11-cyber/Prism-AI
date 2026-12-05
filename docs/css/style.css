@@ -2921,3 +2921,33 @@ body.chat-active #view-chat {
 .chip-mode .chip-mode-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip-ico { display: inline-flex; align-items: center; justify-content: center; }
 .draft-chip { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ---------- v110 : images generees (Pollinations gratuit) ---------- */
+.gen-image-wrap {
+  margin: 2px 0 10px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(var(--accent2-rgb), 0.28);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  max-width: 420px;
+  background: rgba(0, 0, 0, 0.2);
+}
+.gen-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+.gen-image-wrap a { display: block; }
+
+/* ---------- v111 : variantes d'images cote a cote ---------- */
+.gen-image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 2px 0 10px;
+  max-width: 460px;
+}
+.gen-image-grid .gen-image-wrap { margin: 0; max-width: none; }
+.gen-image-grid .gen-image { aspect-ratio: auto; min-height: 120px; }

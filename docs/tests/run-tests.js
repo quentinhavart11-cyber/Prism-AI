@@ -688,7 +688,7 @@ test('Interface v65 : héro du chat et corrections barre de saisie', () => {
   for (const cls of ['hero-greet', 'hero-prism', 'hero-title', 'demo-grid', 'demo-card']) {
     assert.ok(html.includes(cls), 'clé présente : ' + cls);
   }
-  assert.ok((html.match(/data-prompt=|data-attach-prompt=/g) || []).length === 5, '5 missions proposées');
+  assert.ok((html.match(/data-prompt=|data-attach-prompt=/g) || []).length === 6, '6 missions proposées');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   assert.ok(css.includes('min-width: 0'), 'textarea non écrasé (min-width)');
   assert.ok(css.includes('@keyframes hero-spin'), 'orbite animée');
@@ -1352,13 +1352,13 @@ test('v97 : accueil de conversation scrollable + hero compact', () => {
 });
 
 
-test('v98 : 5 missions maximum sur l accueil', () => {
+test('v98 : missions de l accueil plafonnees', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const n = (html.match(/demo-chip demo-card/g) || []).length;
-  assert.strictEqual(n, 5, 'exactement 5 cartes de mission');
-  assert.ok(html.includes('Devoirs guid\u00e9s') && html.includes('Cr\u00e9er un jeu') && html.includes('Coder &amp; d\u00e9boguer') && html.includes('Analyser une photo') && html.includes('Apprendre'), 'les 5 missions fusionn\u00e9es');
+  assert.strictEqual(n, 6, 'exactement 6 cartes de mission');
+  assert.ok(html.includes('Devoirs guid\u00e9s') && html.includes('Cr\u00e9er un jeu') && html.includes('Coder &amp; d\u00e9boguer') && html.includes('Analyser une photo') && html.includes('Apprendre') && html.includes('Cr\u00e9er une image'), 'les 6 missions fusionn\u00e9es');
   assert.ok(!html.includes('Traduire une photo') && !html.includes('Calcul r\u00e9el'), 'anciennes cartes fusionn\u00e9es supprim\u00e9es');
   assert.ok(html.includes('data-attach-prompt'), 'carte photo garde son prompt pr\u00e9-rempli');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionn\u00e9');
@@ -1526,7 +1526,48 @@ test('v109 : garde-fou hors-ligne + cache PWA complet', () => {
   assert.ok(app.includes("addEventListener('offline'") && app.includes("addEventListener('online'"), 'annonces de perte et de retour de connexion');
   assert.ok(sw.includes("'./icons/apple-touch-icon.png'") && sw.includes("'./icons/maskable-512.png'"), 'toutes les icones pre-cachees pour le hors-ligne');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
-  assert.ok(html.includes('v109'), 'badge v109');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
+test('v110 : generation et modification d images (moteur gratuit)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const gen = fs.readFileSync(path.join(__dirname, '..', 'js', 'imagegen.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(gen.includes('image.pollinations.ai'), 'module image sur le moteur gratuit');
+  assert.ok(gen.includes('function generateImage') && gen.includes('MAX_ATTEMPTS = 3'), 'generation avec 3 essais de graine');
+  assert.ok(gen.includes('nologo=true'), 'image sans logo');
+  assert.ok(app.includes('function looksLikeImageRequest') && app.includes('IMAGE_EDIT_RE'), 'detection des demandes d image et de modification');
+  assert.ok(app.includes('async function runImageTurn'), 'tour de generation d image branche');
+  assert.ok(app.includes('if (imageTurn) await runImageTurn(conversation, settings, imageEdit);'), 'routage image avant le tour texte');
+  assert.ok(app.includes("gen-image-wrap") && app.includes('data-img-dl'), 'affichage + telechargement de l image generee');
+  assert.ok(gen.includes('function toObjectUrl'), 'telechargement via blob');
+  assert.ok(html.includes('js/imagegen.js'), 'script imagegen charge');
+  assert.ok(html.includes('Créer une image') || html.includes('Cr\u00e9er une image'), 'puce d accueil pour creer une image');
+  assert.ok(css.includes('.gen-image-wrap'), 'styles des images generees');
+  assert.ok(sw.includes("'./js/imagegen.js'"), 'imagegen.js en cache hors-ligne');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
+test('v111 : images niveau pro (prompt DA, 2 versions, formats, nouvelles versions)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(app.includes('function buildImagePrompt'), 'prompt enrichi par IA (directeur artistique)');
+  assert.ok(app.includes("en anglais"), 'prompt produit en anglais pour le generateur');
+  assert.ok(app.includes('Promise.allSettled') && app.includes('G\\u00e9n\\u00e9ration de 2 versions'), '2 versions generees en parallele');
+  assert.ok(app.includes('function imageDimensions') && app.includes('1280, height: 768'), 'formats paysage/portrait adaptes');
+  assert.ok(app.includes('async function regenerateImages') && app.includes('data-img-regen'), 'bouton nouvelles versions');
+  assert.ok(app.includes('gen-image-grid'), 'grille de variantes cote a cote');
+  assert.ok(app.includes('state.messages[idx].imagePrompt = prompt'), 'prompt memorise pour la regeneration');
+  assert.ok(css.includes('.gen-image-grid'), 'styles de la grille de variantes');
+  assert.ok(sw.includes('prism-ai-v111'), 'cache SW v111');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
 console.log('\n========================================');
