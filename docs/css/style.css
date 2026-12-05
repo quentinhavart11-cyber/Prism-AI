@@ -2994,3 +2994,11 @@ body.chat-active #view-chat {
   font-weight: 600;
 }
 .topbar-menu .topbar-menu-label { font-size: 14px; }
+
+/* ---------- v121 : interface du bas compacte ---------- */
+.retry-bar { margin-bottom: 4px; }
+.delivery-bar { margin: 6px 12px 0; padding: 7px 12px; gap: 8px; }
+.delivery-label { font-size: 12px; }
+.delivery-btn { padding: 7px 12px; font-size: 12.5px; }
+.retry-btn { padding: 6px 13px; font-size: 12.5px; }
+.composer textarea { min-height: 56px; }

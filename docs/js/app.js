@@ -1106,7 +1106,8 @@
     var bar = $('retry-bar');
     if (bar) bar.classList.toggle('hidden', !state.lastFailedText);
     var repairBar = $('repair-bar');
-    if (repairBar) repairBar.classList.toggle('hidden', !state.lastSyntaxError && !state.lastTruncated);
+    var stitchBusy = !!(state.stitch || stitchArmed);
+    if (repairBar) repairBar.classList.toggle('hidden', stitchBusy || (!state.lastSyntaxError && !state.lastTruncated));
   }
 
   function validateHtmlScripts(html) {
@@ -1165,7 +1166,7 @@
   }
 
   function buildStitchPrompt(html) {
-    var tail = String(html || '').slice(-1600);
+    var tail = String(html || '').slice(-700);
     return "Continue ce fichier HTML exactement là où il s'est arrêté. Ne répète rien, ne recommence pas au début, aucune explication : renvoie UNIQUEMENT la suite du code, en un seul bloc de code, en fermant bien le fichier avec </html>.\n\nFin du code déjà écrit :\n```html\n" + tail + "\n```";
   }
 
@@ -1179,13 +1180,9 @@
         else state.stitch = null;
         return;
       }
-      var input = $('message-input');
-      if (!input) { state.stitch = null; return; }
-      input.value = buildStitchPrompt(state.stitch.html);
-      autoResizeInput();
-      updateSendButtonState();
+      if (typeof runTurn !== 'function') { state.stitch = null; return; }
       stitchArmed = true;
-      sendCurrentInput();
+      runTurn(buildStitchPrompt(state.stitch.html));
     };
     setTimeout(trySend, 600);
   }
@@ -3380,15 +3377,19 @@
     bar.classList.toggle('hidden', !has);
     var btn = $('btn-delivery');
     if (!btn) return;
+    var stitchBusy = !!(state.stitch || stitchArmed);
     var incomplete = has && !state.streaming &&
       (deliveredHtmlIncomplete() || state.lastTruncated || state.lastSyntaxError);
-    btn.textContent = incomplete
-      ? '\u26A0\uFE0F Terminer le code avant de t\u00e9l\u00e9charger'
-      : '\uD83D\uDCE6 T\u00e9l\u00e9charger mon site';
+    btn.textContent = stitchBusy
+      ? '\ud83e\udde9 Je termine le code automatiquement\u2026'
+      : (incomplete
+        ? '\u26A0\uFE0F Terminer le code avant de t\u00e9l\u00e9charger'
+        : '\uD83D\uDCE6 T\u00e9l\u00e9charger mon site');
   }
 
   function exportConversationZip() {
     if (state.streaming) { toast('\u23F3 Attends la fin de la g\u00e9n\u00e9ration avant de t\u00e9l\u00e9charger.'); return; }
+    if (state.stitch || stitchArmed) { toast('\ud83e\udde9 Je termine d\u00e9j\u00e0 le code automatiquement \u2014 patiente un instant.'); return; }
     if (state.lastSyntaxError || deliveredHtmlIncomplete() || state.lastTruncated) {
       if (deliveredHtmlIncomplete()) state.lastTruncated = true;
       toast('\u26A0\uFE0F Code incomplet \u2014 je demande la suite avant de t\u00e9l\u00e9charger.');
