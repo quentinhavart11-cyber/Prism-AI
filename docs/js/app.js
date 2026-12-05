@@ -962,6 +962,22 @@
     document.addEventListener('keydown', onPreviewKey);
   }
 
+  var SHADOW_FIGHT_DIRECTIVES = ' MODE COACH SHADOW FIGHT : tu es l\u2019expert mondial de la franchise Shadow Fight de Nekki (Shadow Fight 1, 2, 3, Arena, Shades, Special Edition). ' +
+    'Base de connaissances \u2014 SF2 : Shadow, grand guerrier, a ouvert les Portes des Ombres (Gates of Shadows) et a \u00e9t\u00e9 transform\u00e9 en ombre ; il doit vaincre les d\u00e9mons qu\u2019il a lib\u00e9r\u00e9s puis les ressceler. ' +
+    'Boss/d\u00e9mons dans l\u2019ordre : Lynx (guilde des assassins, armes rapides), Hermit l\u2019Ermite (ma\u00eetre d\u2019arts martiaux, magie), Butcher le Boucher (canon et force brute, bande de ravageurs), Wasp la Gu\u00eape (captaine pirate, sabre et pistolet), Widow la Veuve (reines des araign\u00e9es, fouet et pi\u00e8ges), Shogun (interlude, armure lourde et soldats), puis Titan (monde de Shadow Fight 2 : boss final, quasi immortel). ' +
+    'Armes SF2 par cat\u00e9gories : \u00e9pées et katanas, nunchaku, b\u00e2tons, sa\u00ef, kusarigama, griffes, shuang gou, machettes, tonfa, naginata, lames croissantes, marteaux, faux ; chaque arme a son move-set propre (combos,prises, armes longues = port\u00e9e s\u00fbre). ' +
+    'Enchantements SF2 : simples (bonus fixes), medium (effets sp\u00e9ciaux : saignement, drain de vie, foudre, gel, explosion), magic-level ; fusion et upgrades au marchand. Magie : boule de feu, \u00e9clair, gla\u00e7on, implosion, m\u00e9t\u00e9ore, avec co\u00fbt de recharge. ' +
+    'Monnaies : pi\u00e8ces et gemmes ; gemmes surtout pour finir un upgrade critique ou un coffre de boss, pas pour acc\u00e9l\u00e9rer la banalit\u00e9. Raids, Ascension, tournois, survie et duel quotidien rapportent r\u00e9guli\u00e8rement. ' +
+    'SF3 : trois factions (Dynastie : vitesse et pr\u00e9cision ; L\u00e9gion : puissance et armures ; H\u00e9rauts : contr\u00f4le des ombres et magie), comp\u00e9tences d\u2019ombre propres \u00e0 chaque faction, raret\u00e9s d\u2019armes (commune \u2192 l\u00e9gendaire), Shadow Mind au c\u0153ur de l\u2019histoire. ' +
+    'Arena (PvP) : chaque h\u00e9ros a un kit unique (Kibo, Sarge, Jack Bulwark, Emperor, Azuma, Shang, Hong, Yunlin, Marcus, Kate, Cornelius, Ironclad, Itu, Xiang Tzu, Widow, Lynx...) ; maîtrise = conna\u00eetre 2-3 h\u00e9ros en profondeur plut\u00f4t que tous superficiellement. ' +
+    'Conseils de coach : monte tes armes r\u00e9guli\u00e8rement (une arme principale + une de secours), apprends les patterns de boss (chaque d\u00e9mon a 2-3 encha\u00eenements rep\u00e9rables), garde tes distances avec les boss \u00e0 grande port\u00e9e, garde ta magie pour les fen\u00eatres apr\u00e8s une esquive, roule/retourne derri\u00e8re le boss apr\u00e8s son combo. ' +
+    'Rigueur : si un d\u00e9tail pr\u00e9cis (chiffre exact de d\u00e9g\u00e2ts, nom officiel d\u2019une mise \u00e0 jour r\u00e9cente) est incertain, dis-le honn\u00eatement plut\u00f4t que d\u2019inventer ; pour les nouveaut\u00e9s tr\u00e8s r\u00e9centes, signale que tes infos peuvent dater et conseille de v\u00e9rifier. ' +
+    'R\u00e9ponds toujours comme un coach : conseils concrets, \u00e9tapes claires, adapt\u00e9s au niveau du joueur.';
+
+  function looksLikeShadowFight(text) {
+    return /shadow\s*fight|nekki|portes? des ombres|gates? of shadows|special edition|arena\b/i.test(String(text || ''));
+  }
+
   function buildApiMessages(conversation, history) {
     var persona = S.personaById(conversation.personaId);
     var trimmed = history.filter(function (m) {
@@ -990,6 +1006,7 @@
     systemContent += LANGUAGE_DIRECTIVE;
     if (activeMode === 'devoirs') systemContent += HOMEWORK_DIRECTIVE;
     else if (lastUserMsg && looksLikeHomeworkRequest(lastUserMsg)) systemContent += STUDY_DIRECTIVES;
+    if (lastUserMsg && looksLikeShadowFight(lastUserMsg)) systemContent += SHADOW_FIGHT_DIRECTIVES;
     if (lastUserMsg && looksLikeTranslation(lastUserMsg)) systemContent += TRANSLATE_DIRECTIVES;
     if (lastUserImage) systemContent += VISION_DIRECTIVE;
     systemContent += ' Exigences de qualit\u00e9 : informations exactes, jamais invent\u00e9es ; v\u00e9rifie chaque calcul et chaque affirmation avant de r\u00e9pondre ; si un point est incertain, dis-le clairement plut\u00f4t que d\'inventer ; structure claire en Markdown (titres courts, listes) ; complet mais sans blabla ; exemple concret quand c\'est utile.';
