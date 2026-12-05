@@ -3122,3 +3122,20 @@ body.chat-active #view-chat {
   white-space: normal;
   overflow: visible;
 }
+
+/* ---------- v137 : finitions topbar et chips de suggestion ---------- */
+.topbar .chip { line-height: 1; }
+.topbar .chip-mode { max-width: none; flex-shrink: 0; }
+.topbar .chip-mode-label { overflow: visible; text-overflow: clip; }
+.quick-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.quick-row::-webkit-scrollbar { display: none; }
+.quick-chip { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 480px) {
+  .topbar #btn-home-chat { display: none; }
+}
