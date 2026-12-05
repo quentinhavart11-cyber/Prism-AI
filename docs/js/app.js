@@ -1771,7 +1771,7 @@
     { icon: '👋', title: 'Bienvenue sur Prism !', text: '\u00c9cris ta question, Prism r\u00e9pond en ligne. Aucune cl\u00e9, aucun compte : \u00e7a marche direct.' },
     { icon: '\u2699\ufe0f', title: 'Elle code pour de vrai', text: 'Calculs ex\u00e9cut\u00e9s r\u00e9ellement, code color\u00e9 copiable en un clic, recherche web int\u00e9gr\u00e9e.' },
     { icon: '📌', title: 'Garde tout organis\u00e9', text: '\u00c9pingle, cherche, renomme tes conversations, exporte-les en .md ou .txt.' },
-    { icon: '🎨', title: 'Personnalise et joue', text: '6 th\u00e8mes, taille du texte, personnalit\u00e9s\u2026 et le jeu Prism Flame 🔥 dans le menu !' },
+    { icon: '🎨', title: 'Personnalise et joue', text: '6 th\u00e8mes, taille du texte, personnalit\u00e9s\u2026 et le jeu Prism Break 🧱 dans le menu !' },
   ];
   var tutorialIndex = 0;
 

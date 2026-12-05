@@ -458,25 +458,29 @@ test('recherche conversation + bannière streak : présentes dans index.html', (
 test('jeu : exploits présents dans jeu.html', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
-  assert.ok(html.indexOf('prism_flame_ach') !== -1);
+  assert.ok(html.indexOf('prism_break_ach') !== -1);
   assert.ok(html.indexOf('ach-list') !== -1);
+  assert.ok(html.indexOf('ACHIEVEMENTS') !== -1);
 });
 
-test('jeu : défi du jour présent dans jeu.html', () => {
+test('jeu : power-ups et persistance présents dans jeu.html', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
-  assert.ok(html.indexOf('prism_flame_daily') !== -1);
-  assert.ok(html.indexOf('btn-daily') !== -1);
-  assert.ok(html.indexOf('CHALLENGES') !== -1);
+  assert.ok(html.indexOf('POWER_TYPES') !== -1);
+  assert.ok(html.indexOf("'laser'") !== -1);
+  assert.ok(html.indexOf("'fire'") !== -1);
+  assert.ok(html.indexOf('prism_break_stats') !== -1);
+  assert.ok(html.indexOf('prism_break_name') !== -1);
 });
 
-test('jeu : nouveaux gameplays présents dans jeu.html', () => {
+test('jeu : mécaniques de gameplay présentes dans jeu.html', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
-  assert.ok(html.indexOf('golden') !== -1);
-  assert.ok(html.indexOf("'freeze'") !== -1);
-  assert.ok(html.indexOf("'heart'") !== -1);
+  assert.ok(html.indexOf('comboMul') !== -1);
   assert.ok(html.indexOf('NIVEAU') !== -1);
+  assert.ok(html.indexOf('PATTERNS') !== -1);
+  assert.ok(html.indexOf('levelCleared') !== -1);
+  assert.ok(html.indexOf('loseBall') !== -1);
 });
 
 test('theme auto : option disponible', () => {
@@ -581,7 +585,7 @@ test('clearAllData : vide le contenu mais garde les réglages', () => {
   S.saveSettings({ pseudo: pseudo || '' });
 });
 
-console.log('\n— Jeu Prism Flame —');
+console.log('\n— Jeu Prism Break —');
 
 test('jeu.html : script syntaxiquement valide et IDs essentiels présents', () => {
   const fs = require('fs');
@@ -593,7 +597,8 @@ test('jeu.html : script syntaxiquement valide et IDs essentiels présents', () =
     assert.ok(html.includes('id="' + id + '"'), 'id pr\u00e9sent : ' + id);
   }
   assert.ok(html.includes('POWER_TYPES'), 'power-ups pr\u00e9sents');
-  assert.ok(html.includes('prism_flame_top'), 'top scores persistants');
+  assert.ok(html.includes('prism_break_top'), 'top scores persistants');
+  assert.ok(html.includes('requestAnimationFrame'), 'boucle de rendu');
 });
 
 
