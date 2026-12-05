@@ -682,6 +682,19 @@ test('Export ZIP direct dans la conversation', () => {
   assert.ok(src.includes('prism-projet.zip'), 'nom du téléchargement');
 });
 
+test('Interface v65 : héro du chat et corrections barre de saisie', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  for (const cls of ['hero-greet', 'hero-orb', 'hero-title', 'demo-grid', 'demo-card']) {
+    assert.ok(html.includes(cls), 'clé présente : ' + cls);
+  }
+  assert.ok((html.match(/data-prompt=/g) || []).length >= 5, '5 missions proposées');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(css.includes('min-width: 0'), 'textarea non écrasé (min-width)');
+  assert.ok(css.includes('@keyframes hero-spin'), 'orbite animée');
+  assert.ok(css.includes('@media (max-width: 420px)'), 'compactage mobile');
+});
+
 test('jeu : bouton retour à l\u2019IA présent', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
