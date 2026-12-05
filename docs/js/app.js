@@ -1142,6 +1142,92 @@
     sendCurrentInput();
   }
 
+  /* ---------- v120 : assemblage automatique du code long ---------- */
+
+  var STITCH_MAX_ATTEMPTS = 2;
+  var stitchArmed = false;
+
+  function stripCodeFences(text) {
+    return String(text || '').replace(/^\s*```[a-zA-Z0-9]*\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
+  }
+
+  function stitchJoin(base, cont) {
+    var rest = stripCodeFences(cont);
+    if (!rest) return base;
+    if (/<html[\s>]/i.test(rest) && /<\/html>/i.test(rest)) return rest;
+    var maxOv = Math.min(base.length, rest.length, 4000);
+    var ov = 0;
+    for (var len = maxOv; len >= 8; len--) {
+      if (base.slice(-len) === rest.slice(0, len)) { ov = len; break; }
+    }
+    if (ov) rest = rest.slice(ov);
+    return base + rest;
+  }
+
+  function buildStitchPrompt(html) {
+    var tail = String(html || '').slice(-1600);
+    return "Continue ce fichier HTML exactement là où il s'est arrêté. Ne répète rien, ne recommence pas au début, aucune explication : renvoie UNIQUEMENT la suite du code, en un seul bloc de code, en fermant bien le fichier avec </html>.\n\nFin du code déjà écrit :\n```html\n" + tail + "\n```";
+  }
+
+  function queueStitchTurn() {
+    if (!state.stitch) return;
+    var waited = 0;
+    var trySend = function () {
+      if (!state.stitch) return;
+      if (state.streaming) {
+        if (waited < 15000) { waited += 500; setTimeout(trySend, 500); }
+        else state.stitch = null;
+        return;
+      }
+      var input = $('message-input');
+      if (!input) { state.stitch = null; return; }
+      input.value = buildStitchPrompt(state.stitch.html);
+      autoResizeInput();
+      updateSendButtonState();
+      stitchArmed = true;
+      sendCurrentInput();
+    };
+    setTimeout(trySend, 600);
+  }
+
+  function autoStartStitch(html) {
+    state.stitch = { html: html, attempts: 0 };
+    queueStitchTurn();
+  }
+
+  function consumeStitch(created, rawText, conversation) {
+    var st = state.stitch;
+    state.stitch = null;
+    if (!st) return true;
+    var merged = stitchJoin(st.html, created || rawText || '');
+    st.attempts++;
+    if (/<\/html>/i.test(merged)) {
+      var end = merged.search(/<\/html>/i);
+      merged = merged.slice(0, end + 7);
+      state.messages.push({ role: 'assistant', content: '\ud83e\udde9 Code termin\u00e9 automatiquement :\n\n```html\n' + merged + '\n```', at: Date.now() });
+      state.lastTruncated = false;
+      state.lastSyntaxError = validateHtmlScripts(merged);
+      if (addCreation((conversation && conversation.title) || 'Creation', merged, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajout\u00e9 \u00e0 tes Cr\u00e9ations !');
+      toast('\ud83e\udde9 Code termin\u00e9 automatiquement \u2014 le fichier est complet !');
+      buzz(14);
+      S.saveMessages(state.activeId, state.messages);
+      S.touchConversation(state.activeId);
+      return true;
+    }
+    if (st.attempts < STITCH_MAX_ATTEMPTS) {
+      state.stitch = { html: merged, attempts: st.attempts };
+      toast('\ud83e\udde9 Je continue encore le code\u2026');
+      queueStitchTurn();
+      return false;
+    }
+    state.lastTruncated = true;
+    state.lastSyntaxError = validateHtmlScripts(merged);
+    if (addCreation((conversation && conversation.title) || 'Creation', merged, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajout\u00e9 \u00e0 tes Cr\u00e9ations !');
+    toast('\u2702\uFE0F Code encore trop long \u2014 touche \u00ab Terminer le code \u00bb pour finir.');
+    S.saveMessages(state.activeId, state.messages);
+    return true;
+  }
+
   function updatePaymentBar(show) {
     var bar = $('payment-bar');
     if (bar) bar.classList.toggle('hidden', !show);
@@ -1156,6 +1242,7 @@
 
   function handleStreamError(err) {
     sealPendingToolMessage();
+    state.stitch = null;
     var prismaError = err && err.prismaError ? err.prismaError : { type: 'unknown' };
     if (prismaError.type !== 'cancelled') state.lastFailedText = lastUserText();
     updateRetryBar();
@@ -1683,6 +1770,8 @@
     state.controller = new AbortController();
     requestWakeLock();
     state.lastTruncated = false;
+    if (!stitchArmed) state.stitch = null;
+    stitchArmed = false;
 
     var turnStart = Date.now();
 
@@ -1735,10 +1824,18 @@
       buzz(14);
       try {
         var created = extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content : '');
-        if (created && addCreation(conversation.title || 'Creation', created, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajouté à tes Créations !');
-        state.lastSyntaxError = created ? validateHtmlScripts(created) : null;
-        state.lastTruncated = !!(created && !/<\/html>/i.test(created));
-        if (state.lastTruncated) toast('\u2702\uFE0F Code coup\u00e9 par la limite du moteur \u2014 touche \u00ab Terminer le code \u00bb.');
+        var stitched = false;
+        if (state.stitch && created) stitched = consumeStitch(created, state.streamingText, conversation);
+        if (!stitched) {
+          state.lastSyntaxError = created ? validateHtmlScripts(created) : null;
+          state.lastTruncated = !!(created && !/<\/html>/i.test(created));
+          if (state.lastTruncated) {
+            toast('\u2702\uFE0F Code coup\u00e9 par la limite du moteur \u2014 je termine automatiquement\u2026');
+            autoStartStitch(created);
+          } else if (created && addCreation(conversation.title || 'Creation', created, state.activeId)) {
+            toast('\ud83d\uddbc\ufe0f Ajouté à tes Créations !');
+          }
+        }
       } catch (eCr) { state.lastSyntaxError = null; }
       state.lastFailedText = null;
       updateRetryBar();
