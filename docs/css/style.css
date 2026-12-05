@@ -1991,3 +1991,156 @@ body.theme-day {
 @media (max-width: 480px) {
   #btn-home-chat { padding: 7px 11px; }
 }
+
+/* ---------- v72 : Studio refondu ---------- */
+.studio2-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.studio2-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.studio2-head h2 {
+  font-size: 17px;
+  font-weight: 900;
+  margin: 0;
+  background: linear-gradient(90deg, rgb(var(--accent-rgb)), rgb(var(--accent2-rgb)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.studio2-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--outline);
+  border-radius: 999px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+.studio2-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.studio2-actions .chip { padding: 7px 12px; font-size: 12px; }
+.studio2-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scrollbar-width: none;
+}
+.studio2-tabs::-webkit-scrollbar { display: none; }
+.studio2-tab {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 10px 10px 4px 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--outline);
+  border-bottom: 2px solid transparent;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: ui-monospace, monospace;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.studio2-tab:active { transform: scale(0.96); }
+.studio2-tab--active {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.2), rgba(var(--accent2-rgb), 0.14));
+  border-color: rgba(var(--accent-rgb), 0.5);
+  border-bottom-color: rgb(var(--accent-rgb));
+  color: var(--text);
+}
+.studio2-work {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+.studio2-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+.studio2-editor-shell {
+  display: flex;
+  flex: 1;
+  min-height: 300px;
+}
+.studio2-gutter {
+  padding: 12px 8px 12px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(var(--accent-rgb), 0.55);
+  background: rgba(0, 0, 0, 0.25);
+  text-align: right;
+  user-select: none;
+  overflow: hidden;
+  white-space: pre;
+  flex-shrink: 0;
+}
+.studio2-pane .studio-editor {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  border: none;
+  border-radius: 0;
+  background: var(--code-bg);
+  resize: none;
+}
+.studio2-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.2);
+  border-top: 1px solid var(--outline);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.studio2-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid var(--outline);
+}
+.studio2-preview-head .chip { padding: 4px 10px; font-size: 12px; }
+.studio2-pane .studio-preview {
+  flex: 1;
+  min-height: 300px;
+  border: none;
+  border-radius: 0;
+}
+.studio2-pane .hint { padding: 0 12px 10px; margin-top: 8px; }
+@media (max-width: 820px) {
+  .studio2-work { grid-template-columns: 1fr; }
+  .studio2-editor-shell, .studio2-pane .studio-preview { min-height: 240px; }
+}
+@media (max-width: 480px) {
+  .studio2-actions .chip { padding: 6px 10px; font-size: 11px; }
+}

@@ -2157,34 +2157,106 @@
     clearStreamStatus();
   }
 
-  /* ---------- Studio multi-fichiers ---------- */
+  /* ---------- v72 : Studio refondu (onglets, templates, aperçu assemblé) ---------- */
 
   var studioActiveFile = null;
 
   function studioFiles() { return S.studioLoad(); }
 
-  function renderStudio() {
+  function studioTemplate(name) {
+    var n = String(name || '').toLowerCase();
+    if (/\.html?/.test(n)) {
+      return '<!DOCTYPE html>\n<html lang="fr">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Ma page</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <h1>Bonjour 👋</h1>\n  <script src="app.js"><\/script>\n</body>\n</html>';
+    }
+    if (/\.css/.test(n)) {
+      return 'body {\n  margin: 0;\n  min-height: 100vh;\n  display: grid;\n  place-items: center;\n  font-family: system-ui, sans-serif;\n  background: #0b0b12;\n  color: #e8e6f0;\n}\n';
+    }
+    if (/\.m?js/.test(n)) {
+      return "console.log('Hello depuis le Studio !');\ndocument.title = 'Propulsé par Prism';\n";
+    }
+    if (/\.json/.test(n)) {
+      return '{\n  "nom": "mon-projet",\n  "version": "1.0.0"\n}\n';
+    }
+    if (/\.(md|markdown|txt)/.test(n)) {
+      return '# Mon projet\n\nCréé avec le Studio Prism.\n';
+    }
+    return '';
+  }
+
+  function studioUpdateStats() {
+    var el = $('studio-stats');
+    if (!el) return;
+    var files = studioFiles();
+    var names = Object.keys(files);
+    var size = 0;
+    for (var i = 0; i < names.length; i++) size += (files[names[i]] || '').length;
+    el.textContent = names.length + ' fichier' + (names.length > 1 ? 's' : '') + ' · ' + (size < 1024 ? size + ' o' : (size / 1024).toFixed(1) + ' ko');
+  }
+
+  function studioRenderTabs() {
+    var tabsEl = $('studio-tabs');
+    if (!tabsEl) return;
     var files = studioFiles();
     var names = Object.keys(files).sort();
-    var listEl = $('studio-files');
-    if (listEl) {
-      if (!names.length) {
-        listEl.innerHTML = '<p class="hint">Aucun fichier pour l\u2019instant. Crée-en un avec « ＋ Nouveau fichier », ou envoie du code depuis une conversation avec le bouton « → Studio ».</p>';
-      } else {
-        var html = '';
-        for (var i = 0; i < names.length; i++) {
-          html += '<button class="studio-file' + (names[i] === studioActiveFile ? ' studio-file--active' : '') +
-            '" type="button" data-studio-file="' + H.escapeHtml(names[i]) + '">' + H.escapeHtml(names[i]) + '</button>';
-        }
-        listEl.innerHTML = html;
+    var html = '';
+    for (var i = 0; i < names.length; i++) {
+      html += '<div class="studio2-tab' + (names[i] === studioActiveFile ? ' studio2-tab--active' : '') + '" role="tab" data-studio-file="' + H.escapeHtml(names[i]) + '">' +
+        '<span class="studio2-tab-name">' + H.escapeHtml(names[i]) + '</span>' +
+        '</div>';
+    }
+    tabsEl.innerHTML = html;
+  }
+
+  function studioRenderGutter() {
+    var gutter = $('studio-gutter');
+    var editor = $('studio-editor');
+    if (!gutter || !editor) return;
+    var lines = editor.value.split('\n').length;
+    var html = '';
+    for (var i = 1; i <= lines; i++) html += i + '\n';
+    gutter.textContent = html;
+    gutter.scrollTop = editor.scrollTop;
+  }
+
+  function studioSetStatus() {
+    var el = $('studio-status-line');
+    var editor = $('studio-editor');
+    if (el && editor) {
+      var lines = editor.value ? editor.value.split('\n').length : 0;
+      el.textContent = studioActiveFile + ' · ' + lines + ' lignes · ' + editor.value.length + ' car.';
+    }
+    var saved = $('studio-save-state');
+    if (saved) saved.textContent = '';
+  }
+
+  function studioBuildPreviewHtml(html) {
+    var files = studioFiles();
+    var cssFiles = [], jsFiles = [];
+    var names = Object.keys(files).sort();
+    for (var i = 0; i < names.length; i++) {
+      if (/\.css$/.test(names[i])) cssFiles.push(names[i]);
+      else if (/\.m?js$/.test(names[i])) jsFiles.push(names[i]);
+    }
+    var out = html;
+    for (var c = 0; c < cssFiles.length; c++) {
+      var cf = cssFiles[c];
+      var linkRe = new RegExp('<link[^>]*href=["\']' + cf.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '["\'][^>]*>', 'gi');
+      if (linkRe.test(out)) {
+        out = out.replace(linkRe, '<style>\n' + files[cf] + '\n</style>');
+      } else if (/style\.css$/i.test(cf)) {
+        out = out.replace(/<\/head>/i, '<style>\n' + files[cf] + '\n</style>\n</head>');
       }
     }
-    studioActiveFile = (studioActiveFile && files[studioActiveFile] !== undefined) ? studioActiveFile : (names[0] || null);
-    var editor = $('studio-editor');
-    var activeName = $('studio-active-name');
-    if (activeName) activeName.textContent = studioActiveFile || 'Aucun fichier';
-    if (editor) editor.value = studioActiveFile !== null ? files[studioActiveFile] : '';
-    renderStudioPreview();
+    for (var j = 0; j < jsFiles.length; j++) {
+      var jf = jsFiles[j];
+      var scriptRe = new RegExp('<script[^>]*src=["\']' + jf.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '["\'][^>]*>\s*<\/script>', 'gi');
+      if (scriptRe.test(out)) {
+        out = out.replace(scriptRe, '<script>\n' + files[jf] + '\n<\/script>');
+      } else if (/app\.js$/i.test(jf)) {
+        out = out.replace(/<\/body>/i, '<script>\n' + files[jf] + '\n<\/script>\n</body>');
+      }
+    }
+    return out;
   }
 
   function renderStudioPreview() {
@@ -2192,15 +2264,28 @@
     if (!frame) return;
     var files = studioFiles();
     if (!studioActiveFile || files[studioActiveFile] === undefined) {
-      frame.setAttribute('srcdoc', '<body style="font-family:sans-serif;color:#888;display:grid;place-items:center;height:100vh;margin:0">Aucun fichier à prévisualiser</body>');
+      frame.setAttribute('srcdoc', '<body style="font-family:sans-serif;color:#888;display:grid;place-items:center;height:100vh;margin:0;background:#0b0b12">Crée un fichier pour voir l\'aperçu</body>');
       return;
     }
     if (/\.html?$/i.test(studioActiveFile)) {
-      frame.setAttribute('srcdoc', files[studioActiveFile]);
+      frame.setAttribute('srcdoc', studioBuildPreviewHtml(files[studioActiveFile]));
     } else {
       frame.setAttribute('srcdoc', '<body style="font-family:monospace;background:#0b0714;color:#e8e0ff;padding:16px;white-space:pre-wrap;margin:0">' +
         H.escapeHtml(files[studioActiveFile]) + '</body>');
     }
+  }
+
+  function renderStudio() {
+    var files = studioFiles();
+    var names = Object.keys(files).sort();
+    studioActiveFile = (studioActiveFile && files[studioActiveFile] !== undefined) ? studioActiveFile : (names[0] || null);
+    studioRenderTabs();
+    studioUpdateStats();
+    var editor = $('studio-editor');
+    if (editor) editor.value = studioActiveFile !== null ? files[studioActiveFile] : '';
+    studioRenderGutter();
+    studioSetStatus();
+    renderStudioPreview();
   }
 
   function bindStudio() {
@@ -2212,7 +2297,7 @@
       name = name.trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 60);
       if (!name) { toast('Nom invalide.'); return; }
       var files = studioFiles();
-      if (files[name] === undefined) files[name] = '';
+      if (files[name] === undefined) files[name] = studioTemplate(name);
       studioActiveFile = name;
       S.studioSave(files);
       renderStudio();
@@ -2267,24 +2352,68 @@
         toast('Fichier renommé ✏️');
       });
     }
-    $('studio-files').addEventListener('click', function (event) {
-      var btn = event.target.closest('[data-studio-file]');
-      if (!btn) return;
-      studioActiveFile = btn.getAttribute('data-studio-file');
+    var openBtn = $('btn-studio-open');
+    if (openBtn) {
+      openBtn.addEventListener('click', function () {
+        var files = studioFiles();
+        var htmlName = null;
+        var names = Object.keys(files).sort();
+        for (var i = 0; i < names.length; i++) {
+          if (/\.html?$/i.test(names[i])) { htmlName = names[i]; break; }
+        }
+        if (!htmlName) { toast('Aucun fichier HTML à ouvrir.'); return; }
+        var full = studioBuildPreviewHtml(files[htmlName]);
+        var blob = new Blob([full], { type: 'text/html' });
+        var url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+        toast('Ouvert dans un nouvel onglet ↗️');
+      });
+    }
+    var refreshBtn = $('btn-studio-refresh');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', function () {
+        renderStudioPreview();
+        toast('Aperçu actualisé ↻');
+      });
+    }
+    $('studio-tabs').addEventListener('click', function (event) {
+      var tab = event.target.closest('[data-studio-file]');
+      if (!tab) return;
+      studioActiveFile = tab.getAttribute('data-studio-file');
       renderStudio();
     });
     var editor = $('studio-editor');
+    var gutter = $('studio-gutter');
     var saveTimer = null;
     editor.addEventListener('input', function () {
       if (!studioActiveFile) return;
+      studioRenderGutter();
       var val = editor.value;
+      var saved = $('studio-save-state');
+      if (saved) saved.textContent = '…';
       if (saveTimer) clearTimeout(saveTimer);
       saveTimer = setTimeout(function () {
         var files = studioFiles();
         files[studioActiveFile] = val;
         S.studioSave(files);
+        studioUpdateStats();
+        studioSetStatus();
+        if (saved) saved.textContent = '✅ Enregistré';
         renderStudioPreview();
       }, 400);
+    });
+    editor.addEventListener('scroll', function () {
+      if (gutter) gutter.scrollTop = editor.scrollTop;
+    });
+    editor.addEventListener('keydown', function (event) {
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        var start = editor.selectionStart, endPos = editor.selectionEnd;
+        editor.value = editor.value.slice(0, start) + '  ' + editor.value.slice(endPos);
+        editor.selectionStart = editor.selectionEnd = start + 2;
+        editor.dispatchEvent(new Event('input'));
+      }
     });
   }
 

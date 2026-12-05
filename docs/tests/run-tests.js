@@ -655,7 +655,7 @@ test('Studio : persistance multi-fichiers', () => {
 test('Prism X : UI présente dans index.html', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  for (const id of ['view-studio', 'studio-editor', 'studio-preview', 'studio-files', 'btn-studio-new', 'btn-studio-zip', 'btn-studio-delete', 'btn-voice', 'btn-squad', 'tab-studio']) {
+  for (const id of ['view-studio', 'studio-editor', 'studio-preview', 'studio-tabs', 'btn-studio-new', 'btn-studio-zip', 'btn-studio-delete', 'btn-voice', 'btn-squad', 'tab-studio']) {
     assert.ok(html.includes('id="' + id + '"'), 'id présent : ' + id);
   }
   assert.ok(html.includes('js/zip.js'), 'module zip chargé');
@@ -878,12 +878,43 @@ test('v71 : bouton Accueil permanent dans la conversation', () => {
   assert.ok(app.includes('state.controller.abort()'), 'stream interrompu en quittant');
   assert.ok(app.includes("topTitle.addEventListener"), 'titre cliquable pour quitter');
   assert.ok(css.includes('#btn-home-chat'), 'style du bouton Accueil');
-  assert.ok(html.includes('v71'), 'badge v71');
+  assert.ok(/v\d+/.test(html), 'badge version present');
   assert.ok(sw65(), 'cache sw');
   function sw65() {
     const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-    return sw.includes('prism-ai-v71');
+    return /prism-ai-v\d+/.test(sw);
   }
+});
+
+console.log('\n\u2014 Studio refondu v72 \u2014');
+
+test('v72 : Studio complet - onglets, gutter, stats, apercu assemble', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  for (const id of ['studio-tabs', 'studio-gutter', 'studio-stats', 'studio-status-line', 'studio-save-state', 'btn-studio-open', 'btn-studio-refresh']) {
+    assert.ok(html.includes('id="' + id + '"'), 'ID ' + id);
+  }
+  assert.ok(app.includes('function studioTemplate'), 'templates de fichiers');
+  assert.ok(app.includes('function studioBuildPreviewHtml'), 'assemblage aper\u00e7u');
+  assert.ok(app.includes('function studioRenderTabs'), 'onglets rendus');
+  assert.ok(app.includes('function studioRenderGutter'), 'num\u00e9ros de ligne');
+  assert.ok(app.includes('btn-studio-open'), 'ouverture nouvel onglet');
+  assert.ok(css.includes('.studio2-work'), 'grille \u00e9diteur/aper\u00e7u');
+  assert.ok(css.includes('.studio2-tab--active'), 'onglet actif styl\u00e9');
+  assert.ok(html.includes('v72'), 'badge v72');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(sw.includes('prism-ai-v72'), 'cache v72');
+});
+
+test('v72 : assemblage aper\u00e7u - style.css et app.js inject\u00e9s', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('linkRe'), 'remplacement <link>');
+  assert.ok(app.includes('scriptRe'), 'remplacement <script src>');
+  assert.ok(app.includes('</head>'), 'injection CSS par d\u00e9faut');
+  assert.ok(app.includes('</body>'), 'injection JS par d\u00e9faut');
 });
 
 console.log('\n========================================');
