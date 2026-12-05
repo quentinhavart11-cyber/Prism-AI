@@ -1474,7 +1474,22 @@ test('v106 : excellence scolaire (methode, langues vivantes, anti-invention) + m
   assert.ok(free.includes("KNOWLEDGE_MODEL_CHAIN = ['openai-large', 'openai', 'openai-fast']"), 'chaine de modeles savoir avec raisonnement');
   assert.ok(app.includes('knowledgeTurn ? F.KNOWLEDGE_MODEL_CHAIN : undefined'), 'selection de modeles pour les tours etude');
   assert.ok(app.includes("currentMode() === 'devoirs' || looksLikeHomeworkRequest(lastUserText())"), 'devoirs mode ou matiere detectee');
-  assert.ok(sw.includes('prism-ai-v106'), 'cache SW v106');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
+test('v107 : verificateur de syntaxe du code livre + bouton Reparer', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('function validateHtmlScripts'), 'validateur de syntaxe present');
+  assert.ok(app.includes('new Function(code)'), 'compilation sans execution du script extrait');
+  assert.ok(app.includes('function repairDeliveredCode'), 'fonction de reparation');
+  assert.ok(app.includes("$('btn-repair-code').addEventListener('click', repairDeliveredCode)"), 'bouton reparer branche');
+  assert.ok(app.includes('state.lastSyntaxError = created ? validateHtmlScripts(created) : null;'), 'validation branchee a la fin de stream');
+  assert.ok(html.includes('id="repair-bar"') && html.includes('id="btn-repair-code"'), 'barre de reparation dans le HTML');
+  assert.ok(app.includes("repairBar.classList.toggle('hidden', !state.lastSyntaxError)"), 'affichage conditionnel de la barre');
+  assert.ok(sw.includes('prism-ai-v107'), 'cache SW v107');
 });
 
 console.log('\n========================================');

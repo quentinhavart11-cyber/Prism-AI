@@ -1028,6 +1028,31 @@
   function updateRetryBar() {
     var bar = $('retry-bar');
     if (bar) bar.classList.toggle('hidden', !state.lastFailedText);
+    var repairBar = $('repair-bar');
+    if (repairBar) repairBar.classList.toggle('hidden', !state.lastSyntaxError);
+  }
+
+  function validateHtmlScripts(html) {
+    if (!html || typeof Function !== 'function') return null;
+    var re = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+    var m;
+    while ((m = re.exec(String(html))) !== null) {
+      var code = m[1];
+      if (!code || !code.trim()) continue;
+      try { new Function(code); } catch (e) { return String((e && e.message) || e); }
+    }
+    return null;
+  }
+
+  function repairDeliveredCode() {
+    var err = state.lastSyntaxError;
+    if (!err) return;
+    var input = $('message-input');
+    input.value = "Ton dernier code livré a une erreur de syntaxe : « " + err + " ». Relis-le, corrige-la, et redonne le fichier complet corrigé en un seul bloc de code.";
+    updateSendButtonState();
+    state.lastSyntaxError = null;
+    updateRetryBar();
+    sendCurrentInput();
   }
 
   function updatePaymentBar(show) {
@@ -1449,7 +1474,8 @@
       try {
         var created = extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content : '');
         if (created && addCreation(conversation.title || 'Creation', created, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajoute a tes Creations !');
-      } catch (eCr) {}
+        state.lastSyntaxError = created ? validateHtmlScripts(created) : null;
+      } catch (eCr) { state.lastSyntaxError = null; }
       state.lastFailedText = null;
       updateRetryBar();
       updatePaymentBar(false);
@@ -1944,6 +1970,7 @@
     }
     state.retryLastFailed = retryLastFailed;
     $('btn-retry').addEventListener('click', retryLastFailed);
+    $('btn-repair-code').addEventListener('click', repairDeliveredCode);
     $('btn-pay-local').addEventListener('click', function () {
       updateSetting({ engine: 'free' });
       updatePaymentBar(false);
