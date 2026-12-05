@@ -58,6 +58,27 @@
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 4200);
   }
 
+  var lastGlobalErrorAt = 0;
+  function reportGlobalError(detail) {
+    var now = Date.now();
+    if (now - lastGlobalErrorAt < 4000) return;
+    lastGlobalErrorAt = now;
+    toast("Un problème inattendu est survenu. Si un écran ne répond plus, ferme et rouvre l'app.");
+    try { console.warn('[Prism]', detail); } catch (e) { /* ignore */ }
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('error', function (event) {
+      if (event && event.target && event.target.tagName && event.target !== window &&
+          (event.target.tagName === 'IMG' || event.target.tagName === 'SCRIPT' || event.target.tagName === 'LINK')) return;
+      if (event && event.error) reportGlobalError(event.error);
+    }, true);
+    window.addEventListener('unhandledrejection', function (event) {
+      var reason = event && event.reason;
+      if (reason && reason.prismaError) return;
+      if (reason) reportGlobalError(reason);
+    });
+  }
+
   function errorToFrench(error) {
     var type = error && error.type ? error.type : 'unknown';
     switch (type) {
