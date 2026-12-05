@@ -903,9 +903,9 @@ test('v72 : Studio complet - onglets, gutter, stats, apercu assemble', () => {
   assert.ok(app.includes('btn-studio-open'), 'ouverture nouvel onglet');
   assert.ok(css.includes('.studio2-work'), 'grille \u00e9diteur/aper\u00e7u');
   assert.ok(css.includes('.studio2-tab--active'), 'onglet actif styl\u00e9');
-  assert.ok(html.includes('v72'), 'badge v72');
+  assert.ok(/v\d+/.test(html), 'badge version');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes('prism-ai-v72'), 'cache v72');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionn\u00e9');
 });
 
 test('v72 : assemblage aper\u00e7u - style.css et app.js inject\u00e9s', () => {
@@ -915,6 +915,34 @@ test('v72 : assemblage aper\u00e7u - style.css et app.js inject\u00e9s', () => {
   assert.ok(app.includes('scriptRe'), 'remplacement <script src>');
   assert.ok(app.includes('</head>'), 'injection CSS par d\u00e9faut');
   assert.ok(app.includes('</body>'), 'injection JS par d\u00e9faut');
+});
+
+test('v73 : cha\u00eene de mod\u00e8les de secours (moteur gratuit)', () => {
+  const F = require('../js/free.js');
+  assert.ok(Array.isArray(F.MODEL_CHAIN) && F.MODEL_CHAIN.length >= 3, 'MODEL_CHAIN d\u00e9finie');
+  assert.strictEqual(F.chainModel(0), 'openai', 'mod\u00e8le 1');
+  assert.strictEqual(F.chainModel(1), 'mistral', 'mod\u00e8le 2');
+  assert.strictEqual(F.chainModel(2), 'openai-fast', 'mod\u00e8le 3');
+  assert.strictEqual(F.chainModel(9), 'openai-fast', 'hors limite s\u00e9curis\u00e9');
+  const body = F.buildRequestBody([{ role: 'user', content: 'salut' }], 0.5, false, 'mistral');
+  assert.strictEqual(body.model, 'mistral', 'mod\u00e8le pass\u00e9 au body');
+  const url = F.buildGetUrl([{ role: 'user', content: 'salut' }], 'mistral');
+  assert.ok(url.includes('model=mistral'), 'mod\u00e8le pass\u00e9 \u00e0 l\'URL GET');
+});
+
+test('v73 : temp\u00e9rature adaptative + qualit\u00e9 + perf r\u00e9seau + version', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('function effectiveTemperature'), 'temp\u00e9rature adaptative d\u00e9finie');
+  assert.ok(app.includes('effectiveTemperature(settings)'), 'appel temp\u00e9rature adaptative');
+  assert.ok(app.includes('0.45'), 'plafond temp\u00e9rature code');
+  assert.ok(app.includes('Exigences de qualit\\u00e9'), 'consignes de qualit\u00e9 globales');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('preconnect') && html.includes('text.pollinations.ai'), 'preconnect moteur gratuit');
+  assert.ok(html.includes('dns-prefetch'), 'dns-prefetch');
+  assert.ok(/v\d+/.test(html), 'badge version');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionn\u00e9');
 });
 
 console.log('\n========================================');

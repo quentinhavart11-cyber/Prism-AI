@@ -656,6 +656,14 @@
     return /(cr\u00e9e|cree|fais|d\u00e9veloppe|developpe|construis|g\u00e9n\u00e8re|genere).{0,40}(jeu|site|page|app|application|programme|script)/.test(t);
   }
 
+  function effectiveTemperature(settings) {
+    var t = typeof (settings && settings.temperature) === 'number' ? settings.temperature : 0.7;
+    try {
+      if (looksLikeCodeRequest(lastUserText())) return Math.min(t, 0.45);
+    } catch (e) {}
+    return t;
+  }
+
   function openCodePreview(code) {
     var existing = document.getElementById('code-preview-overlay');
     if (existing) existing.remove();
@@ -686,6 +694,7 @@
       if (trimmed[lu].role === 'user' && trimmed[lu].content) { lastUserMsg = trimmed[lu].content; break; }
     }
     if (lastUserMsg && looksLikeCodeRequest(lastUserMsg)) systemContent += CODE_DIRECTIVES;
+    systemContent += ' Exigences de qualit\u00e9 : informations exactes, jamais invent\u00e9es ; structure claire en Markdown (titres courts, listes) ; complet mais sans blabla ; exemple concret quand c\'est utile.';
     try {
       systemContent += ' Liens utiles : app https://quentinhavart11-cyber.github.io/Prism-AI/ \u00b7 jeu https://quentinhavart11-cyber.github.io/Prism-AI/jeu.html.';
     } catch (e) {}
@@ -824,7 +833,7 @@
           apiKey: settings.apiKey,
           model: conversation.model,
           messages: messages,
-          temperature: settings.temperature,
+          temperature: effectiveTemperature(settings),
           signal: state.controller.signal,
           onDelta: onChunk,
         });
@@ -926,7 +935,7 @@
     try {
       await F.streamFree({
         messages: messages,
-        temperature: settings.temperature,
+        temperature: effectiveTemperature(settings),
         signal: state.controller.signal,
         onActivity: function () { state.freeThinking = true; },
         onDelta: function (chunk) {
@@ -966,7 +975,7 @@
     }
     await L.streamLocal({
       messages: messages,
-      temperature: settings.temperature,
+      temperature: effectiveTemperature(settings),
       signal: state.controller.signal,
       onProgress: function (p) {
         if (p >= 1) {
@@ -1014,7 +1023,7 @@
       apiKey: S.loadSettings().apiKey,
       model: model,
       messages: messages,
-      temperature: S.loadSettings().temperature,
+      temperature: effectiveTemperature(S.loadSettings()),
       signal: state.controller.signal,
       onDelta: function (chunk) {
         clearStreamStatus();
@@ -2111,7 +2120,7 @@
     updateStreamStatus();
     await streamFn({
       messages: build,
-      temperature: settings.temperature,
+      temperature: effectiveTemperature(settings),
       signal: state.controller.signal,
       onActivity: function () { state.freeThinking = true; },
       onDelta: function (chunk) {

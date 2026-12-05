@@ -11,6 +11,8 @@
 
   var HOST = 'https://text.pollinations.ai';
   var MODEL = 'openai';
+  var MODEL_CHAIN = ['openai', 'mistral', 'openai-fast'];
+  function chainModel(i) { return MODEL_CHAIN[Math.max(0, Math.min(i, MODEL_CHAIN.length - 1))] || MODEL; }
   var REQUEST_TIMEOUT_MS = 75000;
   var OVERALL_TIMEOUT_MS = 150000;
   var FIRST_BYTE_TIMEOUT_MS = 45000;
@@ -29,9 +31,9 @@
     return typeof fetch === 'function';
   }
 
-  function buildRequestBody(messages, temperature, stream) {
+  function buildRequestBody(messages, temperature, stream, model) {
     return {
-      model: MODEL,
+      model: model || MODEL,
       messages: messages,
       temperature: typeof temperature === 'number' ? temperature : 0.7,
       stream: !!stream,
@@ -54,9 +56,10 @@
     return { system: system, prompt: prompt ? prompt + '\n\nAssistant :' : '' };
   }
 
-  function buildGetUrl(messages) {
+  function buildGetUrl(messages, model) {
     var flat = flattenForGet(messages);
-    var url = HOST + '/' + encodeURIComponent(flat.prompt) + '?model=' + MODEL + '&referrer=prism-ai';
+    var usedModel = model || MODEL;
+    var url = HOST + '/' + encodeURIComponent(flat.prompt) + '?model=' + usedModel + '&referrer=prism-ai';
     if (flat.system) url += '&system=' + encodeURIComponent(flat.system);
     return url;
   }
@@ -145,7 +148,7 @@
     return 0;
   }
 
-  async function requestChatStream(messages, temperature, externalSignal, onDelta, onActivity) {
+  async function requestChatStream(messages, temperature, externalSignal, onDelta, onActivity, model) {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var overall = false;
     var watchFired = false;
@@ -177,7 +180,7 @@
       response = await fetch(HOST + '/openai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildRequestBody(messages, temperature, true)),
+        body: JSON.stringify(buildRequestBody(messages, temperature, true, model)),
         signal: controller ? controller.signal : undefined,
       });
     } catch (err) {
@@ -261,11 +264,11 @@
     }
   }
 
-  async function requestChat(messages, temperature, externalSignal) {
+  async function requestChat(messages, temperature, externalSignal, model) {
     var response = await fetchWithTimeout(HOST + '/openai', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildRequestBody(messages, temperature, false)),
+      body: JSON.stringify(buildRequestBody(messages, temperature, false, model)),
     }, REQUEST_TIMEOUT_MS, externalSignal);
 
     if (!response.ok) mapHttpStatus(response);
@@ -285,8 +288,8 @@
     throw prismError('parsing');
   }
 
-  async function requestChatGet(messages, externalSignal) {
-    var response = await fetchWithTimeout(buildGetUrl(messages), {}, GET_TIMEOUT_MS, externalSignal);
+  async function requestChatGet(messages, externalSignal, model) {
+    var response = await fetchWithTimeout(buildGetUrl(messages, model), {}, GET_TIMEOUT_MS, externalSignal);
     if (!response.ok) mapHttpStatus(response);
     var text;
     try { text = await response.text(); } catch (err) { throw prismError('parsing'); }
@@ -340,7 +343,7 @@
     };
 
     try {
-      var streamed = await requestChatStream(messages, temperature, signal, announce, onActivity);
+      var streamed = await requestChatStream(messages, temperature, signal, announce, onActivity, chainModel(0));
       if (!streamed && !emitted) remember(prismError('parsing'));
     } catch (err) {
       remember(err);
@@ -348,7 +351,7 @@
 
     if (!emitted) {
       try {
-        var content = await requestChat(messages, temperature, signal);
+        var content = await requestChat(messages, temperature, signal, chainModel(1));
         if (onReady) { onReady('free'); onReady = null; }
         if (!onDelta) return;
         var chunks = chunkText(content);
@@ -366,7 +369,7 @@
 
     if (!emitted) {
       try {
-        var text = await requestChatGet(messages, signal);
+        var text = await requestChatGet(messages, signal, chainModel(2));
         if (onReady) { onReady('free'); onReady = null; }
         var getChunks = chunkText(text);
         for (var k = 0; k < getChunks.length; k++) {
@@ -389,6 +392,8 @@
     streamFree: streamFree,
     HOST: HOST,
     MODEL: MODEL,
+    MODEL_CHAIN: MODEL_CHAIN,
+    chainModel: chainModel,
     buildRequestBody: buildRequestBody,
     buildGetUrl: buildGetUrl,
     flattenForGet: flattenForGet,
