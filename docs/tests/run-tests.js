@@ -1517,6 +1517,18 @@ test('v108 : affichage du chat sans chevauchement pendant le streaming', () => {
   assert.ok(app.includes('chaque calcul et chaque affirmation'), 'consigne de verification des reponses');
 });
 
+test('v109 : garde-fou hors-ligne + cache PWA complet', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('navigator.onLine === false'), 'envoi bloque proprement sans Internet');
+  assert.ok(app.includes("addEventListener('offline'") && app.includes("addEventListener('online'"), 'annonces de perte et de retour de connexion');
+  assert.ok(sw.includes("'./icons/apple-touch-icon.png'") && sw.includes("'./icons/maskable-512.png'"), 'toutes les icones pre-cachees pour le hors-ligne');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(html.includes('v109'), 'badge v109');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

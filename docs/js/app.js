@@ -1410,6 +1410,11 @@
   }
 
   async function runTurn(text) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      toast('Pas de connexion Internet \u2014 v\u00e9rifie ton Wi\u002dFi ou tes donn\u00e9es, puis renvoie ton message.');
+      buzz(20);
+      return;
+    }
     var settings = S.loadSettings();
     if (settings.engine === 'cloud' && !settings.apiKey.trim()) {
       toast(errorToFrench({ type: 'missing_key' }));
@@ -3000,6 +3005,12 @@
     bindChatSearch();
     bindTutorial();
     watchColorScheme();
+    window.addEventListener('offline', function () {
+      toast('\ud83d\udce1 Connexion Internet perdue \u2014 les r\u00e9ponses reprendront d\u00e8s son retour.');
+    });
+    window.addEventListener('online', function () {
+      toast('\u2705 Connexion r\u00e9tablie !');
+    });
     route();
     maybeShowTutorial();
     if ('serviceWorker' in navigator &&
