@@ -6,7 +6,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'prism-ai-v108';
+var CACHE_NAME = 'prism-ai-v109';
 var SHELL = [
   './',
   './index.html',
@@ -29,6 +29,8 @@ var SHELL = [
   './icons/logo.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/maskable-512.png',
 ];
 
 self.addEventListener('install', function (event) {
