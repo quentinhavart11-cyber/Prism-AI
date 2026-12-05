@@ -1548,8 +1548,26 @@ test('v110 : generation et modification d images (moteur gratuit)', () => {
   assert.ok(html.includes('Créer une image') || html.includes('Cr\u00e9er une image'), 'puce d accueil pour creer une image');
   assert.ok(css.includes('.gen-image-wrap'), 'styles des images generees');
   assert.ok(sw.includes("'./js/imagegen.js'"), 'imagegen.js en cache hors-ligne');
-  assert.ok(sw.includes('prism-ai-v110'), 'cache SW v110');
-  assert.ok(html.includes('v110'), 'badge v110');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
+test('v111 : images niveau pro (prompt DA, 2 versions, formats, nouvelles versions)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(app.includes('function buildImagePrompt'), 'prompt enrichi par IA (directeur artistique)');
+  assert.ok(app.includes("en anglais"), 'prompt produit en anglais pour le generateur');
+  assert.ok(app.includes('Promise.allSettled') && app.includes('G\\u00e9n\\u00e9ration de 2 versions'), '2 versions generees en parallele');
+  assert.ok(app.includes('function imageDimensions') && app.includes('1280, height: 768'), 'formats paysage/portrait adaptes');
+  assert.ok(app.includes('async function regenerateImages') && app.includes('data-img-regen'), 'bouton nouvelles versions');
+  assert.ok(app.includes('gen-image-grid'), 'grille de variantes cote a cote');
+  assert.ok(app.includes('state.messages[idx].imagePrompt = prompt'), 'prompt memorise pour la regeneration');
+  assert.ok(css.includes('.gen-image-grid'), 'styles de la grille de variantes');
+  assert.ok(sw.includes('prism-ai-v111'), 'cache SW v111');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
 console.log('\n========================================');

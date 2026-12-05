@@ -2940,3 +2940,14 @@ body.chat-active #view-chat {
   object-fit: cover;
 }
 .gen-image-wrap a { display: block; }
+
+/* ---------- v111 : variantes d'images cote a cote ---------- */
+.gen-image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 2px 0 10px;
+  max-width: 460px;
+}
+.gen-image-grid .gen-image-wrap { margin: 0; max-width: none; }
+.gen-image-grid .gen-image { aspect-ratio: auto; min-height: 120px; }
