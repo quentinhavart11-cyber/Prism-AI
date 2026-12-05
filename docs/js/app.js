@@ -451,6 +451,15 @@
     var m = $('topbar-menu');
     if (m) m.classList.add('hidden');
   }
+  function closeAllMenus() {
+    closeTopbarMenu();
+    try {
+      var mo = document.getElementById('mode-overlay');
+      if (mo) mo.remove();
+      var ro = document.getElementById('report-overlay');
+      if (ro) ro.remove();
+    } catch (eMenus) { /* ignore */ }
+  }
 
   var wakeLock = null;
   function requestWakeLock() {
@@ -485,7 +494,7 @@
     if ($('btn-more')) $('btn-more').classList.toggle('hidden', name !== 'chat');
     if ($('btn-home-chat')) $('btn-home-chat').classList.toggle('hidden', name !== 'chat');
     if ($('btn-mode')) $('btn-mode').classList.toggle('hidden', name !== 'chat');
-    closeTopbarMenu();
+    closeAllMenus();
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger', studio: '🖼️ Créations' };
     titles.revisions = '📚 Fiches';
     $('topbar-title').textContent = titles[name];
@@ -2584,6 +2593,15 @@
     if (moreBtn && topbarMenu) {
       moreBtn.addEventListener('click', function (event) {
         event.stopPropagation();
+        var willOpen = topbarMenu.classList.contains('hidden');
+        if (willOpen) {
+          try {
+            var openOverlay = document.getElementById('mode-overlay');
+            if (openOverlay) openOverlay.remove();
+            var openReport = document.getElementById('report-overlay');
+            if (openReport) openReport.remove();
+          } catch (eMore) { /* ignore */ }
+        }
         topbarMenu.classList.toggle('hidden');
       });
       topbarMenu.addEventListener('click', function () { closeTopbarMenu(); });
@@ -3895,6 +3913,7 @@
   function openReportDialog(content) {
     var existing = document.getElementById('report-overlay');
     if (existing) existing.remove();
+    closeAllMenus();
     var overlay = document.createElement('div');
     overlay.id = 'report-overlay';
     overlay.className = 'mode-overlay';
@@ -3937,8 +3956,22 @@
   }
 
   function openModeOverlay() {
+    try {
+      openModeOverlayInner();
+    } catch (eMode) {
+      try {
+        var idx = -1;
+        var cur = currentMode();
+        for (var i = 0; i < MODES.length; i++) { if (MODES[i].id === cur) idx = i; }
+        applyMode(MODES[(idx + 1) % MODES.length].id);
+      } catch (eFallback) { /* ignore */ }
+    }
+  }
+
+  function openModeOverlayInner() {
     var existing = document.getElementById('mode-overlay');
     if (existing) existing.remove();
+    closeAllMenus();
     var active = currentMode();
     var overlay = document.createElement('div');
     overlay.id = 'mode-overlay';
@@ -3957,6 +3990,20 @@
       '<div class="mode-grid">' + cards + '</div>' +
       '<button class="mode-close" type="button">Fermer</button>' +
       '</div>';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,10,0.72);';
+    var panel = overlay.querySelector('.mode-panel');
+    if (panel) panel.style.cssText = 'width:100%;max-width:400px;max-height:86vh;overflow-y:auto;background:var(--surface,#161624);color:var(--text,#f1f1f7);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:18px 16px 14px;box-shadow:0 24px 60px rgba(0,0,0,0.55);box-sizing:border-box;';
+    var head = overlay.querySelector('.mode-panel h3');
+    if (head) head.style.cssText = 'margin:0 0 12px;font-size:17px;';
+    var grid = overlay.querySelector('.mode-grid');
+    if (grid) grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px;';
+    var builtCards = overlay.querySelectorAll('.mode-card');
+    for (var b = 0; b < builtCards.length; b++) {
+      var on = builtCards[b].className.indexOf('mode-card--on') !== -1;
+      builtCards[b].style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px;border-radius:14px;border:1px solid ' + (on ? 'var(--ember,#ff6b35)' : 'rgba(255,255,255,0.14)') + ';background:var(--surface-2,rgba(255,255,255,0.05));color:inherit;cursor:pointer;font:inherit;';
+    }
+    var closeBtn = overlay.querySelector('.mode-close');
+    if (closeBtn) closeBtn.style.cssText = 'margin-top:12px;width:100%;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;';
     document.body.appendChild(overlay);
     function closeOverlay() {
       document.removeEventListener('keydown', onModeKey);

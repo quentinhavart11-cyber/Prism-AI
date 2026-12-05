@@ -2181,6 +2181,7 @@ test('v146 : composeur redessine - champ en haut, rangee de gros boutons en bas'
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   assert.ok(/grid-template-areas:\s*"field field"\s*"media actions"/.test(css), 'champ en haut, boutons sur la rangee du bas (grid)');
   assert.ok(/\.composer-media \{\s*grid-area: media;\s*position: static;/.test(css), 'photo et camera sorties du champ, rangees en bas a gauche');
   assert.ok(/\.composer-actions \{\s*grid-area: actions;/.test(css), 'micro/voix/envoyer ranges en bas a droite');
@@ -2188,6 +2189,28 @@ test('v146 : composeur redessine - champ en haut, rangee de gros boutons en bas'
   assert.ok(/\.composer \.send-btn \{[^}]*width: 48px;[^}]*height: 48px;/s.test(css), 'bouton envoyer 48 px');
   assert.ok(/\.composer-media \.icon-btn,\s*\n\.composer-actions \.icon-btn \{\s*[^}]*width: 44px;/.test(css), 'boutons 44 px');
   assert.ok(html.includes('placeholder="Pose ta question\u2026"'), 'placeholder conserve');
+  assert.ok(/\.brand-title \{ min-width: 0; flex-shrink: 1; \}/.test(css), 'titre de la topbar compressible sans pousser les boutons');
+  assert.ok(css.includes('.brand-title { display: none; }'), 'titre masque sur petit ecran pour laisser la place au mode');
+  assert.ok(/\.topbar \.chip-mode \{ max-width: 48vw; \}/.test(css), 'bouton de mode jamais expulse hors de l ecran');
+  assert.ok(app.includes('function openModeOverlayInner') && app.includes('openModeOverlayInner();'), 'menu des modes isole dans une fonction protegee');
+  assert.ok(app.includes("catch (eMode)"), 'si le menu echoue, bascule quand meme vers le mode suivant');
+  assert.ok(app.includes("overlay.style.cssText = 'position:fixed;inset:0;z-index:1200"), 'menu affiche devant l ecran meme sans CSS (styles inline)');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v147 : un seul menu ouvert a la fois - les menus ne se superposent plus', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('function closeAllMenus()'), 'fermeture centralisee de tous les menus');
+  assert.ok(/function openModeOverlayInner\(\) \{\s*var existing = document\.getElementById\('mode-overlay'\);\s*if \(existing\) existing\.remove\(\);\s*closeAllMenus\(\);/.test(app), 'ouvrir le menu des modes ferme tous les autres menus');
+  assert.ok(/var existing = document\.getElementById\('report-overlay'\);\s*if \(existing\) existing\.remove\(\);\s*closeAllMenus\(\);/.test(app), 'ouvrir le signalement ferme tous les autres menus');
+  assert.ok(app.includes("var willOpen = topbarMenu.classList.contains('hidden');"), 'le menu trois points ferme les overlays avant de souvrir');
+  assert.ok(app.includes('closeAllMenus();') && !/function showView[\s\S]*?closeTopbarMenu\(\);[\s\S]*?var titles/.test(app), 'changer de vue ferme tous les menus');
+  assert.ok(/\.topbar-menu \{[\s\S]*?max-height: 72vh;/.test(css), 'menu trois points jamais plus haut que lecran, il defile');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
