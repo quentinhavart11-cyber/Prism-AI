@@ -2130,6 +2130,21 @@ test('v142 : barre du bas refondue - composeur epingle, zero superposition', () 
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
 
+test('v143 : mise a jour automatique de l application sans recharger a la main', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes("document.addEventListener('visibilitychange'"), 'verification au retour sur l application');
+  assert.ok(app.includes('function checkSWUpdate') && app.includes('setInterval(checkSWUpdate'), 'verification periodique programmee');
+  assert.ok(app.includes("window.addEventListener('online', checkSWUpdate)"), 'verification au retour de la connexion');
+  assert.ok(app.includes('if (state.streaming || swPendingReload) return;'), 'pas de mise a jour pendant une reponse en cours');
+  assert.ok(app.includes('location.reload()'), 'rechargement automatique quand la nouvelle version est prete');
+  assert.ok(sw.includes('skipWaiting') && sw.includes('clients.claim'), 'nouvelle version activee immediatement');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
