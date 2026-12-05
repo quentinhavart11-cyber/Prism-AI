@@ -2176,6 +2176,22 @@ test('v145 : assets versionnes anti-cache + composeur plus haut (facon chat)', (
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
 
+test('v146 : composeur redessine - champ en haut, rangee de gros boutons en bas', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/grid-template-areas:\s*"field field"\s*"media actions"/.test(css), 'champ en haut, boutons sur la rangee du bas (grid)');
+  assert.ok(/\.composer-media \{\s*grid-area: media;\s*position: static;/.test(css), 'photo et camera sorties du champ, rangees en bas a gauche');
+  assert.ok(/\.composer-actions \{\s*grid-area: actions;/.test(css), 'micro/voix/envoyer ranges en bas a droite');
+  assert.ok(/\.composer-main textarea \{[^}]*min-height: 68px;/.test(css), 'champ haut au repos (68 px, plusieurs lignes)');
+  assert.ok(/\.composer \.send-btn \{[^}]*width: 48px;[^}]*height: 48px;/s.test(css), 'bouton envoyer 48 px');
+  assert.ok(/\.composer-media \.icon-btn,\s*\n\.composer-actions \.icon-btn \{\s*[^}]*width: 44px;/.test(css), 'boutons 44 px');
+  assert.ok(html.includes('placeholder="Pose ta question\u2026"'), 'placeholder conserve');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

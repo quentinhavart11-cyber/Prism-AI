@@ -3406,3 +3406,62 @@ body.chat-active .message-list {
 @media (max-width: 480px) {
   .composer textarea { padding: 12px 12px 12px 88px; }
 }
+
+/* ---------- v146 : composeur redessine de fond en comble - champ en haut, gros boutons en bas ---------- */
+.composer {
+  margin: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 12px;
+  border-radius: 26px;
+}
+.composer-main {
+  display: grid;
+  grid-template-areas:
+    "field field"
+    "media actions";
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 8px;
+}
+.composer-main textarea {
+  grid-area: field;
+  width: 100%;
+  min-height: 68px;
+  max-height: 200px;
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 1.45;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.composer:focus-within textarea {
+  min-height: 68px;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(var(--accent-rgb), 0.45);
+}
+.composer-media {
+  grid-area: media;
+  position: static;
+  gap: 4px;
+}
+.composer-media .icon-btn,
+.composer-actions .icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(var(--accent-rgb), 0.10);
+}
+.composer-media .icon-btn svg,
+.composer-actions .icon-btn svg { width: 20px; height: 20px; }
+.composer-actions {
+  grid-area: actions;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.composer .send-btn {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 0;
+  border-radius: 50%;
+}
+.composer .send-btn svg { width: 21px; height: 21px; }
+.composer .composer-row { margin-top: 6px; }
