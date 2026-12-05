@@ -1165,3 +1165,23 @@ textarea:focus-visible,
   outline: 2px solid var(--shine);
   outline-offset: 2px;
 }
+
+body.theme-day {
+  --bg: #f6f3ee;
+  --bg-mid: #efe9e0;
+  --surface: #ffffff;
+  --surface-2: #f2ede4;
+  --outline: #ddd4c6;
+  --text: #241f2e;
+  --muted: #6f6a7d;
+  --ember: #d62828;
+  --amber: #e8590c;
+  --ember-dark: #ffe3d6;
+  --code-bg: #1b1826;
+  --accent-rgb: 214, 40, 40;
+  --accent2-rgb: 232, 89, 12;
+  --btn-deep: #b32222;
+  --glow-soft: #ffd9c4;
+  --glow-softer: #ffc9ad;
+  --shine: #d9a406;
+}

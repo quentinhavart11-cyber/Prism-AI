@@ -253,6 +253,7 @@
     $('btn-back').classList.toggle('hidden', name === 'conversations');
     $('btn-settings').classList.toggle('hidden', name === 'settings');
     $('btn-export').classList.toggle('hidden', name !== 'chat');
+    if ($('btn-export-txt')) $('btn-export-txt').classList.toggle('hidden', name !== 'chat');
     if ($('btn-copy-all')) $('btn-copy-all').classList.toggle('hidden', name !== 'chat');
     if ($('btn-share-conv')) $('btn-share-conv').classList.toggle('hidden', name !== 'chat');
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger' };
@@ -427,6 +428,27 @@
       if (event.key === 'Escape') { input.value = current ? current.title : ''; input.blur(); }
     });
     input.addEventListener('blur', commit);
+  }
+
+  function conversationDownloadBase(conversation) {
+    return 'prism-ai-' + conversation.title.toLowerCase().replace(/[^a-z0-9\-_ ]/g, '').trim().replace(/\s+/g, '-');
+  }
+
+  function exportConversationTxt() {
+    var conversation = S.getConversation(state.activeId);
+    if (!conversation) return;
+    var plain = conversationPlainText();
+    if (!plain) return;
+    var blob = new Blob([plain.text], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = conversationDownloadBase(conversation) + '.txt';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('Conversation export\u00e9e en .txt.');
   }
 
   function exportConversation() {
@@ -1117,7 +1139,7 @@
 
   function resolveAutoTheme() {
     try {
-      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) return 'ocean';
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) return 'day';
     } catch (e) {}
     return 'ember';
   }
@@ -1263,6 +1285,8 @@
     }
     $('btn-back').addEventListener('click', function () { location.hash = ''; });
     $('btn-export').addEventListener('click', exportConversation);
+    var exportTxtBtn = $('btn-export-txt');
+    if (exportTxtBtn) exportTxtBtn.addEventListener('click', exportConversationTxt);
     if ($('btn-copy-all')) $('btn-copy-all').addEventListener('click', copyWholeConversation);
     if ($('btn-share-conv')) $('btn-share-conv').addEventListener('click', shareConversation);
     if ($('btn-clear-draft')) {

@@ -32,6 +32,7 @@
     { id: 'ocean', label: '🌊 Océan' },
     { id: 'forest', label: '🌲 Forêt' },
     { id: 'rose', label: '🌸 Rose' },
+    { id: 'day', label: '☀️ Jour' },
     { id: 'auto', label: '🌙 Auto' },
   ];
 

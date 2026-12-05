@@ -412,7 +412,7 @@ test('chunkText : découpe finie qui reconstitue exactement le texte', () => {
 console.log('\n— Thèmes —');
 
 test('THEME_OPTIONS : quatre thèmes avec ids valides', () => {
-  assert.strictEqual(S.THEME_OPTIONS.length, 5);
+  assert.strictEqual(S.THEME_OPTIONS.length, 6);
   assert.ok(S.THEME_OPTIONS.every((t) => t.id && t.label));
 });
 
@@ -435,6 +435,10 @@ test('getStats : jours actifs et série exposés', () => {
   const stats = S.getStats();
   assert.strictEqual(typeof stats.days, 'number');
   assert.strictEqual(typeof stats.streak, 'number');
+});
+
+test('theme jour : option disponible pour le mode auto', () => {
+  assert.strictEqual(S.themeById('day').id, 'day');
 });
 
 test('theme auto : option disponible', () => {
