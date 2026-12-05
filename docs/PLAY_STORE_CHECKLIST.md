@@ -24,10 +24,10 @@
 ## 4. Déclarations obligatoires (App content)
 
 - [ ] Chiffrement des données : OUI (HTTPS)
-- [ ] Déclaration de confidentialité : données collectées = contenu des messages (envoyé à Mistral), clé API (locale)
+- [ ] **Déclaration de confidentialité** : données collectées = contenu des messages (envoyé à Pollinations AI), photos attachées (compressées, transmises avec le message), réglages (locaux). Politique à jour : docs/PRIVACY_POLICY.md (remplacer les 2 mentions [À REMPLACER PAR TON EMAIL], puis l'héberger sur https://quentinhavart11-cyber.github.io/Prism-AI/PRIVACY_POLICY.md)
 - [ ] Politique de contenu apps génératives (IA) :
-  - [ ] Mécanisme de signalement dans l'app (prévu en v1.1 — à ajouter avant la production si demandé)
-  - [ ] Décrire la modération du contenu généré (modération côté fournisseur : Mistral)
+- [x] **Mécanisme de signalement dans l'app** : bouton « ⚠️ Signaler » sous chaque réponse IA (livré v134) — raisons + détail, envoi par email si REPORT_EMAIL est renseigné dans docs/js/app.js, sinon copie du signalement dans le presse-papiers
+  - [ ] Décrire la modération du contenu généré (modération côté fournisseur : Pollinations AI + filtres du moteur)
 - [ ] Classification du contenu (questionnaire IARC)
 - [ ] Public cible : 13+ (éviter « destiné aux enfants »)
 

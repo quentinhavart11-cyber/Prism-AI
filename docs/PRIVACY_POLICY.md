@@ -1,33 +1,41 @@
 # Politique de confidentialité — Prism AI
 
-> Modèle à adapter puis héberger en ligne (ex. GitHub Pages) avant la publication sur Google Play.
-> Remplace `[DATE]` et `[EMAIL DE CONTACT]`.
+**Dernière mise à jour : 5 décembre 2026**
 
-**Dernière mise à jour : [DATE]**
+Prism AI est une application web (PWA) gratuite de conversation avec une intelligence artificielle. Elle fonctionne **sans compte, sans inscription et sans clé obligatoire**. Contact : [À REMPLACER PAR TON EMAIL]
 
-## 1. Qui sommes-nous ?
+## 1. Données stockées sur ton appareil (localStorage)
 
-Prism AI est une application mobile de conversation avec un modèle d'intelligence artificielle fourni par Mistral AI. Contact : [EMAIL DE CONTACT].
+Toutes tes données restent **dans le stockage local de ton navigateur**, sur ton appareil uniquement :
 
-## 2. Données traitées
+- Tes conversations et leurs messages ;
+- Les photos que tu attaches (compressées avant stockage) ;
+- Tes réglages (mode, thème, brouillons).
 
-- **Clé API Mistral** : stockée uniquement sur ton appareil (DataStore locale). Elle n'est transmise qu'au serveur `api.mistral.ai` pour authentifier tes requêtes. Elle est exclue des sauvegardes cloud et des transferts d'appareil.
-- **Contenu des conversations** : stocké localement sur ton appareil (base Room). Lorsque tu envoies un message, son contenu est transmis à l'API Mistral pour générer une réponse. Le traitement effectué par Mistral AI est régi par les conditions et la politique de confidentialité de Mistral AI (https://mistral.ai/terms, https://mistral.ai/privacy).
-- **Aucune donnée** n'est collectée par le développeur de l'application. Aucune publicité. Aucun traceur. Aucun analytics.
+Prism AI n'a **aucun serveur propre** : rien n'est envoyé aux développeurs de l'application, rien n'est vendu, aucun traceur publicitaire n'est présent. Tu peux tout effacer à tout moment depuis **Réglages → Effacer les données** (ou en vidant les données du site dans ton navigateur).
 
-## 3. Droits des utilisateurs
+## 2. Données transmises pour générer les réponses
 
-- Tu peux supprimer tes conversations à tout moment depuis l'application (suppression immédiate et locale).
-- Tu peux désinstaller l'application : toutes les données locales sont alors effacées.
+Pour fonctionner, l'application envoie le contenu nécessaire à des **services tiers d'intelligence artificielle** :
 
-## 4. Mineurs
+- **Texte** : tes messages (avec le contexte de la conversation) sont transmis à `text.pollinations.ai`, exploité par **Pollinations AI**, pour générer les réponses. Le moteur gratuit est limité (une requête à la fois, 100 réponses par jour et par adresse IP).
+- **Images** : les descriptions d'images sont transmises à `image.pollinations.ai` (Pollinations AI). Le moteur gratuit autorise une image toutes les 45 secondes environ, et chaque image peut porter un petit logo Pollinations.
+- **Mode clé API (optionnel)** : si tu actives toi-même une clé API dans les réglages, celle-ci reste stockée sur ton appareil et n'est transmise qu'au fournisseur que tu as choisi.
 
-L'application n'est pas destinée aux enfants de moins de 13 ans.
+Ces traitements sont régis par les conditions et la politique de confidentialité de Pollinations : https://pollinations.ai/terms et https://pollinations.ai/privacy
 
-## 5. Sécurité
+## 3. Contenu généré par l'IA
 
-Les échanges avec le serveur sont chiffrés (HTTPS). Aucune donnée sensible n'est journalisée.
+Les réponses et images sont **générées automatiquement** et peuvent contenir des erreurs. Un bouton **« ⚠️ Signaler »** est disponible sous chaque réponse de l'IA pour signaler un contenu inapproprié, faux ou dangereux. L'application applique également les filtres de contenu du fournisseur.
 
-## 6. Modifications
+## 4. Hébergement
 
-Cette politique peut être mise à jour ; la date de mise à jour sera modifiée en conséquence.
+L'application est hébergée par **GitHub Pages** (GitHub, Inc.). Les serveurs de GitHub peuvent enregistrer des journaux techniques standards (adresse IP, type de navigateur) conformément à leur politique de confidentialité : https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement
+
+## 5. Enfants et jeunes utilisateurs
+
+L'application est destinée aux personnes de **13 ans et plus**. Elle ne collecte pas volontairement de données personnelles : elle ne demande ni nom, ni email, ni âge, ni localisation.
+
+## 6. Droits
+
+Comme aucune donnée personnelle n'est centralisée par Prism AI, tu exerces tes droits (accès, suppression) **directement depuis ton appareil** : les données sont effacées définitivement quand tu supprimes les conversations ou les données du site. Pour toute question : [À REMPLACER PAR TON EMAIL]

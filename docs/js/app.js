@@ -115,7 +115,7 @@
         ? "Limite du jour du moteur gratuit atteinte (100 r\u00e9ponses/jour, remise \u00e0 z\u00e9ro vers minuit UTC). En attendant : le mode Local dans R\u00e9glages est illimit\u00e9 \u2014 ou reviens plus tard."
         : "Le service gratuit est un peu occup\u00e9. Attends " + Math.max(5, Math.ceil(error.retryAfterSeconds || 20)) + " secondes puis r\u00e9essaie.";
       case 'free_toobig': return "Demande trop grosse pour le moteur gratuit (limite \u2248 4 000 tokens). Appuie sur \u00ab \u21bb R\u00e9essayer \u00bb : Prism renverra une version all\u00e9g\u00e9e de la conversation.";
-      case 'image_rate': return "Le g\u00e9n\u00e9rateur d'images gratuit autorise une image toutes les ~45 secondes \u2014 r\u00e9essaie dans une minute.";
+      case 'image_rate': return "Le g\u00e9n\u00e9rateur d'images gratuit autorise une image toutes les " + Math.ceil((error && error.retryAfterSeconds) || 45) + " secondes \u2014 attends, puis r\u00e9essaie.";
       case 'free_server': return "Le service gratuit n'a pas répondu (3 méthodes essayées). Attends ~30 secondes ou appuie sur « ↻ Réessayer » — ça marche souvent au 2e coup.";
       case 'payment': return "Ton compte cloud n'a pas de cr\u00e9dits activ\u00e9s. Active le plan gratuit sur la console du fournisseur \u2014 ou appuie sur \u00ab Passer au mode sans compte \u00bb ci-dessous.";
       case 'server': return "Le serveur IA rencontre un problème (code " + (error.status || '?') + "). Réessaie.";
@@ -298,6 +298,7 @@
       (hasCode ? '<button class="copy-msg" type="button" data-zip-msg="1" aria-label="Exporter ces fichiers en ZIP">💾 ZIP</button>' : '') +
       '<button class="copy-msg" type="button" data-speak="1" aria-label="Lire à voix haute">🔊</button>' +
       '<button class="copy-msg regen-btn" type="button" data-regen="1">R\u00e9g\u00e9n\u00e9rer</button>' +
+      '<button class="copy-msg" type="button" data-report="1" aria-label="Signaler cette r\u00e9ponse">\u26a0\ufe0f Signaler</button>' +
       '<button class="fb-btn" type="button" data-fb="up" data-msg-index="' + message._index + '" aria-label="Bonne r\u00e9ponse">\uD83D\uDC4D</button>' +
       '<button class="fb-btn" type="button" data-fb="down" data-msg-index="' + message._index + '" aria-label="Mauvaise r\u00e9ponse">\uD83D\uDC4E</button>' +
       '</div>' : '';
@@ -1543,7 +1544,12 @@
     try {
       gen = await I.generateImage(prompt, { signal: state.controller.signal, width: dims.width, height: dims.height });
     } catch (err) {
-      if (err && err.imageRate) { var eRate = new Error('image_rate'); eRate.prismaError = { type: 'image_rate' }; throw eRate; }
+      if (err && err.imageRate) {
+        var eRate = new Error('image_rate');
+        eRate.retryAfterSeconds = err.retryAfterSeconds || 45;
+        eRate.prismaError = { type: 'image_rate', retryAfterSeconds: eRate.retryAfterSeconds };
+        throw eRate;
+      }
       throw err;
     }
     if (idx >= 0) {
@@ -2632,6 +2638,14 @@
         regenerateLast();
         return;
       }
+      var reportBtn = event.target.closest('[data-report]');
+      if (reportBtn) {
+        var repBubble = reportBtn.closest('.bubble--assistant');
+        var repIdx = repBubble ? Number(repBubble.getAttribute('data-msg-index')) : -1;
+        var repContent = (repIdx >= 0 && state.messages[repIdx]) ? String(state.messages[repIdx].content || '') : '';
+        openReportDialog(repContent);
+        return;
+      }
       var msgCopy = event.target.closest('.copy-msg');
       if (msgCopy) {
         var bubble = msgCopy.closest('.bubble--assistant');
@@ -3416,6 +3430,61 @@
     else { chip.textContent = mode.name; }
     chip.title = 'Mode ' + mode.name + ' : ' + mode.desc;
     chip.classList.toggle('chip-mode--on', mode.id !== 'simple');
+  }
+
+  var REPORT_EMAIL = '';
+  function copyReportText(text) {
+    var ok = function () { toast('Signalement copi\u00e9 \u2014 colle-le dans un email \u00e0 l\u2019\u00e9diteur de l\u2019application.'); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok, function () { fallbackCopy(text, ok); });
+        return;
+      }
+    } catch (eClip) { /* repli */ }
+    fallbackCopy(text, ok);
+  }
+  function openReportDialog(content) {
+    var existing = document.getElementById('report-overlay');
+    if (existing) existing.remove();
+    var overlay = document.createElement('div');
+    overlay.id = 'report-overlay';
+    overlay.className = 'mode-overlay';
+    var reasons = [['inapproprie', 'Contenu inappropri\u00e9'], ['inexact', 'Information fausse'], ['dangereux', 'Contenu dangereux'], ['autre', 'Autre']];
+    var opts = '';
+    for (var ri = 0; ri < reasons.length; ri++) {
+      opts += '<label class="report-reason"><input type="radio" name="report-reason" value="' + reasons[ri][0] + '"' + (ri === 0 ? ' checked' : '') + '> ' + H.escapeHtml(reasons[ri][1]) + '</label>';
+    }
+    overlay.innerHTML = '<div class="mode-panel" role="dialog" aria-label="Signaler une r\u00e9ponse">' +
+      '<h3>\u26a0\ufe0f Signaler cette r\u00e9ponse</h3>' +
+      '<div class="report-reasons">' + opts + '</div>' +
+      '<textarea id="report-detail" rows="3" placeholder="D\u00e9tail (facultatif)\u2026" aria-label="D\u00e9tail du signalement"></textarea>' +
+      '<div class="report-row"><button class="mode-close" type="button" data-report-cancel="1">Annuler</button>' +
+      '<button class="btn-primary" type="button" data-report-send="1">Envoyer le signalement</button></div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    function closeReport() {
+      document.removeEventListener('keydown', onReportKey);
+      overlay.remove();
+    }
+    function onReportKey(event) { if (event.key === 'Escape') closeReport(); }
+    document.addEventListener('keydown', onReportKey);
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay || event.target.closest('[data-report-cancel]')) { closeReport(); return; }
+      if (event.target.closest('[data-report-send]')) {
+        var reason = overlay.querySelector('input[name="report-reason"]:checked');
+        var detail = overlay.querySelector('#report-detail');
+        var body = 'Signalement Prism AI\nRaison : ' + (reason ? reason.value : 'autre') +
+          '\nD\u00e9tail : ' + ((detail && detail.value) || '').slice(0, 800) +
+          '\n\n--- R\u00e9ponse signal\u00e9e ---\n' + String(content || '').slice(0, 2000);
+        closeReport();
+        if (REPORT_EMAIL) {
+          location.href = 'mailto:' + REPORT_EMAIL + '?subject=' + encodeURIComponent('Signalement Prism AI') + '&body=' + encodeURIComponent(body);
+          toast('Ton signalement est pr\u00eat \u2014 envoie l\u2019email qui vient de s\u2019ouvrir.');
+        } else {
+          copyReportText(body);
+        }
+      }
+    });
   }
 
   function openModeOverlay() {

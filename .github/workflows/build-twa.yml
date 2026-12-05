@@ -1,0 +1,55 @@
+name: Build Android (TWA)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Restaurer la cle de signature
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Secrets manquants : ajoute ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD (voir PLAY_STORE_CHECKLIST.md, section 3)."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > android.keystore
+      - name: Configurer les mots de passe
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          python3 - << 'PY'
+          import json
+          m = json.load(open('twa-manifest.json'))
+          m['signing']['path'] = 'android.keystore'
+          m['signing']['alias'] = '__KEY_ALIAS__'
+          m['signing']['keystorePassword'] = '__KS_PASS__'
+          m['signing']['keyPassword'] = '__KEY_PASS__'
+          src = json.dumps(m, ensure_ascii=False, indent=2)
+          src = src.replace('__KEY_ALIAS__', __import__('os').environ['KEY_ALIAS'])
+          src = src.replace('__KS_PASS__', __import__('os').environ['KS_PASS'])
+          src = src.replace('__KEY_PASS__', __import__('os').environ['KEY_PASS'])
+          open('twa-manifest.json', 'w').write(src)
+          PY
+      - name: Build AAB avec Bubblewrap
+        run: |
+          npm install -g @bubblewrap/cli
+          bubblewrap build --manifest twa-manifest.json --skipPwaValidation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prism-ai-android
+          path: |
+            app-release-bundle.aab
+            app-release-signed.apk
