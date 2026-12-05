@@ -1859,6 +1859,11 @@ test('v128 : memoire pleine maitrisee (epargne, photos allegées, aucune perte b
   assert.ok(withImages.length <= 3, 'seules les 3 dernières photos restent');
   assert.strictEqual(keptMsgs.length, msgs.length, 'aucun message perdu à ce stade');
 
+  const withTransient = [{ role: 'user', content: 'salut', _index: 5, _showQuick: true }];
+  sinkB.value = '';
+  Store.saveMessages('ctest3', withTransient);
+  assert.ok(sinkB.value.indexOf('_index') === -1 && sinkB.value.indexOf('_showQuick') === -1, 'champs transitoires jamais stockés');
+
   const huge = [];
   for (let k2 = 0; k2 < 2000; k2++) huge.push({ role: 'user', content: 'y'.repeat(50) });
   sinkB.value = '';

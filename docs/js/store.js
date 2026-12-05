@@ -466,17 +466,23 @@
     }
   }
 
+  function serializeMessages(list) {
+    return JSON.stringify(list, function (k, v) {
+      return k && k.charAt(0) === '_' ? undefined : v;
+    });
+  }
+
   function saveMessages(conversationId, messages) {
     var key = KEYS.messages + conversationId;
     var safe = Array.isArray(messages) ? messages : [];
-    if (rawSet(key, JSON.stringify(safe))) return true;
+    if (rawSet(key, serializeMessages(safe))) return true;
     if (messagesHaveImages(safe)) {
       var stripped = stripImagesFromMessages(safe, 3);
-      if (rawSet(key, JSON.stringify(stripped))) return true;
+      if (rawSet(key, serializeMessages(stripped))) return true;
     }
     var trimmed = safe.slice(-30);
-    if (trimmed.length < safe.length && rawSet(key, JSON.stringify(trimmed))) return true;
-    if (rawSet(key, JSON.stringify(stripImagesFromMessages(trimmed, 3)))) return true;
+    if (trimmed.length < safe.length && rawSet(key, serializeMessages(trimmed))) return true;
+    if (rawSet(key, serializeMessages(stripImagesFromMessages(trimmed, 3)))) return true;
     notifyStorageFull();
     return false;
   }
