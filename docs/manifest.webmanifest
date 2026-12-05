@@ -25,6 +25,10 @@
     {
       "name": "⚡ Jouer à Prism Reflex",
       "url": "./jeu.html"
+    },
+    {
+      "name": "🧠 Prism Mémo",
+      "url": "./memo.html"
     }
   ],
   "icons": [

@@ -127,7 +127,7 @@
       '<div class="code-head">' +
       '<span class="code-lang">' + H.escapeHtml(langLabel) + '</span>' +
       (runnable ? '<button class="code-copy" type="button" data-run="1">▶️ Aperçu</button>' : '') +
-      '<button class="code-copy" type="button" data-to-studio="1">→ Studio</button>' +
+      '<button class="code-copy" type="button" data-to-studio="1">🖼\ufe0f Sauver</button>' +
       '<button class="code-copy" type="button">Copier</button>' +
       '</div>' +
       '<pre><code>' + H.highlight(code) + '</code></pre>' +
@@ -377,7 +377,7 @@
     } else if (hash === '#/studio') {
       state.activeId = null;
       showView('studio');
-      renderStudio();
+      renderCreations();
     } else {
       state.activeId = null;
       showView('conversations');
@@ -1288,6 +1288,10 @@
       sealPendingToolMessage();
       S.saveMessages(state.activeId, state.messages);
       S.touchConversation(state.activeId);
+      try {
+        var created = extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content : '');
+        if (created && addCreation(conversation.title || 'Creation', created, state.activeId)) toast('\ud83d\uddbc\ufe0f Ajoute a tes Creations !');
+      } catch (eCr) {}
       state.lastFailedText = null;
       updateRetryBar();
       updatePaymentBar(false);
@@ -1634,6 +1638,7 @@
     if (quickStudio) quickStudio.addEventListener('click', function () { location.hash = '#/studio'; });
     var quickGame = $('btn-quick-game');
     if (quickGame) quickGame.addEventListener('click', function () { location.href = 'jeu.html'; });
+    if ($('btn-quick-memo')) $('btn-quick-memo').addEventListener('click', function () { location.href = 'memo.html'; });
     if ($('btn-onboarding-settings')) $('btn-onboarding-settings').addEventListener('click', function () { location.hash = '#/settings'; });
     $('btn-onboarding-local').addEventListener('click', function () {
       updateSetting({ engine: 'free' });
@@ -1808,21 +1813,19 @@
     $('message-list').addEventListener('click', function (event) {
       var toStudio = event.target.closest('[data-to-studio]');
       if (toStudio) {
-        var stBlock = toStudio.closest('.codeblock');
-        var stCode = stBlock ? stBlock.querySelector('code') : null;
-        var stLang = stBlock ? stBlock.querySelector('.code-lang') : null;
-        var lang = stLang ? stLang.textContent.trim() : 'txt';
-        var extMap = { javascript: '.js', js: '.js', python: '.py', html: '.html', css: '.css', json: '.json', markdown: '.md', bash: '.sh', java: '.java', c: '.c', cpp: '.cpp' };
-        var ext = extMap[lang.toLowerCase()] || '.txt';
-        var suggested = window.prompt('Nom du fichier dans le Studio :', 'fichier' + ext);
-        if (!suggested) return;
-        suggested = suggested.trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 60);
-        if (!suggested) { toast('Nom invalide.'); return; }
-        var stFiles = S.studioLoad();
-        stFiles[suggested] = stCode ? stCode.textContent : '';
-        S.studioSave(stFiles);
-        studioActiveFile = suggested;
-        toast('Ajouté au Studio 🛠️');
+        var crBlock = toStudio.closest('.codeblock');
+        var crCode = crBlock ? crBlock.querySelector('code') : null;
+        var crLang = crBlock ? crBlock.querySelector('.code-lang') : null;
+        var crLangName = crLang ? crLang.textContent.trim().toLowerCase() : 'txt';
+        var crExtMap = { javascript: '.js', js: '.js', python: '.py', html: '.html', css: '.css', json: '.json', markdown: '.md', bash: '.sh', java: '.java', c: '.c', cpp: '.cpp' };
+        var crExt = crExtMap[crLangName] || '.txt';
+        var crCodeText = crCode ? crCode.textContent : '';
+        var crName = window.prompt('Nom de la creation :', 'creation' + crExt);
+        if (!crName) return;
+        crName = crName.trim().slice(0, 60) || 'creation' + crExt;
+        addCreation(crName, crCodeText, state.activeId);
+        renderCreations();
+        toast('\ud83d\uddbc\ufe0f Ajoute a tes Creations !');
         return;
       }
       var speakBtn = event.target.closest('[data-speak]');
@@ -2317,262 +2320,117 @@
     clearStreamStatus();
   }
 
-  /* ---------- v72 : Studio refondu (onglets, templates, aperçu assemblé) ---------- */
+  /* ---------- Creations : galerie des jeux et sites generes ---------- */
 
-  var studioActiveFile = null;
+  var CREATIONS_KEY = 'prism_creations';
+  var CREATIONS_MAX = 30;
 
-  function studioFiles() { return S.studioLoad(); }
-
-  function studioTemplate(name) {
-    var n = String(name || '').toLowerCase();
-    if (/\.html?/.test(n)) {
-      return '<!DOCTYPE html>\n<html lang="fr">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Ma page</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <h1>Bonjour 👋</h1>\n  <script src="app.js"><\/script>\n</body>\n</html>';
-    }
-    if (/\.css/.test(n)) {
-      return 'body {\n  margin: 0;\n  min-height: 100vh;\n  display: grid;\n  place-items: center;\n  font-family: system-ui, sans-serif;\n  background: #0b0b12;\n  color: #e8e6f0;\n}\n';
-    }
-    if (/\.m?js/.test(n)) {
-      return "console.log('Hello depuis le Studio !');\ndocument.title = 'Propulsé par Prism';\n";
-    }
-    if (/\.json/.test(n)) {
-      return '{\n  "nom": "mon-projet",\n  "version": "1.0.0"\n}\n';
-    }
-    if (/\.(md|markdown|txt)/.test(n)) {
-      return '# Mon projet\n\nCréé avec le Studio Prism.\n';
-    }
-    return '';
+  function loadCreations() {
+    try {
+      var raw = localStorage.getItem(CREATIONS_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
   }
 
-  function studioUpdateStats() {
-    var el = $('studio-stats');
-    if (!el) return;
-    var files = studioFiles();
-    var names = Object.keys(files);
-    var size = 0;
-    for (var i = 0; i < names.length; i++) size += (files[names[i]] || '').length;
-    el.textContent = names.length + ' fichier' + (names.length > 1 ? 's' : '') + ' · ' + (size < 1024 ? size + ' o' : (size / 1024).toFixed(1) + ' ko');
+  function saveCreations(list) {
+    try { localStorage.setItem(CREATIONS_KEY, JSON.stringify(list.slice(-CREATIONS_MAX))); } catch (eQ) {}
   }
 
-  function studioRenderTabs() {
-    var tabsEl = $('studio-tabs');
-    if (!tabsEl) return;
-    var files = studioFiles();
-    var names = Object.keys(files).sort();
-    var html = '';
-    for (var i = 0; i < names.length; i++) {
-      html += '<div class="studio2-tab' + (names[i] === studioActiveFile ? ' studio2-tab--active' : '') + '" role="tab" data-studio-file="' + H.escapeHtml(names[i]) + '">' +
-        '<span class="studio2-tab-name">' + H.escapeHtml(names[i]) + '</span>' +
-        '</div>';
+  function addCreation(name, code, convId) {
+    var clean = String(code || '');
+    if (clean.length < 200) return false;
+    var list = loadCreations();
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (list[i].code === clean) return false;
     }
-    tabsEl.innerHTML = html;
+    list.push({ id: 'c' + Date.now(), name: String(name || 'Creation').slice(0, 60), code: clean, at: Date.now(), conv: convId || '' });
+    saveCreations(list);
+    return true;
   }
 
-  function studioRenderGutter() {
-    var gutter = $('studio-gutter');
-    var editor = $('studio-editor');
-    if (!gutter || !editor) return;
-    var lines = editor.value.split('\n').length;
-    var html = '';
-    for (var i = 1; i <= lines; i++) html += i + '\n';
-    gutter.textContent = html;
-    gutter.scrollTop = editor.scrollTop;
-  }
-
-  function studioSetStatus() {
-    var el = $('studio-status-line');
-    var editor = $('studio-editor');
-    if (el && editor) {
-      var lines = editor.value ? editor.value.split('\n').length : 0;
-      el.textContent = studioActiveFile + ' · ' + lines + ' lignes · ' + editor.value.length + ' car.';
-    }
-    var saved = $('studio-save-state');
-    if (saved) saved.textContent = '';
-  }
-
-  function studioBuildPreviewHtml(html) {
-    var files = studioFiles();
-    var cssFiles = [], jsFiles = [];
-    var names = Object.keys(files).sort();
-    for (var i = 0; i < names.length; i++) {
-      if (/\.css$/.test(names[i])) cssFiles.push(names[i]);
-      else if (/\.m?js$/.test(names[i])) jsFiles.push(names[i]);
-    }
-    var out = html;
-    for (var c = 0; c < cssFiles.length; c++) {
-      var cf = cssFiles[c];
-      var linkRe = new RegExp('<link[^>]*href=["\']' + cf.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '["\'][^>]*>', 'gi');
-      if (linkRe.test(out)) {
-        out = out.replace(linkRe, '<style>\n' + files[cf] + '\n</style>');
-      } else if (/style\.css$/i.test(cf)) {
-        out = out.replace(/<\/head>/i, '<style>\n' + files[cf] + '\n</style>\n</head>');
+  function extractHtmlCreation(content) {
+    try {
+      var segs = P.parseMessage(String(content || ''), {});
+      var best = '';
+      for (var i = 0; i < segs.length; i++) {
+        var seg = segs[i];
+        if (seg.code === undefined || seg.code === null) continue;
+        var lang = String(seg.language || '').toLowerCase();
+        if ((lang === 'html' || /<html|<!doctype/i.test(seg.code)) && seg.code.length > best.length) best = seg.code;
       }
+      return best;
+    } catch (eX) { return ''; }
+  }
+
+  function renderCreations() {
+    var grid = $('creations-grid');
+    if (!grid) return;
+    var list = loadCreations().slice().reverse();
+    var stats = $('creations-count');
+    if (stats) stats.textContent = list.length + (list.length > 1 ? ' creations' : ' creation');
+    var empty = $('creations-empty');
+    if (empty) empty.classList.toggle('hidden', list.length > 0);
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      var kb = Math.max(1, Math.round(c.code.length / 1024));
+      html += '<div class="creation-card" data-cid="' + c.id + '">' +
+        '<div class="creation-ico" aria-hidden="true">\u25c8</div>' +
+        '<div class="creation-meta"><strong>' + H.escapeHtml(c.name) + '</strong>' +
+        '<small>' + new Date(c.at).toLocaleDateString('fr-FR') + ' \u00b7 ' + kb + ' ko</small></div>' +
+        '<div class="creation-actions">' +
+        '<button class="chip cr-play" type="button">\u25b6\ufe0f Ouvrir</button>' +
+        '<button class="chip cr-zip" type="button">\ud83d\udce5 ZIP</button>' +
+        '<button class="chip cr-del" type="button" aria-label="Supprimer">\u2715</button>' +
+        '</div></div>';
     }
-    for (var j = 0; j < jsFiles.length; j++) {
-      var jf = jsFiles[j];
-      var scriptRe = new RegExp('<script[^>]*src=["\']' + jf.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '["\'][^>]*>\s*<\/script>', 'gi');
-      if (scriptRe.test(out)) {
-        out = out.replace(scriptRe, '<script>\n' + files[jf] + '\n<\/script>');
-      } else if (/app\.js$/i.test(jf)) {
-        out = out.replace(/<\/body>/i, '<script>\n' + files[jf] + '\n<\/script>\n</body>');
+    grid.innerHTML = html;
+  }
+
+  function bindCreations() {
+    var grid = $('creations-grid');
+    if (!grid) return;
+    grid.addEventListener('click', function (event) {
+      var card = event.target.closest('.creation-card');
+      if (!card) return;
+      var list = loadCreations();
+      var item = null;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === card.getAttribute('data-cid')) { item = list[i]; break; }
       }
-    }
-    return out;
-  }
-
-  function renderStudioPreview() {
-    var frame = $('studio-preview');
-    if (!frame) return;
-    var files = studioFiles();
-    if (!studioActiveFile || files[studioActiveFile] === undefined) {
-      frame.setAttribute('srcdoc', '<body style="font-family:sans-serif;color:#888;display:grid;place-items:center;height:100vh;margin:0;background:#0b0b12">Crée un fichier pour voir l\'aperçu</body>');
-      return;
-    }
-    if (/\.html?$/i.test(studioActiveFile)) {
-      frame.setAttribute('srcdoc', studioBuildPreviewHtml(files[studioActiveFile]));
-    } else {
-      frame.setAttribute('srcdoc', '<body style="font-family:monospace;background:#0b0714;color:#e8e0ff;padding:16px;white-space:pre-wrap;margin:0">' +
-        H.escapeHtml(files[studioActiveFile]) + '</body>');
-    }
-  }
-
-  function renderStudio() {
-    var files = studioFiles();
-    var names = Object.keys(files).sort();
-    studioActiveFile = (studioActiveFile && files[studioActiveFile] !== undefined) ? studioActiveFile : (names[0] || null);
-    studioRenderTabs();
-    studioUpdateStats();
-    var editor = $('studio-editor');
-    if (editor) editor.value = studioActiveFile !== null ? files[studioActiveFile] : '';
-    studioRenderGutter();
-    studioSetStatus();
-    renderStudioPreview();
-  }
-
-  function bindStudio() {
-    var newBtn = $('btn-studio-new');
-    if (!newBtn) return;
-    newBtn.addEventListener('click', function () {
-      var name = window.prompt('Nom du nouveau fichier (ex : index.html, style.css, app.js) :', 'index.html');
-      if (!name) return;
-      name = name.trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 60);
-      if (!name) { toast('Nom invalide.'); return; }
-      var files = studioFiles();
-      if (files[name] === undefined) files[name] = studioTemplate(name);
-      studioActiveFile = name;
-      S.studioSave(files);
-      renderStudio();
-      toast('Fichier créé 🛠️');
+      if (!item) return;
+      if (event.target.closest('.cr-play')) {
+        openCodePreview(item.code);
+      } else if (event.target.closest('.cr-zip')) {
+        try {
+          PrismZip.zip({ 'creation.html': item.code }).then(function (data) {
+            var blob = new Blob([data], { type: 'application/zip' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'creation.zip';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+            toast('Creation telechargee !');
+          });
+        } catch (eZ) { toast('Export impossible.'); }
+      } else if (event.target.closest('.cr-del')) {
+        var next = loadCreations().filter(function (c) { return c.id !== item.id; });
+        saveCreations(next);
+        renderCreations();
+        toast('Creation supprimee.');
+      }
     });
-    var zipBtn = $('btn-studio-zip');
-    zipBtn.addEventListener('click', function () {
-      var files = studioFiles();
-      var names = Object.keys(files);
-      if (!names.length) { toast('Le Studio est vide — rien à exporter.'); return; }
-      var Z = window.PrismZip;
-      if (!Z) { toast('Module ZIP indisponible.'); return; }
-      var data = Z.zip(files);
-      var blob = new Blob([data], { type: 'application/zip' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'prism-studio.zip';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-      toast('ZIP exporté 💾 ' + names.length + ' fichier(s)');
-    });
-    var delBtn = $('btn-studio-delete');
-    delBtn.addEventListener('click', function () {
-      var files = studioFiles();
-      if (!studioActiveFile || files[studioActiveFile] === undefined) { toast('Aucun fichier sélectionné.'); return; }
-      if (!window.confirm('Supprimer « ' + studioActiveFile + ' » ?')) return;
-      delete files[studioActiveFile];
-      studioActiveFile = null;
-      S.studioSave(files);
-      renderStudio();
-      toast('Fichier supprimé.');
-    });
-    var renameBtn = $('btn-studio-rename');
-    if (renameBtn) {
-      renameBtn.addEventListener('click', function () {
-        var files = studioFiles();
-        if (!studioActiveFile || files[studioActiveFile] === undefined) { toast('Aucun fichier sélectionné.'); return; }
-        var newName = window.prompt('Nouveau nom du fichier :', studioActiveFile);
-        if (!newName) return;
-        newName = newName.trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 60);
-        if (!newName) { toast('Nom invalide.'); return; }
-        if (newName === studioActiveFile) return;
-        if (files[newName] !== undefined) { toast('Un fichier porte déjà ce nom.'); return; }
-        files[newName] = files[studioActiveFile];
-        delete files[studioActiveFile];
-        studioActiveFile = newName;
-        S.studioSave(files);
-        renderStudio();
-        toast('Fichier renommé ✏️');
-      });
-    }
-    var openBtn = $('btn-studio-open');
-    if (openBtn) {
-      openBtn.addEventListener('click', function () {
-        var files = studioFiles();
-        var htmlName = null;
-        var names = Object.keys(files).sort();
-        for (var i = 0; i < names.length; i++) {
-          if (/\.html?$/i.test(names[i])) { htmlName = names[i]; break; }
-        }
-        if (!htmlName) { toast('Aucun fichier HTML à ouvrir.'); return; }
-        var full = studioBuildPreviewHtml(files[htmlName]);
-        var blob = new Blob([full], { type: 'text/html' });
-        var url = URL.createObjectURL(blob);
-        window.open(url, '_blank');
-        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
-        toast('Ouvert dans un nouvel onglet ↗️');
-      });
-    }
-    var refreshBtn = $('btn-studio-refresh');
-    if (refreshBtn) {
-      refreshBtn.addEventListener('click', function () {
-        renderStudioPreview();
-        toast('Aperçu actualisé ↻');
-      });
-    }
-    $('studio-tabs').addEventListener('click', function (event) {
-      var tab = event.target.closest('[data-studio-file]');
-      if (!tab) return;
-      studioActiveFile = tab.getAttribute('data-studio-file');
-      renderStudio();
-    });
-    var editor = $('studio-editor');
-    var gutter = $('studio-gutter');
-    var saveTimer = null;
-    editor.addEventListener('input', function () {
-      if (!studioActiveFile) return;
-      studioRenderGutter();
-      var val = editor.value;
-      var saved = $('studio-save-state');
-      if (saved) saved.textContent = '…';
-      if (saveTimer) clearTimeout(saveTimer);
-      saveTimer = setTimeout(function () {
-        var files = studioFiles();
-        files[studioActiveFile] = val;
-        S.studioSave(files);
-        studioUpdateStats();
-        studioSetStatus();
-        if (saved) saved.textContent = '✅ Enregistré';
-        renderStudioPreview();
-      }, 400);
-    });
-    editor.addEventListener('scroll', function () {
-      if (gutter) gutter.scrollTop = editor.scrollTop;
-    });
-    editor.addEventListener('keydown', function (event) {
-      if (event.key === 'Tab') {
-        event.preventDefault();
-        var start = editor.selectionStart, endPos = editor.selectionEnd;
-        editor.value = editor.value.slice(0, start) + '  ' + editor.value.slice(endPos);
-        editor.selectionStart = editor.selectionEnd = start + 2;
-        editor.dispatchEvent(new Event('input'));
+    var newBtn = $('btn-cr-new');
+    if (newBtn) newBtn.addEventListener('click', function () {
+      location.hash = '';
+      var input = $('message-input');
+      if (input) {
+        input.value = 'Code-moi un jeu complet en UN SEUL fichier HTML autonome : graphismes soignes, controles tactiles ET clavier, ecrans menu et game over avec bouton rejouer';
+        input.focus();
       }
     });
   }
@@ -2800,7 +2658,7 @@
     bindShortcuts();
     bindImport();
     bindCreditsChip();
-    bindStudio();
+    bindCreations();
     bindVoice();
     bindSquadToggle();
     bindPrismToggle();

@@ -655,7 +655,7 @@ test('Studio : persistance multi-fichiers', () => {
 test('Prism X : UI présente dans index.html', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  for (const id of ['view-studio', 'studio-editor', 'studio-preview', 'studio-tabs', 'btn-studio-new', 'btn-studio-zip', 'btn-studio-delete', 'btn-voice', 'btn-squad', 'tab-studio']) {
+  for (const id of ['view-studio', 'creations-grid', 'creations-count', 'creations-empty', 'btn-cr-new', 'btn-voice', 'btn-squad', 'tab-studio']) {
     assert.ok(html.includes('id="' + id + '"'), 'id présent : ' + id);
   }
   assert.ok(html.includes('js/zip.js'), 'module zip chargé');
@@ -667,7 +667,7 @@ test('Prism X : escouade, studio et voix branchés dans app.js', () => {
   assert.ok(src.includes('runSquadTurn'), 'runSquadTurn');
   assert.ok(src.includes('Architecte'), 'phase Architecte');
   assert.ok(src.includes('V\u00e9rificateur'), 'phase Vérificateur');
-  assert.ok(src.includes('renderStudio'), 'renderStudio');
+  assert.ok(src.includes('renderCreations'), 'renderCreations');
   assert.ok(src.includes('PrismZip'), 'export ZIP');
   assert.ok(src.includes('speakMessage'), 'lecture vocale');
   assert.ok(src.includes('webkitSpeechRecognition'), 'dictée vocale');
@@ -779,13 +779,12 @@ test('mode Livraison : barre + export ZIP de toute la conversation', () => {
   assert.ok(app.includes("deliveryBtn.addEventListener('click', exportConversationZip)"), 'bouton branché');
 });
 
-test('Studio : renommage de fichier', () => {
+test('Creations : suppression et nouvelle creation', () => {
   const fs = require('fs');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
-  assert.ok(html.includes('id="btn-studio-rename"'), 'bouton renommer présent');
-  assert.ok(app.includes("btn-studio-rename"), 'binding renommage présent');
-  assert.ok(app.includes("Fichier renommé"), 'confirmation renommage');
+  assert.ok(app.includes("closest('.cr-del')"), 'bouton supprimer branche');
+  assert.ok(app.includes("Creation supprimee."), 'confirmation suppression');
+  assert.ok(app.includes("$('btn-cr-new')"), 'bouton nouvelle creation branche');
 });
 
 console.log('\n— Composer v68 —');
@@ -886,35 +885,79 @@ test('v71 : bouton Accueil permanent dans la conversation', () => {
   }
 });
 
-console.log('\n\u2014 Studio refondu v72 \u2014');
+console.log('\n\u2014 Creations v79 \u2014');
 
-test('v72 : Studio complet - onglets, gutter, stats, apercu assemble', () => {
+test('v79 : galerie Creations remplace le Studio', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
-  for (const id of ['studio-tabs', 'studio-gutter', 'studio-stats', 'studio-status-line', 'studio-save-state', 'btn-studio-open', 'btn-studio-refresh']) {
+  for (const id of ['view-studio', 'creations-grid', 'creations-count', 'creations-empty', 'btn-cr-new']) {
     assert.ok(html.includes('id="' + id + '"'), 'ID ' + id);
   }
-  assert.ok(app.includes('function studioTemplate'), 'templates de fichiers');
-  assert.ok(app.includes('function studioBuildPreviewHtml'), 'assemblage aper\u00e7u');
-  assert.ok(app.includes('function studioRenderTabs'), 'onglets rendus');
-  assert.ok(app.includes('function studioRenderGutter'), 'num\u00e9ros de ligne');
-  assert.ok(app.includes('btn-studio-open'), 'ouverture nouvel onglet');
-  assert.ok(css.includes('.studio2-work'), 'grille \u00e9diteur/aper\u00e7u');
-  assert.ok(css.includes('.studio2-tab--active'), 'onglet actif styl\u00e9');
+  assert.ok(html.includes('Creations'), 'onglet Creations');
+  assert.ok(!html.includes('id="studio-tabs"'), 'ancien Studio retire du HTML');
+  assert.ok(app.includes("CREATIONS_KEY = 'prism_creations'"), 'cle localStorage creations');
+  assert.ok(app.includes('function loadCreations'), 'chargement creations');
+  assert.ok(app.includes('function addCreation'), 'ajout creation');
+  assert.ok(app.includes('function extractHtmlCreation'), 'extraction HTML depuis une reponse');
+  assert.ok(app.includes('function renderCreations'), 'rendu galerie');
+  assert.ok(app.includes('function bindCreations'), 'liaison galerie');
+  assert.ok(app.includes('addCreation(crName, crCodeText, state.activeId)'), 'bouton Sauver enregistre en Creation');
+  assert.ok(!app.includes('studioActiveFile'), 'ancien state Studio supprime');
+  for (const cls of ['.creation-card', '.creations-grid', '.creation-ico', '.cr-orb', '.creations-empty']) {
+    assert.ok(css.includes(cls), 'CSS ' + cls);
+  }
   assert.ok(/v\d+/.test(html), 'badge version');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionn\u00e9');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
 });
 
-test('v72 : assemblage aper\u00e7u - style.css et app.js inject\u00e9s', () => {
+test('v79 : capture automatique des creations dans la conversation', () => {
   const fs = require('fs');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
-  assert.ok(app.includes('linkRe'), 'remplacement <link>');
-  assert.ok(app.includes('scriptRe'), 'remplacement <script src>');
-  assert.ok(app.includes('</head>'), 'injection CSS par d\u00e9faut');
-  assert.ok(app.includes('</body>'), 'injection JS par d\u00e9faut');
+  assert.ok(app.includes('extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content'), 'capture apres reponse');
+  assert.ok(app.includes('Ajoute a tes Creations'), 'toast de capture');
+  assert.ok(app.includes('.cr-play'), 'bouton ouvrir');
+  assert.ok(app.includes('PrismZip.zip({ \'creation.html\': item.code })'), 'export ZIP');
+  assert.ok(app.includes('data-to-studio'), 'bouton Sauver present');
+  assert.ok(!app.includes("window.prompt('Nom du fichier dans le Studio"), 'ancien prompt Studio supprime');
+});
+
+test('v79 : jeu Prism Memo autonome (credits partages avec Reflex)', () => {
+  const fs = require('fs');
+  const path2 = path;
+  const memo = fs.readFileSync(path2.join(__dirname, '..', 'memo.html'), 'utf8');
+  for (const id of ['mm-grid', 'mm-score', 'mm-combo', 'mm-timer', 'mm-pairs', 'mm-best', 'btn-retry', 'screen-start', 'screen-over', 'mm-earn', 'mm-credits-pill', 'mm-lvl-easy', 'mm-lvl-medium', 'mm-lvl-hard']) {
+    assert.ok(memo.includes('id="' + id + '"'), 'ID ' + id);
+  }
+  assert.ok(memo.includes('prism_reflex_credits'), 'credits partages avec Prism Reflex');
+  assert.ok(memo.includes('prism_memo_top'), 'record persistant');
+  assert.ok(memo.includes('repeat(' + "' + cfg.cols"), 'grille generee dynamiquement');
+  const m = memo.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(m, 'script inline extrait');
+  const os = require('os');
+  const tmp = path2.join(os.tmpdir(), 'memo-check-' + Date.now() + '.js');
+  fs.writeFileSync(tmp, m[1], 'utf8');
+  const out = require('child_process').spawnSync(process.execPath, ['--check', tmp]);
+  fs.unlinkSync(tmp);
+  assert.strictEqual(out.status, 0, 'syntaxe JS du jeu valide');
+  const manifest = fs.readFileSync(path2.join(__dirname, '..', 'manifest.webmanifest'), 'utf8');
+  assert.ok(manifest.includes('memo.html'), 'raccourci Memo dans le manifest');
+  const sw = fs.readFileSync(path2.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(sw.includes("'./memo.html'"), 'memo.html dans le shell du SW');
+});
+
+test('v79 : polish professionnel (CSS)', () => {
+  const fs = require('fs');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(css.includes('backdrop-filter: blur(16px)'), 'tabbar en verre');
+  assert.ok(/\.tab-ico \{[^}]*width: 26px/.test(css), 'icones de tabbar uniformes');
+  assert.ok(css.includes('prefers-reduced-motion'), 'accessibilite mouvement reduit');
+  assert.ok(css.includes(':focus-visible'), 'focus rings coherents');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('btn-quick-memo'), 'tuile rapide Memo');
+  assert.ok(/v\d+/.test(html), 'badge version generique');
 });
 
 test('v73 : cha\u00eene de mod\u00e8les de secours (moteur gratuit)', () => {
