@@ -86,6 +86,8 @@
     var reader = response.body.getReader();
     var decoder = new TextDecoder('utf-8');
     var buffer = '';
+    var lastFinishReason = null;
+    var sawDone = false;
 
     try {
       while (true) {
@@ -96,8 +98,14 @@
         buffer = lines.pop();
         for (var i = 0; i < lines.length; i++) {
           var parsed = parser.parseSseLine(lines[i]);
-          if (parsed.type === 'delta') onDelta(parsed.content);
-          else if (parsed.type === 'done') return;
+          if (parsed.type === 'delta') {
+            if (parsed.finishReason) lastFinishReason = parsed.finishReason;
+            onDelta(parsed.content);
+          } else if (parsed.type === 'finish') {
+            lastFinishReason = parsed.finishReason;
+          } else if (parsed.type === 'done') {
+            sawDone = true;
+          }
         }
       }
     } catch (err) {
@@ -106,8 +114,32 @@
     }
   }
 
+  var FALLBACK_MODEL = 'mistral-small-latest';
+
+  function pickFallbackModel(model) {
+    var m = String(model || '').trim();
+    if (!m || m === FALLBACK_MODEL) return null;
+    return FALLBACK_MODEL;
+  }
+
+  function durationLabel(ms) {
+    var n = Number(ms);
+    if (!isFinite(n) || n < 0) return '';
+    if (n < 60000) {
+      var s = Math.round(n / 100) / 10;
+      return String(s).replace('.', ',') + ' s';
+    }
+    var mins = Math.floor(n / 60000);
+    var secs = Math.round((n - mins * 60000) / 1000);
+    if (secs >= 60) { mins += 1; secs -= 60; }
+    return mins + ' min ' + (secs < 10 ? '0' : '') + secs;
+  }
+
   var api = {
     ENDPOINT: ENDPOINT,
+    FALLBACK_MODEL: FALLBACK_MODEL,
+    pickFallbackModel: pickFallbackModel,
+    durationLabel: durationLabel,
     streamChat: streamChat,
     classifyHttpError: classifyHttpError,
     classifyException: classifyException,

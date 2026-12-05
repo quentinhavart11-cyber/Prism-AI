@@ -596,6 +596,55 @@ test('jeu.html : script syntaxiquement valide et IDs essentiels présents', () =
   assert.ok(html.includes('prism_flame_top'), 'top scores persistants');
 });
 
+
+console.log('\n— Performance IA v60 —');
+
+test('durationLabel : chrono lisible en français', () => {
+  assert.strictEqual(M.durationLabel(800), '0,8 s');
+  assert.strictEqual(M.durationLabel(1234), '1,2 s');
+  assert.strictEqual(M.durationLabel(0), '0 s');
+  assert.strictEqual(M.durationLabel(65000), '1 min 05');
+  assert.strictEqual(M.durationLabel(-1), '');
+  assert.strictEqual(M.durationLabel(undefined), '');
+});
+
+test('pickFallbackModel : repli uniquement hors modèle de secours', () => {
+  assert.strictEqual(M.pickFallbackModel('codestral-latest'), 'mistral-small-latest');
+  assert.strictEqual(M.pickFallbackModel('mistral-large-latest'), 'mistral-small-latest');
+  assert.strictEqual(M.pickFallbackModel('mistral-small-latest'), null);
+  assert.strictEqual(M.pickFallbackModel(''), null);
+  assert.strictEqual(M.pickFallbackModel(undefined), null);
+});
+
+test('parseSseLine : finish_reason exposé pour l’auto-continue', () => {
+  const r = P.parseSseLine('data: {"choices":[{"delta":{},"finish_reason":"length"}]}');
+  assert.strictEqual(r.type, 'finish');
+  assert.strictEqual(r.finishReason, 'length');
+  const r2 = P.parseSseLine('data: {"choices":[{"delta":{"content":"a"},"finish_reason":"length"}]}');
+  assert.strictEqual(r2.type, 'delta');
+  assert.strictEqual(r2.finishReason, 'length');
+  const r3 = P.parseSseLine('data: {"choices":[{"delta":{"content":"a"},"finish_reason":null}]}');
+  assert.strictEqual(r3.type, 'delta');
+  assert.strictEqual(r3.finishReason, null);
+});
+
+test('chrono affiché dans les bulles (bubbleTimeLabel + responseMs)', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('function bubbleTimeLabel'), 'bubbleTimeLabel présent');
+  assert.ok(app.includes('responseMs'), 'responseMs enregistré');
+  assert.ok(app.includes("bubbleTimeLabel(message) + '</div>'"), 'bulle utilise bubbleTimeLabel');
+});
+
+test('failover + auto-continue branchés dans le turn cloud', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('async function streamCloudTurn'), 'streamCloudTurn présent');
+  assert.ok(app.includes("M.pickFallbackModel(model)"), 'failover appelé');
+  assert.ok(app.includes("finishReason === 'length'"), 'auto-continue déclenché');
+  assert.ok(app.includes('streamCloudTurn(conversation, bodyEl, conversation.model, 0)'), 'runTurn routé');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

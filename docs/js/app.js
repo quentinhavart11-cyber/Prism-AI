@@ -88,6 +88,15 @@
     }
   }
 
+  function bubbleTimeLabel(message) {
+    var label = formatTime(message.createdAt);
+    if (message && message.responseMs && M && typeof M.durationLabel === 'function') {
+      var d = M.durationLabel(message.responseMs);
+      if (d) label += ' \u00b7 ' + d;
+    }
+    return label;
+  }
+
   function formatDate(ts) {
     try {
       var d = new Date(ts);
@@ -168,7 +177,7 @@
       '<div class="bubble-body" data-msg-index="' + message._index + '">' +
       segmentsHtml(message.content, isStreamingMessage) +
       '</div>' +
-      (message.createdAt && !isStreamingMessage ? '<div class="bubble-time">' + formatTime(message.createdAt) + '</div>' : '') +
+      (message.createdAt && !isStreamingMessage ? '<div class="bubble-time">' + bubbleTimeLabel(message) + '</div>' : '') +
       actions + quick + '</div>';
   }
 
@@ -587,7 +596,7 @@
     var notes = S.buildImprovementNotes ? S.buildImprovementNotes() : '';
     if (notes) systemContent += ' ' + notes;
     try {
-      systemContent += ' Liens officiels de ton univers : l\u2019app Prism AI est h\u00e9berg\u00e9e \u00e0 https://quentinhavart11-cyber.github.io/Prism-AI/ et le jeu Prism Flame est \u00e0 https://quentinhavart11-cyber.github.io/Prism-AI/jeu.html \u2014 si on te demande un lien pour ouvrir l\u2019app ou le jeu, donne toujours ces adresses compl\u00e8tes.';
+      systemContent += ' Liens utiles : app https://quentinhavart11-cyber.github.io/Prism-AI/ \u00b7 jeu https://quentinhavart11-cyber.github.io/Prism-AI/jeu.html.';
     } catch (e) {}
     try {
       var now = new Date();
@@ -909,6 +918,62 @@
     });
   }
 
+  async function callCloudStream(model, messages, bodyEl) {
+    return M.streamChat({
+      apiKey: S.loadSettings().apiKey,
+      model: model,
+      messages: messages,
+      temperature: S.loadSettings().temperature,
+      signal: state.controller.signal,
+      onDelta: function (chunk) {
+        clearStreamStatus();
+        state.streamingText += chunk;
+        if (bodyEl) {
+          var now = Date.now();
+          if (now - state.lastPersistAt > PERSIST_INTERVAL_MS) {
+            state.messages[state.messages.length - 1].content = state.streamingText;
+            S.saveMessages(state.activeId, state.messages);
+            state.lastPersistAt = now;
+          }
+          updateStreamingBubble();
+        }
+      },
+    });
+  }
+
+  async function streamCloudTurn(conversation, bodyEl, model, attempt) {
+    attempt = attempt || 0;
+    var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
+    var result = null;
+    try {
+      result = await callCloudStream(model, messages, bodyEl);
+    } catch (err) {
+      var errType = err && err.prismaError && err.prismaError.type;
+      var fallbackModel = (errType === 'server' || errType === 'rate_limit') ? M.pickFallbackModel(model) : null;
+      if (fallbackModel && attempt < 1 && state.streaming) {
+        toast('\u26a1 Bascule sur un mod\u00e8le plus rapide\u2026');
+        return streamCloudTurn(conversation, bodyEl, fallbackModel, attempt + 1);
+      }
+      throw err;
+    }
+    var finishReason = result && result.finishReason;
+    if (finishReason === 'length' && attempt < 2 && state.streaming && state.streamingText) {
+      state.statusText = '\u2702\ufe0f R\u00e9ponse longue : je continue\u2026';
+      updateStreamStatus();
+      var continued = messages.slice();
+      continued.push({ role: 'assistant', content: state.streamingText });
+      continued.push({ role: 'user', content: 'Reprends exactement l\u00e0 o\u00f9 tu t\u2019es arr\u00eat\u00e9, sans r\u00e9p\u00e9ter ce qui a d\u00e9j\u00e0 \u00e9t\u00e9 \u00e9crit.' });
+      try {
+        await callCloudStream(model, continued, bodyEl);
+      } catch (err2) {
+        if (err2 && err2.prismaError && err2.prismaError.type === 'cancelled') {
+          throw err2;
+        }
+        toast('Suite de la r\u00e9ponse interrompue \u2014 demande \u00ab Continue \u00bb pour la compl\u00e9ter.');
+      }
+    }
+  }
+
   async function sendCurrentInput() {
     if (state.streaming) {
       if (state.controller) state.controller.abort();
@@ -962,6 +1027,8 @@
     state.lastPersistAt = Date.now();
     state.controller = new AbortController();
 
+    var turnStart = Date.now();
+
     var bodyEl = null;
     try {
       var lastBubble = $('message-list').querySelector('.bubble--assistant:last-child .bubble-body');
@@ -980,30 +1047,14 @@
       } else if (settings.agentMode) {
         await runAgentTurn(conversation, settings);
       } else {
-        await M.streamChat({
-        apiKey: settings.apiKey,
-        model: conversation.model,
-        messages: buildApiMessages(conversation, state.messages.slice(0, -1)),
-        temperature: settings.temperature,
-        signal: state.controller.signal,
-        onDelta: function (chunk) {
-          clearStreamStatus();
-          state.streamingText += chunk;
-          if (bodyEl) {
-            var now = Date.now();
-            if (now - state.lastPersistAt > PERSIST_INTERVAL_MS) {
-              state.messages[state.messages.length - 1].content = state.streamingText;
-              S.saveMessages(state.activeId, state.messages);
-              state.lastPersistAt = now;
-            }
-            updateStreamingBubble();
-          }
-        },
-        });
+        await streamCloudTurn(conversation, bodyEl, conversation.model, 0);
       }
 
       var finalIdx = lastAssistantIndex();
-      if (finalIdx >= 0) state.messages[finalIdx].content = state.streamingText;
+      if (finalIdx >= 0) {
+        state.messages[finalIdx].content = state.streamingText;
+        if (!state.messages[finalIdx].responseMs) state.messages[finalIdx].responseMs = Date.now() - turnStart;
+      }
       sealPendingToolMessage();
       S.saveMessages(state.activeId, state.messages);
       S.touchConversation(state.activeId);

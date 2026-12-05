@@ -54,7 +54,10 @@
       var choice = chunk && chunk.choices && chunk.choices[0];
       var delta = choice && choice.delta;
       var content = delta && typeof delta.content === 'string' ? delta.content : '';
-      return content ? { type: 'delta', content: content } : { type: 'ignored' };
+      var finishReason = choice && typeof choice.finish_reason === 'string' ? choice.finish_reason : null;
+      if (content) return { type: 'delta', content: content, finishReason: finishReason };
+      if (finishReason) return { type: 'finish', finishReason: finishReason };
+      return { type: 'ignored' };
     } catch (e) {
       return { type: 'ignored' };
     }
