@@ -92,6 +92,17 @@
       box-shadow: 0 8px 30px rgba(255, 209, 102, 0.25);
     }
     .ach-toast.hidden { opacity: 0; pointer-events: none; }
+    .daily {
+      border-color: #ffd166;
+      color: #ffd166;
+      font-size: 13px;
+      width: 100%;
+      max-width: 320px;
+      line-height: 1.35;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .daily span { font-size: 11px; color: #d8cdbd; font-weight: normal; }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
@@ -125,6 +136,7 @@
       <button class="btn ghost" data-diff="intense" type="button">⚡ Intense</button>
     </div>
     <button class="btn" id="btn-play">JOUER</button>
+    <button class="btn ghost daily" id="btn-daily" type="button"></button>
     <p class="best" id="start-best"></p>
     <div class="top-scores" id="top-scores"></div>
     <div class="ach-list" id="ach-list"></div>
@@ -176,6 +188,7 @@
     overTop: document.getElementById('over-top'),
     achList: document.getElementById('ach-list'),
     achToast: document.getElementById('ach-toast'),
+    dailyBox: document.getElementById('btn-daily'),
   };
 
   var STATE = { MENU: 0, PLAY: 1, PAUSE: 2, OVER: 3 };
@@ -246,10 +259,12 @@
     powerups = [];
     particles = [];
     score = 0;
-    lives = 3;
+    challenge = pendingChallenge ? todayChallenge : null;
+    lives = challenge && challenge.lives ? challenge.lives : 3;
+    if (challenge && challenge.sizeMul) player.r = Math.max(9, player.r * challenge.sizeMul);
     combo = 0;
     comboTimer = 0;
-    speed = DIFF[difficulty] || 1;
+    speed = (DIFF[difficulty] || 1) * challengeMul('speedMul');
     spawnEmber = 0;
     spawnShard = 0;
     spawnPower = 7;
@@ -318,7 +333,7 @@
   /* ---------- Exploits ---------- */
   var KEY_STATS = 'prism_flame_stats';
   var KEY_ACH = 'prism_flame_ach';
-  var gStats = { games: 0, powerups: 0, maxCombo: 0, bestScore: 0 };
+  var gStats = { games: 0, powerups: 0, maxCombo: 0, bestScore: 0, dailyWins: 0 };
   var unlocked = [];
   try {
     var savedStats = JSON.parse(localStorage.getItem(KEY_STATS) || '{}');
@@ -327,6 +342,7 @@
       gStats.powerups = Number(savedStats.powerups) || 0;
       gStats.maxCombo = Number(savedStats.maxCombo) || 0;
       gStats.bestScore = Number(savedStats.bestScore) || 0;
+      gStats.dailyWins = Number(savedStats.dailyWins) || 0;
     }
     var savedAch = JSON.parse(localStorage.getItem(KEY_ACH) || '[]');
     if (Array.isArray(savedAch)) unlocked = savedAch.filter(function (a) { return typeof a === 'string'; });
@@ -340,6 +356,7 @@
     { id: 'power1', icon: '🛡️', label: 'Premier bonus' },
     { id: 'power15', icon: '🎒', label: '15 bonus' },
     { id: 'combo10', icon: '\u26A1', label: 'Combo de 10' },
+    { id: 'daily', icon: '📅', label: 'Défi du jour réussi' },
   ];
 
   function saveAch() {
@@ -376,6 +393,7 @@
       power1: gStats.powerups >= 1,
       power15: gStats.powerups >= 15,
       combo10: gStats.maxCombo >= 10,
+      daily: gStats.dailyWins >= 1,
     };
     for (var i = 0; i < ACHIEVEMENTS.length; i++) {
       var ach = ACHIEVEMENTS[i];
@@ -397,6 +415,40 @@
       html += '<span class="' + (got ? 'ach-got' : 'ach-locked') + '">' + ach.icon + ' ' + escName(ach.label) + (got ? ' \u2705' : '') + '</span>';
     }
     container.innerHTML = html;
+  }
+
+  /* ---------- Défi du jour ---------- */
+  var KEY_DAILY = 'prism_flame_daily';
+  var CHALLENGES = [
+    { id: 'double', icon: '🔥', label: 'Braises doubles', desc: '2x plus de braises, points x2 !', spawnMul: 0.55, scoreMul: 2 },
+    { id: 'slow', icon: '🍂', label: 'Braises lentes', desc: 'Tout tombe lentement… mais 1 seule vie, points x1,5.', speedMul: 0.75, lives: 1, scoreMul: 1.5 },
+    { id: 'shards', icon: '🌪️', label: 'Pluie d’éclats', desc: 'Plus d’éclats noirs, mais 2x plus de bonus !', shardMul: 0.6, powerMul: 0.5, scoreMul: 1.5 },
+    { id: 'tiny', icon: '💧', label: 'Petit joueur', desc: 'Ta goutte est plus petite. Points x2 !', sizeMul: 0.7, scoreMul: 2 },
+  ];
+  var dayIndex = Math.floor(Date.now() / 86400000);
+  var todayChallenge = CHALLENGES[dayIndex % CHALLENGES.length];
+  var pendingChallenge = false;
+  var challenge = null;
+  var dailyBest = { day: dayIndex, best: 0 };
+  try {
+    var savedDaily = JSON.parse(localStorage.getItem(KEY_DAILY) || '{}');
+    if (savedDaily && Number(savedDaily.day) === dayIndex) {
+      dailyBest = { day: dayIndex, best: Number(savedDaily.best) || 0 };
+    }
+  } catch (e) {}
+
+  function saveDailyBest() {
+    try { localStorage.setItem(KEY_DAILY, JSON.stringify(dailyBest)); } catch (e) {}
+  }
+
+  function challengeMul(name) {
+    return challenge && challenge[name] ? challenge[name] : 1;
+  }
+
+  function refreshDailyBox() {
+    if (!el.dailyBox) return;
+    var suffix = dailyBest.best > 0 ? ' · Record du jour : ' + dailyBest.best : '';
+    el.dailyBox.innerHTML = todayChallenge.icon + ' <b>Défi du jour : ' + escName(todayChallenge.label) + '</b><br><span>' + escName(todayChallenge.desc) + suffix + '</span>';
   }
 
   /* ---------- Records ---------- */
@@ -472,19 +524,19 @@
     spawnPower -= dt;
     if (spawnEmber <= 0) {
       embers.push({ x: Math.random() * (W - 60) + 30, y: -30, vy: (150 + 90 * speed) * (DIFF[difficulty] || 1), r: 11, bob: Math.random() * Math.PI * 2 });
-      spawnEmber = Math.max(0.32, (0.9 - 0.07 * speed) / (DIFF[difficulty] || 1));
+      spawnEmber = Math.max(0.32, (0.9 - 0.07 * speed) / (DIFF[difficulty] || 1)) * challengeMul('spawnMul');
     }
     if (spawnShard <= 0) {
       var count = speed > 5 && Math.random() < 0.35 ? 2 : 1;
       for (var i = 0; i < count; i++) {
         shards.push({ x: Math.random() * (W - 50) + 25, y: -40, vy: (210 + 110 * speed) * (DIFF[difficulty] || 1), r: 13, rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 5 });
       }
-      spawnShard = Math.max(0.5, (1.6 - 0.13 * speed) / (DIFF[difficulty] || 1));
+      spawnShard = Math.max(0.5, (1.6 - 0.13 * speed) / (DIFF[difficulty] || 1)) * challengeMul('shardMul');
     }
     if (spawnPower <= 0) {
       var type = POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)];
       powerups.push({ x: Math.random() * (W - 60) + 30, y: -30, vy: 120 + 60 * speed, r: 16, type: type, bob: Math.random() * Math.PI * 2 });
-      spawnPower = 9 + Math.random() * 5;
+      spawnPower = (9 + Math.random() * 5) * challengeMul('powerMul');
     }
   }
 
@@ -544,7 +596,7 @@
         if (combo > gStats.maxCombo) gStats.maxCombo = combo;
         comboTimer = 2.2;
         var mult = Math.min(5, 1 + Math.floor(combo / 4));
-        score += (fx.dbl > 0 ? 2 : 1) * mult;
+        score += Math.round((fx.dbl > 0 ? 2 : 1) * mult * challengeMul('scoreMul'));
         player.glow = 1;
         burst(obj.x, obj.y, ['#ffd166', '#ff8c42', '#e63946'], 14, 190);
         beep(520 + combo * 24, 0.12, 'triangle', 0.07);
@@ -766,7 +818,9 @@
   /* ---------- États ---------- */
   function startGame() {
     resetGame();
+    pendingChallenge = false;
     state = STATE.PLAY;
+    if (challenge) showCombo('📅 DÉFI', challenge.label);
     el.start.classList.add('hidden');
     el.over.classList.add('hidden');
     el.pause.classList.add('hidden');
@@ -780,8 +834,13 @@
     el.overScore.textContent = String(score);
     gStats.games++;
     if (score > gStats.bestScore) gStats.bestScore = score;
+    if (challenge && score >= 100) {
+      gStats.dailyWins++;
+      if (score > dailyBest.best) { dailyBest = { day: dayIndex, best: score }; saveDailyBest(); }
+    }
     checkAchievements();
     saveGStats();
+    challenge = null;
     var isRecord = score > 0 && recordScore(score, difficulty);
     if (isRecord && navigator.vibrate) navigator.vibrate([60, 40, 60]);
     if (score > best) { best = score; try { localStorage.setItem(KEY_BEST, String(best)); } catch (e) {} }
@@ -829,6 +888,10 @@
     });
   }
   document.getElementById('btn-play').addEventListener('click', startGame);
+  document.getElementById('btn-daily').addEventListener('click', function () {
+    pendingChallenge = true;
+    startGame();
+  });
   document.getElementById('btn-retry').addEventListener('click', startGame);
   document.getElementById('btn-share').addEventListener('click', shareScore);
   document.getElementById('btn-pause').addEventListener('click', pauseGame);
@@ -847,6 +910,7 @@
     refreshBest();
     renderTop(el.topScores);
     renderAch(el.achList);
+    refreshDailyBox();
   });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && state === STATE.PLAY) pauseGame();
@@ -858,6 +922,7 @@
   refreshBest();
   renderTop(el.topScores);
   renderAch(el.achList);
+  refreshDailyBox();
   refreshSoundButton();
   requestAnimationFrame(frame);
 })();

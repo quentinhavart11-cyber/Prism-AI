@@ -462,6 +462,14 @@ test('jeu : exploits présents dans jeu.html', () => {
   assert.ok(html.indexOf('ach-list') !== -1);
 });
 
+test('jeu : défi du jour présent dans jeu.html', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
+  assert.ok(html.indexOf('prism_flame_daily') !== -1);
+  assert.ok(html.indexOf('btn-daily') !== -1);
+  assert.ok(html.indexOf('CHALLENGES') !== -1);
+});
+
 test('theme auto : option disponible', () => {
   assert.strictEqual(S.themeById('auto').id, 'auto');
   assert.ok(S.THEME_OPTIONS.some((t) => t.id === 'auto'));
