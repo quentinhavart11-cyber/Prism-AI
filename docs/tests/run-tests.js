@@ -1358,7 +1358,7 @@ test('v98 : 5 missions maximum sur l accueil', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const n = (html.match(/demo-chip demo-card/g) || []).length;
   assert.strictEqual(n, 5, 'exactement 5 cartes de mission');
-  assert.ok(html.includes('Devoirs guid\u00e9s') && html.includes('Cr\u00e9er un jeu') && html.includes('Coder &amp; d\u00e9bugger') && html.includes('Analyser une photo') && html.includes('Apprendre'), 'les 5 missions fusionn\u00e9es');
+  assert.ok(html.includes('Devoirs guid\u00e9s') && html.includes('Cr\u00e9er un jeu') && html.includes('Coder &amp; d\u00e9boguer') && html.includes('Analyser une photo') && html.includes('Apprendre'), 'les 5 missions fusionn\u00e9es');
   assert.ok(!html.includes('Traduire une photo') && !html.includes('Calcul r\u00e9el'), 'anciennes cartes fusionn\u00e9es supprim\u00e9es');
   assert.ok(html.includes('data-attach-prompt'), 'carte photo garde son prompt pr\u00e9-rempli');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionn\u00e9');
