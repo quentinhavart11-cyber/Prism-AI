@@ -2025,6 +2025,27 @@ test('v137 : finitions professionnelles - puce mode jamais tronquee, chips en ra
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionn\u00e9');
 });
 
+test('v138 : cibles tactiles professionnelles - boutons 44 px, espacements aeres, micro a cote d envoyer', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(css.includes('v138 : cibles tactiles'), 'section v138 pr\u00e9sente');
+  assert.ok(css.includes('.topbar .icon-btn { width: 44px; height: 44px;'), 'boutons topbar 44 px');
+  assert.ok(css.includes('.composer-media .icon-btn, .composer-actions .icon-btn { width: 40px; height: 40px;'), 'ic\u00f4nes m\u00e9dia 40 px');
+  assert.ok(css.includes('.composer .send-btn { width: 44px; height: 44px;'), 'bouton envoyer 44 px');
+  assert.ok(css.includes('.quick-chip { padding: 9px 14px;'), 'chips de suggestion agrandies');
+  assert.ok(css.includes('.tab-ico { font-size: 19px;'), 'onglets du bas agrandis');
+  assert.ok(css.includes('.icon-btn:active { transform: scale(0.92); }'), 'retour visuel d appui sur tous les boutons');
+  const actionsIdx = html.indexOf('composer-actions');
+  const voiceIdx = html.indexOf('id="btn-voice"');
+  const sendIdx = html.indexOf('id="btn-send"');
+  assert.ok(actionsIdx > -1 && voiceIdx > actionsIdx && voiceIdx < sendIdx, 'micro d\u00e9plac\u00e9 \u00e0 c\u00f4t\u00e9 du bouton envoyer');
+  assert.ok(html.includes('chip-mode-caret'), 'chevron sur la puce Mode');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionn\u00e9');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionn\u00e9');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
