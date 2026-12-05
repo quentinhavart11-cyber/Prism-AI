@@ -1819,8 +1819,8 @@
         location.hash = '#/conversations';
       });
     }
-    var topTitle = $('topbar-title');
-    if (topTitle) {
+    var brandZone = $('brand');
+    if (brandZone) {
       topTitle.addEventListener('click', function () {
         if (location.hash.indexOf('#/chat/') === 0) {
           if (state.streaming) {

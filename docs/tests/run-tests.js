@@ -685,7 +685,7 @@ test('Export ZIP direct dans la conversation', () => {
 test('Interface v65 : héro du chat et corrections barre de saisie', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  for (const cls of ['hero-greet', 'hero-orb', 'hero-title', 'demo-grid', 'demo-card']) {
+  for (const cls of ['hero-greet', 'hero-prism', 'hero-title', 'demo-grid', 'demo-card']) {
     assert.ok(html.includes(cls), 'clé présente : ' + cls);
   }
   assert.ok((html.match(/data-prompt=/g) || []).length >= 5, '5 missions proposées');
@@ -964,6 +964,32 @@ test('v74 : Le Prisme - rayons, toggle, memoire vivante', () => {
   assert.ok(css.includes('.prism-memory'), 'styles memoire');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
+});
+
+test('v75 : identite Prisme - icone conceptuelle partout, brand cliquable', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('icons/icon.svg'), 'favicon SVG');
+  assert.ok(html.includes('icons/icon-192.png'), 'favicon PNG 192');
+  assert.ok(html.includes('icons/apple-touch-icon.png'), 'apple-touch-icon');
+  assert.ok(html.includes('icons/icon-512.png'), 'og:image + logos PNG');
+  assert.ok(!html.includes('icons/logo.png'), 'ancien logo retire de index');
+  assert.ok(html.includes('class="brand-logo"') && html.includes('viewBox="0 0 512 512"'), 'brand en SVG vectoriel');
+  assert.ok(html.includes('hero-prism'), 'heros prismatique anime');
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.webmanifest'), 'utf8'));
+  const icons = JSON.stringify(manifest.icons);
+  assert.ok(icons.includes('icon-192.png') && icons.includes('icon-512.png'), 'manifest 192/512');
+  assert.ok(icons.includes('maskable-512.png'), 'icone maskable');
+  assert.ok(!icons.includes('logo.png'), 'manifest sans ancien logo');
+  const jeu = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
+  assert.ok(jeu.includes('icons/apple-touch-icon.png'), 'jeu.html icone');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes("var brandZone = $('brand');"), 'brand entier cliquable');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(css.includes('.hero-prism') && css.includes('hpRay'), 'styles heros prisme');
+  assert.ok(css.includes('.brand { cursor: pointer'), 'brand pointer');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(sw.includes('icon-192.png') && sw.includes('icon-512.png'), 'sw shell icons');
 });
 
 console.log('\n========================================');

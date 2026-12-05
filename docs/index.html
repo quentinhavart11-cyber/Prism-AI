@@ -8,15 +8,16 @@
   <meta property="og:description" content="Assistant IA gratuit, sans clé, sans compte : code exécuté pour de vrai, recherche web, mode prof — et le jeu Prism Reflex ⚡">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://quentinhavart11-cyber.github.io/Prism-AI/">
-  <meta property="og:image" content="https://quentinhavart11-cyber.github.io/Prism-AI/icons/logo.png">
+  <meta property="og:image" content="https://quentinhavart11-cyber.github.io/Prism-AI/icons/icon-512.png">
   <meta name="color-scheme" content="dark">
   <link rel="preconnect" href="https://text.pollinations.ai" crossorigin>
   <link rel="dns-prefetch" href="https://text.pollinations.ai">
   <meta name="theme-color" content="#0b0b12">
   <title>Prism AI</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/png" href="icons/logo.png">
-  <link rel="apple-touch-icon" href="icons/logo.png">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://text.pollinations.ai" crossorigin>
@@ -33,7 +34,16 @@
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
     </button>
     <div class="brand" id="brand">
-      <img class="brand-logo" src="icons/logo.png" alt="Logo Prism AI" width="28" height="28">
+      <svg class="brand-logo" viewBox="0 0 512 512" width="28" height="28" aria-hidden="true">
+        <rect width="512" height="512" rx="110" fill="#0b0b12"/>
+        <path d="M14 226 L140 230 L140 236 L14 244 Z" fill="#ffffff" opacity="0.55"/>
+        <g stroke-linecap="round" stroke-width="14" fill="none">
+          <line x1="199" y1="182" x2="468" y2="114" stroke="#ffd166"/>
+          <line x1="224" y1="236" x2="484" y2="236" stroke="#4cc9f0"/>
+          <line x1="249" y1="290" x2="468" y2="358" stroke="#b388ff"/>
+        </g>
+        <path d="M180 128 L92 330 L268 330 Z" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.95" stroke-width="9" stroke-linejoin="round"/>
+      </svg>
       <h1 class="brand-title" id="topbar-title">Prism AI</h1>
     </div>
     <button class="icon-btn hidden" id="btn-share-conv" aria-label="Partager la conversation">
@@ -59,7 +69,7 @@
   <main id="main">
     <section id="view-conversations" class="view" aria-label="Conversations">
       <div id="onboarding" class="onboarding hidden">
-        <img class="onboarding-logo" src="icons/logo.png" alt="Logo Prism AI" width="84" height="84">
+        <img class="onboarding-logo" src="icons/icon-512.png" alt="Logo Prism AI" width="84" height="84">
         <h2>Bienvenue sur Prism 👋</h2>
         <p>Ton assistant IA qui code, explique et <strong>exécute réellement le code</strong>. Choisis ton mode :</p>
         <button class="btn-primary" id="btn-onboarding-local" type="button">🚀 Commencer maintenant <span class="btn-note">gratuit, sans clé, sans installation — réponses en ligne</span></button>
@@ -113,7 +123,17 @@
       </button>
       <div id="chat-empty" class="chat-empty hidden">
         <div class="hero-greet">
-          <div class="hero-orb" aria-hidden="true"><span class="hero-orb-core"></span></div>
+          <div class="hero-prism" aria-hidden="true">
+            <svg viewBox="0 0 512 512" width="72" height="72">
+              <path class="hp-beam" d="M20 235 L150 231 L150 239 L20 245 Z" fill="#ffffff"/>
+              <g stroke-linecap="round" stroke-width="16" fill="none">
+                <line class="hp-ray r1" x1="199" y1="182" x2="468" y2="114" stroke="#ffd166"/>
+                <line class="hp-ray r2" x1="224" y1="236" x2="484" y2="236" stroke="#4cc9f0"/>
+                <line class="hp-ray r3" x1="249" y1="290" x2="468" y2="358" stroke="#b388ff"/>
+              </g>
+              <path d="M180 128 L92 330 L268 330 Z" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.95" stroke-width="9" stroke-linejoin="round"/>
+            </svg>
+          </div>
           <h2 class="hero-title">Salut, moi c'est <span class="hero-name">Prism</span> <span class="hero-wave">👋</span></h2>
           <p class="hero-sub">La seule IA qui <strong>réfracte</strong> chaque question en rayons : <strong>Réponse</strong> · <strong>Pourquoi</strong> · <strong>Action</strong>. Elle code, exécute et livre. Choisis une mission ou écris ta demande.</p>
         </div>
@@ -308,12 +328,12 @@
         <h2>Problèmes courants</h2>
         <p class="hint">» « Clé API refusée » : la clé est incomplète ou expirée — recolle-la.<br>» « Pas de connexion réseau » : vérifie Internet.<br>» « Trop de requêtes » : patiente 1 minute.<br>» « Serveur IA (code 402) » : ton compte cloud n'a pas de crédits activés — active le plan gratuit sur la console du fournisseur (lien dans Réglages), ou passe en mode sans compte.<br>» Page blanche : recharge 2 fois la page (mise à jour).</p>
       </div>
-      <p class="version-badge">Prism AI · v74 · moteur gratuit en ligne · installable (PWA) · sans clé, sans compte</p>
+      <p class="version-badge">Prism AI · v75 · moteur gratuit en ligne · installable (PWA) · sans clé, sans compte</p>
     </section>
 
     <section id="view-download" class="view hidden" aria-label="Télécharger l'application">
       <div class="settings-card settings-card--hero dl-hero">
-        <img class="dl-logo" src="icons/logo.png" alt="Logo Prism AI" width="96" height="96">
+        <img class="dl-logo" src="icons/icon-512.png" alt="Logo Prism AI" width="96" height="96">
         <h2>Installe Prism sur ton appareil 📲</h2>
         <p class="card-sub">Une vraie app sur ton écran d'accueil : plein écran, sans barre de navigateur, démarrage instantané.</p>
         <button class="btn-primary" id="btn-install-pwa" type="button">📲 Installer maintenant</button>
