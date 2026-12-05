@@ -162,8 +162,16 @@
         (message.createdAt ? '<span class="bubble-time">' + formatTime(message.createdAt) + '</span>' : '') +
         '<div class="bubble-actions"><button class="copy-msg user-copy" type="button" data-user-copy="' + message._index + '">Copier</button></div>' + '</div>';
     }
+    var hasCode = false;
+    try {
+      var segsChk = P.parseMessage(message.content || '', {});
+      for (var sc = 0; sc < segsChk.length; sc++) {
+        if (segsChk[sc].code !== undefined && segsChk[sc].code !== null) { hasCode = true; break; }
+      }
+    } catch (eChk) { hasCode = false; }
     var actions = (!isStreamingMessage && message.content && message.content.trim()) ?
       '<div class="bubble-actions"><button class="copy-msg" type="button" data-copy-full="1">Copier</button>' +
+      (hasCode ? '<button class="copy-msg" type="button" data-zip-msg="1" aria-label="Exporter ces fichiers en ZIP">💾 ZIP</button>' : '') +
       '<button class="copy-msg" type="button" data-speak="1" aria-label="Lire à voix haute">🔊</button>' +
       '<button class="copy-msg regen-btn" type="button" data-regen="1">R\u00e9g\u00e9n\u00e9rer</button>' +
       '<button class="fb-btn" type="button" data-fb="up" data-msg-index="' + message._index + '" aria-label="Bonne r\u00e9ponse">\uD83D\uDC4D</button>' +
@@ -1608,6 +1616,13 @@
         speakMessage(spBody ? Number(spBody.getAttribute('data-msg-index')) : -1);
         return;
       }
+      var zipBtn = event.target.closest('[data-zip-msg]');
+      if (zipBtn) {
+        var zpBubble = zipBtn.closest('.bubble--assistant');
+        var zpBody = zpBubble ? zpBubble.querySelector('.bubble-body') : null;
+        exportMessageZip(zpBody ? Number(zpBody.getAttribute('data-msg-index')) : -1);
+        return;
+      }
       var copyBtn = event.target.closest('.code-copy');
       if (copyBtn) {
         var codeEl = copyBtn.closest('.codeblock').querySelector('code');
@@ -2220,6 +2235,48 @@
       sync();
       toast(on ? '🛡️ Escouade activée : Architecte → Réalisateur → Vérificateur' : 'Escouade désactivée');
     });
+  }
+
+  function exportMessageZip(index) {
+    var msg = index >= 0 ? state.messages[index] : null;
+    if (!msg || !msg.content) { toast('Rien à exporter.'); return; }
+    var segs = P.parseMessage(msg.content, {});
+    var blocks = [];
+    for (var i = 0; i < segs.length; i++) {
+      if (segs[i].code !== undefined && segs[i].code !== null && String(segs[i].code).trim()) {
+        blocks.push({ lang: String(segs[i].language || 'txt').toLowerCase(), code: segs[i].code });
+      }
+    }
+    if (!blocks.length) { toast('Aucun code à exporter dans cette réponse.'); return; }
+    var extMap = { javascript: '.js', js: '.js', python: '.py', html: '.html', css: '.css', json: '.json', markdown: '.md', bash: '.sh', java: '.java', c: '.c', cpp: '.cpp', typescript: '.ts', xml: '.xml', yaml: '.yml' };
+    var baseMap = { html: 'index', css: 'style', javascript: 'app', js: 'app' };
+    var used = {}, counters = {};
+    var files = {};
+    for (var j = 0; j < blocks.length; j++) {
+      var b = blocks[j];
+      var ext = extMap[b.lang] || '.' + (b.lang || 'txt');
+      var base = baseMap[b.lang] || ('fichier-' + (b.lang || 'txt'));
+      var name = base + ext;
+      if (used[name]) {
+        counters[base] = (counters[base] || 1) + 1;
+        name = base + '-' + counters[base] + ext;
+      }
+      used[name] = true;
+      files[name] = b.code;
+    }
+    var Z = window.PrismZip;
+    if (!Z) { toast('Module ZIP indisponible.'); return; }
+    var data = Z.zip(files);
+    var blob = new Blob([data], { type: 'application/zip' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'prism-projet.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    toast('💾 ' + Object.keys(files).length + ' fichier(s) exporté(s) en ZIP !');
   }
 
   function bindCreditsChip() {

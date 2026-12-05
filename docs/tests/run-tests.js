@@ -674,6 +674,21 @@ test('Prism X : escouade, studio et voix branchés dans app.js', () => {
   assert.ok(src.includes('data-to-studio'), 'ajout au Studio');
 });
 
+test('Export ZIP direct dans la conversation', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(src.includes('exportMessageZip'), 'exportMessageZip');
+  assert.ok(src.includes('data-zip-msg'), 'bouton ZIP dans les bulles');
+  assert.ok(src.includes('prism-projet.zip'), 'nom du téléchargement');
+});
+
+test('jeu : bouton retour à l\u2019IA présent', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
+  assert.ok(html.includes('id="btn-home"'), 'btn-home');
+  assert.ok(html.includes('href="index.html"'), 'lien vers l\'app');
+});
+
 console.log('\n— Performance IA v60 —');
 
 test('durationLabel : chrono lisible en français', () => {

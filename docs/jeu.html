@@ -80,6 +80,7 @@
     background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
   }
   .btn-ghost:active { transform: scale(0.96); }
+  a.btn-ghost { text-decoration: none; display: flex; align-items: center; justify-content: center; }
   .btn-locked { opacity: 0.55; }
   .over-title { font-size: clamp(26px, 7vw, 40px); font-weight: 900; color: #ff5e7e;
     filter: drop-shadow(0 0 14px rgba(255, 94, 126, 0.5)); }
@@ -178,6 +179,7 @@
     <button id="btn-play" class="btn-primary" type="button">▶ MODE CLASSIQUE</button>
     <button id="btn-pro" class="btn-primary btn-pro btn-locked" type="button">🔒 MODE PRO</button>
     <button id="btn-shop" class="btn-ghost" type="button">🛍️ Boutique d'éclats</button>
+    <a id="btn-home" class="btn-ghost" href="index.html">⬅️ Retour à l'IA</a>
     <div class="name-row">
       <input id="player-name" type="text" maxlength="12" placeholder="Ton prénom" autocomplete="off">
     </div>
