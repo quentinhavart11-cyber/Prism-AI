@@ -821,7 +821,8 @@ body:has(#tabbar:not(.hidden)) .view { min-height: calc(100vh - 66px - 76px); }
 .input-bar textarea::placeholder { color: var(--muted); }
 .send-btn {
   flex-shrink: 0;
-  width: 46px; height: 46px;
+  margin-left: auto;
+  width: 48px; height: 48px;
   border: none;
   border-radius: 50%;
   display: inline-flex;
@@ -1756,15 +1757,15 @@ body.theme-day {
   border-color: rgba(var(--accent-rgb), 0.55);
   box-shadow: 0 12px 40px rgba(var(--accent-rgb), 0.18), 0 0 0 3px rgba(var(--accent-rgb), 0.08);
 }
-.composer-field {
+.composer-row {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
 }
 .composer textarea {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: 0;
+  display: block;
+  width: 100%;
   resize: none;
   min-height: 88px;
   max-height: 280px;

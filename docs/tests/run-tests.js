@@ -794,7 +794,7 @@ test('bulle de saisie refonte : composer, outils, hint, glow', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   assert.ok(html.includes('class="composer"'), 'composer présent');
-  assert.ok(html.includes('composer-field'), 'zone de saisie structurée');
+  assert.ok(html.includes('composer-row'), 'zone de saisie structurée (champ au-dessus, boutons dessous)');
   assert.ok(html.includes('composer-tools'), 'rangée outils présente');
   assert.ok(html.includes('composer-hint'), 'indication Entrée présente');
   assert.ok(html.includes('id="message-input"'), 'textarea conservé');
@@ -1119,6 +1119,20 @@ test('v90 : champ vertical + 15 photos maximum', () => {
   assert.ok(app.includes('Math.min(input.scrollHeight, 280)'), 'champ : croissance verticale jusqu a 280px');
   assert.ok(css.includes('.msg-images'), 'grille de photos dans la bulle');
   assert.ok(app.includes('}, 800, 0.72)'), 'photos multiples allegées pour tenir dans la memoire');
+});
+
+test('v91 : composeur vertical et plus utilisable', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const ta = html.slice(html.indexOf('id="message-input"') - 200, html.indexOf('id="message-input"') + 400);
+  assert.ok(ta.includes('<textarea id="message-input" rows="3"'), 'champ de 3 lignes directement dans le composeur');
+  assert.ok(!html.includes('composer-field'), 'ancien alignement horizontal supprime');
+  assert.ok(css.includes('.composer-row {'), 'ligne de boutons sous le champ');
+  assert.ok(/\.composer textarea \{[^}]*width: 100%/.test(css), 'champ pleine largeur');
+  assert.ok(html.indexOf('id="attach-strip"') < html.indexOf('composer-row'), 'bandeau de photos entre champ et boutons');
+  assert.ok(/\.send-btn \{[^}]*margin-left: auto/.test(css), 'bouton envoyer colle a droite');
+  assert.ok(html.includes('id="input-count"') && html.indexOf('input-count') > html.indexOf('composer-tools'), 'compteur dans la barre d outils');
 });
 
 test('v79 : polish professionnel (CSS)', () => {
