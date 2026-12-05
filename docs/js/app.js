@@ -1189,8 +1189,10 @@
     }, 1000);
   }
 
-  function waitFreeSlot(retryAfterSeconds) {
-    var wait = Math.min(45, Math.max(5, Math.ceil(Number(retryAfterSeconds) || 20)));
+  function waitFreeSlot(retryAfterSeconds, attempt) {
+    var caps = [20, 35, 45];
+    var cap = caps[Math.min(Math.max(attempt || 0, 0), caps.length - 1)];
+    var wait = Math.min(cap, Math.max(5, Math.ceil(Number(retryAfterSeconds) || 12)));
     var deadline = Date.now() + wait * 1000;
     stopFreeStatusTimer();
     return new Promise(function (resolve) {
@@ -1252,10 +1254,15 @@
       });
     } catch (err) {
       var type = err && err.prismaError && err.prismaError.type;
-      if (type === 'free_rate' && attempt < 1 && state.streaming) {
-        await waitFreeSlot(err.prismaError.retryAfterSeconds);
+      if (type === 'free_rate' && attempt < 3 && state.streaming) {
+        await waitFreeSlot(err.prismaError.retryAfterSeconds, attempt);
         if (state.controller && state.controller.signal.aborted) throw cancelledError();
         buzz(10);
+        return streamFreeTurn(conversation, settings, attempt + 1);
+      }
+      if (type === 'free_server' && attempt < 3 && state.streaming) {
+        await new Promise(function (resolve) { setTimeout(resolve, 1500); });
+        if (state.controller && state.controller.signal.aborted) throw cancelledError();
         return streamFreeTurn(conversation, settings, attempt + 1);
       }
       throw err;

@@ -1489,7 +1489,21 @@ test('v107 : verificateur de syntaxe du code livre + bouton Reparer', () => {
   assert.ok(app.includes('state.lastSyntaxError = created ? validateHtmlScripts(created) : null;'), 'validation branchee a la fin de stream');
   assert.ok(html.includes('id="repair-bar"') && html.includes('id="btn-repair-code"'), 'barre de reparation dans le HTML');
   assert.ok(app.includes("repairBar.classList.toggle('hidden', !state.lastSyntaxError)"), 'affichage conditionnel de la barre');
-  assert.ok(sw.includes('prism-ai-v107'), 'cache SW v107');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
+test('v108 : resistance a la saturation du moteur gratuit', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const free = fs.readFileSync(path.join(__dirname, '..', 'js', 'free.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/type === 'free_rate' && attempt < 3/.test(app), 'plusieurs essais en cas de saturation');
+  assert.ok(app.includes('waitFreeSlot(err.prismaError.retryAfterSeconds, attempt)'), 'attente progressive avec plafond par essai');
+  assert.ok(app.includes('caps = [20, 35, 45]'), 'plafonds d attente croissants');
+  assert.ok(/type === 'free_server' && attempt < 3/.test(app), 'relance rapide apres erreur serveur passagere');
+  assert.ok(app.includes('setTimeout(resolve, 1500)'), 'delai court avant relance serveur');
+  assert.ok(free.includes('rateLimited'), 'echec rapide quand tout le service est sature');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
 console.log('\n========================================');
