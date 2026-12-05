@@ -1067,6 +1067,24 @@ test('v87 : bouton Appareil photo + micro avec aide', () => {
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
+test('v88 : moteur fiable (mod\u00e8le mort retir\u00e9) + grand champ d\u2019\u00e9criture', () => {
+  const fs = require('fs');
+  const free = fs.readFileSync(path.join(__dirname, '..', 'js', 'free.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const F = require('../js/free.js');
+  assert.ok(!/MODEL_CHAIN\s*=\s*\[[^\]]*mistral/.test(free), 'MODEL_CHAIN sans mod\u00e8le mort');
+  assert.strictEqual(F.chainModel(0), 'openai', 'cha\u00eene v88 : 1er choix vivant');
+  assert.strictEqual(F.chainModel(1), 'openai-fast', 'cha\u00eene v88 : 2e choix vivant');
+  assert.ok(app.includes('Math.min(input.scrollHeight, 240)'), 'champ de chat extensible jusqu\u2019\u00e0 240px');
+  assert.ok(/\.composer textarea \{[^}]*max-height: 240px/s.test(css), 'CSS composer 240px');
+  assert.ok(app.includes('Attends ~30 secondes') || app.includes('R\u00e9essayer'), 'message d\u2019attente clair sur limite gratuite');
+  assert.ok(/v\d+/.test(html), 'badge version generique');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
 test('v79 : polish professionnel (CSS)', () => {
   const fs = require('fs');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
@@ -1083,13 +1101,13 @@ test('v73 : cha\u00eene de mod\u00e8les de secours (moteur gratuit)', () => {
   const F = require('../js/free.js');
   assert.ok(Array.isArray(F.MODEL_CHAIN) && F.MODEL_CHAIN.length >= 3, 'MODEL_CHAIN d\u00e9finie');
   assert.strictEqual(F.chainModel(0), 'openai', 'mod\u00e8le 1');
-  assert.strictEqual(F.chainModel(1), 'mistral', 'mod\u00e8le 2');
-  assert.strictEqual(F.chainModel(2), 'openai-fast', 'mod\u00e8le 3');
-  assert.strictEqual(F.chainModel(9), 'openai-fast', 'hors limite s\u00e9curis\u00e9');
-  const body = F.buildRequestBody([{ role: 'user', content: 'salut' }], 0.5, false, 'mistral');
-  assert.strictEqual(body.model, 'mistral', 'mod\u00e8le pass\u00e9 au body');
-  const url = F.buildGetUrl([{ role: 'user', content: 'salut' }], 'mistral');
-  assert.ok(url.includes('model=mistral'), 'mod\u00e8le pass\u00e9 \u00e0 l\'URL GET');
+  assert.strictEqual(F.chainModel(1), 'openai-fast', 'mod\u00e8le 2');
+  assert.strictEqual(F.chainModel(2), 'openai', 'mod\u00e8le 3');
+  assert.strictEqual(F.chainModel(9), 'openai', 'hors limite s\u00e9curis\u00e9');
+  const body = F.buildRequestBody([{ role: 'user', content: 'salut' }], 0.5, false, 'openai-fast');
+  assert.strictEqual(body.model, 'openai-fast', 'mod\u00e8le pass\u00e9 au body');
+  const url = F.buildGetUrl([{ role: 'user', content: 'salut' }], 'openai-fast');
+  assert.ok(url.includes('model=openai-fast'), 'mod\u00e8le pass\u00e9 \u00e0 l\'URL GET');
 });
 
 test('v73 : temp\u00e9rature adaptative + qualit\u00e9 + perf r\u00e9seau + version', () => {

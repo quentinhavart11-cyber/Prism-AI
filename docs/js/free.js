@@ -1,6 +1,6 @@
 /*
  * Prism AI — moteur IA gratuit en ligne (sans clé, sans inscription, sans installation).
- * Chaîne à 3 tentatives sur une API ouverte compatible OpenAI :
+ * Chaîne à 3 tentatives sur une API ouverte compatible OpenAI (modèles vérifiés vivants) :
  *   1. streaming SSE (premiers mots en quelques secondes) — tolère la phase de
  *      « raisonnement » silencieux des modèles qui réfléchissent longtemps ;
  *   2. réponse JSON complète ;
@@ -11,7 +11,7 @@
 
   var HOST = 'https://text.pollinations.ai';
   var MODEL = 'openai';
-  var MODEL_CHAIN = ['openai', 'mistral', 'openai-fast'];
+  var MODEL_CHAIN = ['openai', 'openai-fast', 'openai'];
   function chainModel(i) { return MODEL_CHAIN[Math.max(0, Math.min(i, MODEL_CHAIN.length - 1))] || MODEL; }
   var REQUEST_TIMEOUT_MS = 75000;
   var OVERALL_TIMEOUT_MS = 150000;
