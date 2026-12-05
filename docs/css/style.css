@@ -3063,3 +3063,6 @@ body.chat-active #view-chat {
   .composer textarea { padding-left: 90px; }
   .composer-tools .chip { height: 24px; padding: 0 9px; font-size: 10.5px; }
 }
+
+/* ---------- v128 : longues conversations fluides ---------- */
+.message-list .bubble { content-visibility: auto; contain-intrinsic-size: auto 96px; }

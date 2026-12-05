@@ -1817,8 +1817,8 @@ test('v127 : composeur une seule ligne (icones dans le champ, focus compact)', (
   assert.ok(css.includes('.composer .send-btn { width: 34px; height: 34px;'), 'bouton envoyer compact dans le champ');
   assert.ok(/\.composer-tools \.chip \{ height: 22px;/.test(css), 'rangee outils ultra-fine');
   assert.ok(html.includes('id="btn-attach"') && html.includes('id="btn-camera"') && html.includes('id="btn-voice"') && html.includes('id="btn-home-chat"') && html.includes('id="btn-mode"') && html.includes('id="input-count"'), 'tous les controles conserves');
-  assert.ok(sw.includes('prism-ai-v127'), 'cache SW v127');
-  assert.ok(/Prism AI \u00b7 v127 \u00b7/.test(html), 'badge v127');
+  assert.ok(sw.includes('prism-ai-v128'), 'cache SW v128');
+  assert.ok(/Prism AI \u00b7 v128 \u00b7/.test(html), 'badge v128');
 });
 
 
