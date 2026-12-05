@@ -2781,6 +2781,8 @@ body.chat-active #main { padding-bottom: 0; }
 body.chat-active #view-chat {
   position: fixed;
   z-index: 6;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   top: var(--topbar-h, 66px);
   left: 0;
   right: 0;
@@ -2818,3 +2820,16 @@ body.chat-active #view-chat {
   font-size: 13.5px;
 }
 .chat-search-bar { padding: 8px 10px 0; }
+
+/* ---------- v97 : accueil scrollable + hero compact sur petit ecran ---------- */
+#view-chat .chat-empty { flex-shrink: 0; }
+@media (max-height: 800px) {
+  .hero-greet { padding: 12px 10px 4px; }
+  .hero-prism { margin: 0 0 6px; }
+  .hero-prism svg { width: 52px; height: 52px; }
+  .hero-title { font-size: 20px; margin: 0 0 6px; }
+  .hero-sub { font-size: 13.5px; }
+  .chat-empty { padding: 8px 4px; gap: 6px; }
+  .demo-grid { gap: 7px; padding: 2px 2px 6px; }
+  .demo-chip { padding: 10px 12px; font-size: 13px; }
+}

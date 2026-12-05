@@ -1337,6 +1337,20 @@ test('v96 : zero verrou de scroll + vue chat fixe solide', () => {
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+
+test('v97 : accueil de conversation scrollable + hero compact', () => {
+  const fs = require('fs');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(/body\.chat-active #view-chat \{[^}]*overflow-y: auto;/.test(css), 'vue chat scrollable si debordement');
+  assert.ok(css.includes('#view-chat .chat-empty { flex-shrink: 0; }'), 'accueil non compresse');
+  assert.ok(css.includes('@media (max-height: 800px)'), 'hero compact sur petits ecrans');
+  assert.ok(!css.includes('overflow: hidden; }\nbody.chat-active'), 'aucun verrou de scroll');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
