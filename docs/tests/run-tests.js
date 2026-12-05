@@ -1380,6 +1380,18 @@ test('v99 : ergonomie intuitive (astuces, confirmation, guide clair)', () => {
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v100 : composeur reorganise (envoi a cote du champ)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(html.includes('composer-main'), 'champ + envoi groupes');
+  assert.ok(html.indexOf('id="btn-send"') < html.indexOf('attach-strip'), 'envoi a cote du champ, avant la rangée d outils');
+  assert.ok(html.includes('composer-media') && html.indexOf('id="btn-attach"') > html.indexOf('composer-media'), 'photo/camera/voix groupes a gauche');
+  assert.ok(html.indexOf('id="btn-mode"') > html.indexOf('composer-tools') && html.indexOf('id="btn-home-chat"') > html.indexOf('composer-tools'), 'accueil + mode dans la barre d outils a droite');
+  assert.ok(css.includes('.composer-main') && css.includes('.composer-media'), 'styles du composeur v100');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
