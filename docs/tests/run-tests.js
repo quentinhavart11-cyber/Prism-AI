@@ -1633,6 +1633,21 @@ test('v115 : moteur auto-adaptatif (decouverte du modele), budget 16k, code jama
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v116 : usage a l infini maitrise (radar de quota, plafond journalier explique, modes illimites)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('var FREE_DAILY_LIMIT = 100;') && app.includes('function getFreeUsage'), 'radar de quota quotidien');
+  assert.ok(app.includes('prism-free-usage') && app.includes('freeUsageKey'), 'compteur par jour (reset UTC)');
+  assert.ok(app.includes("if (settings.engine === 'free' && !imageTurn) bumpFreeUsage();"), 'comptage des reponses gratuites reelles');
+  assert.ok(app.includes("!(err.prismaError.retryAfterSeconds > 300)"), 'pas de boucle d attente inutile sur le plafond du jour');
+  assert.ok(app.includes('Limite du jour du moteur gratuit atteinte'), 'message plafond journalier clair avec alternatives illimitees');
+  assert.ok(app.includes("var CREATIONS_MAX = 60;"), 'stockage de creations double (60)');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

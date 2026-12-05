@@ -90,7 +90,9 @@
       case 'local_download': return "Premi\u00e8re utilisation du mode sans compte : il faut Internet une fois pour t\u00e9l\u00e9charger le mod\u00e8le (~350 Mo). Reconnecte-toi puis r\u00e9essaie.";
       case 'local_runtime': return "Le moteur local a rencontr\u00e9 un probl\u00e8me. R\u00e9essaie, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
       case 'local_timeout': return "Le d\u00e9marrage de l'IA a trop dur\u00e9 (plus de 3 minutes). Appuie sur \u00ab \u21bb R\u00e9essayer \u00bb : la deuxi\u00e8me fois est plus rapide, le mod\u00e8le est d\u00e9j\u00e0 t\u00e9l\u00e9charg\u00e9.";
-      case 'free_rate': return "Le service gratuit est un peu occup\u00e9. Attends " + Math.max(5, Math.ceil(error.retryAfterSeconds || 20)) + " secondes puis r\u00e9essaie.";
+      case 'free_rate': return (error.retryAfterSeconds && error.retryAfterSeconds > 300)
+        ? "Limite du jour du moteur gratuit atteinte (100 r\u00e9ponses/jour, remise \u00e0 z\u00e9ro vers minuit UTC). En attendant : le mode Local dans R\u00e9glages est illimit\u00e9 \u2014 ou reviens plus tard."
+        : "Le service gratuit est un peu occup\u00e9. Attends " + Math.max(5, Math.ceil(error.retryAfterSeconds || 20)) + " secondes puis r\u00e9essaie.";
       case 'free_toobig': return "Demande trop grosse pour le moteur gratuit (limite \u2248 4 000 tokens). Appuie sur \u00ab \u21bb R\u00e9essayer \u00bb : Prism renverra une version all\u00e9g\u00e9e de la conversation.";
       case 'image_rate': return "Le g\u00e9n\u00e9rateur d'images gratuit autorise une image toutes les ~45 secondes \u2014 r\u00e9essaie dans une minute.";
       case 'free_server': return "Le service gratuit n'a pas répondu (3 méthodes essayées). Attends ~30 secondes ou appuie sur « ↻ Réessayer » — ça marche souvent au 2e coup.";
@@ -1406,6 +1408,29 @@
     } catch (eB) { return messages; }
   }
 
+  var FREE_DAILY_LIMIT = 100;
+  function freeUsageKey() {
+    var d = new Date();
+    return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate();
+  }
+  function getFreeUsage() {
+    try {
+      var raw = JSON.parse(localStorage.getItem('prism-free-usage') || 'null');
+      if (raw && raw.day === freeUsageKey()) return Number(raw.count) || 0;
+    } catch (eU) {}
+    return 0;
+  }
+  function bumpFreeUsage() {
+    var count = getFreeUsage() + 1;
+    try { localStorage.setItem('prism-free-usage', JSON.stringify({ day: freeUsageKey(), count: count })); } catch (eU) {}
+    if (count === Math.floor(FREE_DAILY_LIMIT * 0.8)) {
+      toast('\u26A1 Il te reste ~' + (FREE_DAILY_LIMIT - count) + ' r\u00e9ponses gratuites aujourd\u2019hui (remise \u00e0 z\u00e9ro vers minuit UTC). Astuce : le mode Local dans R\u00e9glages est illimit\u00e9.');
+    } else if (count >= FREE_DAILY_LIMIT) {
+      toast('\U0001F4C5 Limite du jour du moteur gratuit atteinte (100/jour). Le mode Local (R\u00e9glages) est illimit\u00e9 et marche m\u00eame sans Internet.');
+    }
+    return count;
+  }
+
   async function streamFreeTurn(conversation, settings, attempt, ultraTrim) {
     attempt = attempt || 0;
     var messages = buildApiMessages(conversation, state.messages.slice(0, -1));
@@ -1442,7 +1467,7 @@
       });
     } catch (err) {
       var type = err && err.prismaError && err.prismaError.type;
-      if (type === 'free_rate' && attempt < 3 && state.streaming) {
+      if (type === 'free_rate' && attempt < 3 && !(err.prismaError.retryAfterSeconds > 300) && state.streaming) {
         await waitFreeSlot(err.prismaError.retryAfterSeconds, attempt);
         if (state.controller && state.controller.signal.aborted) throw cancelledError();
         buzz(10);
@@ -1689,6 +1714,7 @@
       sealPendingToolMessage();
       S.saveMessages(state.activeId, state.messages);
       S.touchConversation(state.activeId);
+      if (settings.engine === 'free' && !imageTurn) bumpFreeUsage();
       buzz(14);
       try {
         var created = extractHtmlCreation(finalIdx >= 0 ? state.messages[finalIdx].content : '');
@@ -2846,7 +2872,7 @@
   /* ---------- Creations : galerie des jeux et sites generes ---------- */
 
   var CREATIONS_KEY = 'prism_creations';
-  var CREATIONS_MAX = 30;
+  var CREATIONS_MAX = 60;
 
   function loadCreations() {
     try {
