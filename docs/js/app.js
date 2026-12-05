@@ -1093,7 +1093,7 @@
   var IMAGE_EDIT_RE = /(modifie|modifi\u00e9|transforme|change|retouche|am\u00e9liore|redessine|refais|variante|version diff\u00e9rente)/i;
   function looksLikeSimpleChat(text) {
     var t = String(text || '').trim();
-    if (!t || t.length > 240) return false;
+    if (!t || t.length > 400) return false;
     if (t.indexOf('```') !== -1 || t.indexOf('http') !== -1 || t.indexOf('<') !== -1) return false;
     return !looksLikeCodeRequest(t) && !looksLikeHomeworkRequest(t) && !looksLikeImageRequest(t);
   }
@@ -3388,9 +3388,10 @@
     if (!bar) return;
     var has = conversationHasSite();
     bar.classList.toggle('hidden', !has);
+    var stitchBusy = !!(state.stitch || stitchArmed);
+    bar.classList.toggle('delivery-busy', has && stitchBusy);
     var btn = $('btn-delivery');
     if (!btn) return;
-    var stitchBusy = !!(state.stitch || stitchArmed);
     var incomplete = has && !state.streaming &&
       (deliveredHtmlIncomplete() || state.lastTruncated || state.lastSyntaxError);
     btn.textContent = stitchBusy

@@ -1745,6 +1745,20 @@ test('v122 : code compact des la source + apercu instantane du site livre', () =
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v123 : barre de livraison mini + voie rapide elargie', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('t.length > 400'), 'voie rapide des 400 caracteres');
+  assert.ok(app.includes("bar.classList.toggle('delivery-busy', has && stitchBusy)"), 'mode mini pendant la reparation auto');
+  assert.ok(css.includes('.delivery-bar.delivery-busy .delivery-label { display: none; }'), 'libelle masque quand la reparation tourne');
+  assert.ok(css.includes('v123 : barre de livraison mini'), 'boutons compactes');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

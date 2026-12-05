@@ -3010,3 +3010,9 @@ body.chat-active #view-chat {
   box-shadow: none;
   border: 1px solid rgba(var(--accent-rgb), 0.35);
 }
+
+/* ---------- v123 : barre de livraison mini + voie rapide ---------- */
+.delivery-label { font-size: 11.5px; }
+.delivery-btn { padding: 6px 11px; font-size: 12px; }
+.delivery-bar.delivery-busy { padding: 5px 10px; }
+.delivery-bar.delivery-busy .delivery-label { display: none; }
