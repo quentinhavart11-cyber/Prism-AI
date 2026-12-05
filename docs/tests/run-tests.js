@@ -1079,7 +1079,7 @@ test('v88 : moteur fiable (mod\u00e8le mort retir\u00e9) + grand champ d\u2019\u
   assert.strictEqual(F.chainModel(0), 'openai', 'cha\u00eene v88 : 1er choix vivant');
   assert.strictEqual(F.chainModel(1), 'openai-fast', 'cha\u00eene v88 : 2e choix vivant');
   assert.ok(app.includes('Math.min(input.scrollHeight, 280)'), 'champ de chat extensible jusqu\u2019\u00e0 280px');
-  assert.ok(/\.composer textarea \{[^}]*min-height: 88px[\s\S]*?max-height: 280px/.test(css), 'CSS composer : 3 lignes visibles, jusqu\u2019\u00e0 280px');
+  assert.ok(/\.composer textarea \{[^}]*max-height: 280px/.test(css), 'CSS composer : croissance jusqu\u2019\u00e0 280px');
   assert.ok(app.includes('Attends ~30 secondes') || app.includes('R\u00e9essayer'), 'message d\u2019attente clair sur limite gratuite');
   assert.ok(/v\d+/.test(html), 'badge version generique');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
@@ -1115,7 +1115,7 @@ test('v90 : champ vertical + 15 photos maximum', () => {
   assert.ok(app.includes('data-remove-attach'), 'chaque photo est retirable');
   assert.ok(html.includes('attach-strip'), 'bandeau de vignettes present');
   assert.ok(/id="attach-file"[^>]*multiple/.test(html), 'galerie : selection multiple');
-  assert.ok(/\.composer textarea \{[^}]*min-height: 88px/.test(css), 'champ : 3 lignes visibles par defaut');
+  assert.ok(/\.composer:focus-within textarea \{ min-height: 88px; \}/.test(css), 'champ : grandit \u00e0 la prise de focus');
   assert.ok(app.includes('Math.min(input.scrollHeight, 280)'), 'champ : croissance verticale jusqu a 280px');
   assert.ok(css.includes('.msg-images'), 'grille de photos dans la bulle');
   assert.ok(app.includes('}, 800, 0.72)'), 'photos multiples allegées pour tenir dans la memoire');
@@ -1305,7 +1305,21 @@ test('v94 : viewport de chat fixe mesuré (scroll garanti)', () => {
   assert.ok(css.includes('position: fixed;') && css.includes('top: var(--topbar-h, 66px);'), 'position fixe sous le topbar');
   assert.ok(css.includes('.message-list > * { flex-shrink: 0; }'), 'bulles non compressibles dans la liste');
   assert.ok(html.includes('interactive-widget=resizes-content'), 'clavier géré (viewport resizes-content)');
-  assert.ok(sw.includes('prism-ai-v94'), 'cache v94');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionne');
+});
+
+
+test('v95 : proportions compactes + fraicheur garantie', () => {
+  const fs = require('fs');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(/\.composer textarea \{[^}]*height: 52px;/.test(css), 'champ compact au repos (52px)');
+  assert.ok(css.includes('.composer:focus-within textarea { min-height: 88px; }'), 'champ confortable a l ecriture');
+  assert.ok(css.includes('.composer-hint { display: none; }'), 'astuce clavier masquee sur mobile');
+  assert.ok(sw.includes("cache: 'no-cache'"), 'sw : revalidation reseau (mises a jour immediates)');
+  assert.ok(sw.includes('prism-ai-v95'), 'cache v95');
+  assert.ok(html.includes('v95'), 'badge v95');
 });
 
 console.log('\n========================================');

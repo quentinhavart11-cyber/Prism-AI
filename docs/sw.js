@@ -6,7 +6,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'prism-ai-v94';
+var CACHE_NAME = 'prism-ai-v95';
 var SHELL = [
   './',
   './index.html',
@@ -74,7 +74,7 @@ self.addEventListener('fetch', function (event) {
   }
 
   event.respondWith(
-    fetch(request).then(function (response) {
+    fetch(request, { cache: 'no-cache' }).then(function (response) {
       if (response && response.status === 200 && response.type === 'basic') {
         var clone = response.clone();
         caches.open(CACHE_NAME).then(function (cache) {
