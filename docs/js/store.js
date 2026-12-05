@@ -136,6 +136,62 @@
     return true;
   }
 
+  function rawSet(key, value) {
+    if (hasLocalStorage()) {
+      try {
+        global.localStorage.setItem(key, value);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+    memoryStore[key] = value;
+    return true;
+  }
+
+  function notifyStorageFull() {
+    try {
+      if (typeof global.CustomEvent === 'function' && typeof global.dispatchEvent === 'function') {
+        global.dispatchEvent(new global.CustomEvent('prism-storage-full'));
+      }
+    } catch (eEvt) { /* ignore */ }
+  }
+
+  function pruneConversations(list, cap) {
+    var pinned = [];
+    var rest = [];
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!c || !c.id) continue;
+      (c.pinned ? pinned : rest).push(c);
+    }
+    var keep = Math.max(0, cap - pinned.length);
+    return pinned.concat(rest.slice(0, keep));
+  }
+
+  function messagesHaveImages(list) {
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (m && m.images && m.images.length) return true;
+    }
+    return false;
+  }
+
+  function stripImagesFromMessages(list, keepLast) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (m && m.images && m.images.length && i < list.length - keepLast) {
+        var copy = Object.assign({}, m);
+        delete copy.images;
+        out.push(copy);
+      } else {
+        out.push(m);
+      }
+    }
+    return out;
+  }
+
   var REFLEX_THEME_PRICE = 100;
 
   function getCredits() {
@@ -233,7 +289,23 @@
   }
 
   function saveConversations(list) {
-    storageSet(KEYS.conversations, JSON.stringify(list));
+    var safe = Array.isArray(list) ? list : [];
+    if (rawSet(KEYS.conversations, JSON.stringify(safe))) return true;
+    var caps = [80, 40, 15];
+    for (var i = 0; i < caps.length; i++) {
+      var pruned = pruneConversations(safe, caps[i]);
+      if (pruned.length >= safe.length) continue;
+      if (rawSet(KEYS.conversations, JSON.stringify(pruned))) {
+        var keptIds = {};
+        for (var k = 0; k < pruned.length; k++) keptIds[pruned[k].id] = true;
+        for (var j = 0; j < safe.length; j++) {
+          if (safe[j] && safe[j].id && !keptIds[safe[j].id]) storageRemove(KEYS.messages + safe[j].id);
+        }
+        return true;
+      }
+    }
+    notifyStorageFull();
+    return false;
   }
 
   function createConversation(settings) {
@@ -394,8 +466,25 @@
     }
   }
 
+  function serializeMessages(list) {
+    return JSON.stringify(list, function (k, v) {
+      return k && k.charAt(0) === '_' ? undefined : v;
+    });
+  }
+
   function saveMessages(conversationId, messages) {
-    storageSet(KEYS.messages + conversationId, JSON.stringify(messages));
+    var key = KEYS.messages + conversationId;
+    var safe = Array.isArray(messages) ? messages : [];
+    if (rawSet(key, serializeMessages(safe))) return true;
+    if (messagesHaveImages(safe)) {
+      var stripped = stripImagesFromMessages(safe, 3);
+      if (rawSet(key, serializeMessages(stripped))) return true;
+    }
+    var trimmed = safe.slice(-30);
+    if (trimmed.length < safe.length && rawSet(key, serializeMessages(trimmed))) return true;
+    if (rawSet(key, serializeMessages(stripImagesFromMessages(trimmed, 3)))) return true;
+    notifyStorageFull();
+    return false;
   }
 
   function styleById(id) {
@@ -488,6 +577,7 @@
     loadSettings: loadSettings,
     saveSettings: saveSettings,
     loadConversations: loadConversations,
+    saveConversations: saveConversations,
     createConversation: createConversation,
     getConversation: getConversation,
     touchConversation: touchConversation,

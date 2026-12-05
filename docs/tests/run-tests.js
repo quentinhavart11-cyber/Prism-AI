@@ -1817,8 +1817,89 @@ test('v127 : composeur une seule ligne (icones dans le champ, focus compact)', (
   assert.ok(css.includes('.composer .send-btn { width: 34px; height: 34px;'), 'bouton envoyer compact dans le champ');
   assert.ok(/\.composer-tools \.chip \{ height: 22px;/.test(css), 'rangee outils ultra-fine');
   assert.ok(html.includes('id="btn-attach"') && html.includes('id="btn-camera"') && html.includes('id="btn-voice"') && html.includes('id="btn-home-chat"') && html.includes('id="btn-mode"') && html.includes('id="input-count"'), 'tous les controles conserves');
-  assert.ok(sw.includes('prism-ai-v127'), 'cache SW v127');
-  assert.ok(/Prism AI \u00b7 v127 \u00b7/.test(html), 'badge v127');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+
+test('v128 : memoire pleine maitrisee (epargne, photos allegées, aucune perte brutale)', () => {
+  const fs = require('fs');
+  const Store = require(path.join(__dirname, '..', 'js', 'store.js'));
+  const g = globalThis;
+  const prevLS = g.localStorage;
+  function tightStorage(limit, sink) {
+    return {
+      getItem: function () { return null; },
+      setItem: function (k, v) { if (String(v).length > limit) { throw new Error('QuotaExceededError'); } sink.value = v; },
+      removeItem: function (k) { sink.removed.push(k); },
+    };
+  }
+
+  const sinkA = { value: '', removed: [] };
+  g.localStorage = tightStorage(4000, sinkA);
+  const many = [];
+  for (let i = 0; i < 100; i++) many.push({ id: 'c' + i, title: 'Conversation ' + i, pinned: i === 3, updatedAt: i });
+  let ok = false;
+  assert.doesNotThrow(function () { ok = Store.saveConversations(many); }, 'aucune exception si quota saturé');
+  assert.strictEqual(ok, true, 'epargne jusqu’à tenir dans le quota');
+  const kept = JSON.parse(sinkA.value);
+  assert.ok(kept.length < many.length, 'liste reduite');
+  assert.ok(kept.some(function (c) { return c.id === 'c3'; }), 'conversation epinglée conservée');
+  assert.ok(sinkA.removed.some(function (k) { return k === Store.KEYS.messages + 'c99'; }), 'messages des conversations retirees nettoyes');
+
+  const sinkB = { value: '', removed: [] };
+  g.localStorage = tightStorage(20000, sinkB);
+  const msgs = [];
+  for (let j = 0; j < 40; j++) {
+    msgs.push({ role: 'user', content: 'x'.repeat(50), images: ['data:image/jpeg;base64,' + 'A'.repeat(3000)], createdAt: j });
+  }
+  assert.doesNotThrow(function () { ok = Store.saveMessages('ctest', msgs); });
+  assert.strictEqual(ok, true, 'messages : allège les photos et tient dans le quota');
+  const keptMsgs = JSON.parse(sinkB.value);
+  const withImages = keptMsgs.filter(function (m) { return m.images && m.images.length; });
+  assert.ok(withImages.length <= 3, 'seules les 3 dernières photos restent');
+  assert.strictEqual(keptMsgs.length, msgs.length, 'aucun message perdu à ce stade');
+
+  const withTransient = [{ role: 'user', content: 'salut', _index: 5, _showQuick: true }];
+  sinkB.value = '';
+  Store.saveMessages('ctest3', withTransient);
+  assert.ok(sinkB.value.indexOf('_index') === -1 && sinkB.value.indexOf('_showQuick') === -1, 'champs transitoires jamais stockés');
+
+  const app2 = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html2 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css2 = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(app2.includes('startRetryCountdown') && app2.includes('Nouvelle tentative dans'), 'compte à rebours sur Réessayer');
+  assert.ok(!html2.includes('btn-scroll-bottom') && !app2.includes('btn-scroll-bottom'), 'un seul bouton retour en bas');
+  assert.ok(css2.includes('content-visibility: auto'), 'longues conversations virtualisées');
+  assert.ok(app2.includes("addEventListener('prism-storage-full'"), 'alerte mémoire pleine branchée');
+  assert.ok(app2.includes('MAX_DATAURL_CHARS'), 'photos recompressées automatiquement');
+  assert.ok(!app2.includes("+' imageAction") && (app2.match(/var imageAction/g) || []).length === 1, 'imageAction déclaré avant usage (fini le undefined)');
+
+  const huge = [];
+  for (let k2 = 0; k2 < 2000; k2++) huge.push({ role: 'user', content: 'y'.repeat(50) });
+  sinkB.value = '';
+  assert.doesNotThrow(function () { ok = Store.saveMessages('ctest2', huge); });
+  assert.strictEqual(ok, true, 'trop long : tronque au dernier recours');
+  assert.ok(JSON.parse(sinkB.value).length < huge.length, 'historique tronqué proprement');
+  g.localStorage = prevLS;
+});
+
+test('v129 : compatibilite navigateurs + images indisponibles + entree protegee', () => {
+  const fs = require('fs');
+  const hl = require(path.join(__dirname, '..', 'js', 'highlight.js'));
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const hsrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'highlight.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(!hsrc.includes('(?<'), 'coloration syntaxique sans named groups (Safari ancien OK)');
+  const out = hl.highlight('var x = "hi"; // note');
+  assert.ok(out.includes('tok-str') && out.includes('tok-com'), 'tokenisation intacte');
+  assert.ok(out.includes('&quot;'), 'sortie echappee');
+  assert.ok(app.includes("if (state.streaming) return;\n        sendCurrentInput();"), 'Entree ne coupe plus une reponse en cours');
+  assert.ok(app.includes('data-img-fallback') && css.includes('.img-fallback'), 'placeholder image indisponible');
+  assert.ok(sw.includes('prism-ai-v129'), 'cache SW v129');
+  assert.ok(/Prism AI \u00b7 v129 \u00b7/.test(html), 'badge v129');
 });
 
 console.log('\n========================================');

@@ -79,6 +79,15 @@
       if (reason) reportGlobalError(reason);
     });
   }
+  var lastStorageWarnAt = 0;
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('prism-storage-full', function () {
+      var now = Date.now();
+      if (now - lastStorageWarnAt < 30000) return;
+      lastStorageWarnAt = now;
+      toast('\ud83d\uddd2 M\u00e9moire pleine : les conversations les plus anciennes ont \u00e9t\u00e9 all\u00e9g\u00e9es pour continuer \u00e0 tout enregistrer. Pense \u00e0 faire une sauvegarde dans R\u00e9glages.');
+    });
+  }
 
   function errorToFrench(error) {
     var type = error && error.type ? error.type : 'unknown';
@@ -253,12 +262,17 @@
     if (message.role === 'user') {
       return '<div class="bubble bubble--user" data-msg-index="' + message._index + '">' +
         (message.images && message.images.length
-          ? '<div class="msg-images">' + message.images.map(function (src, mi) { return '<img class="msg-image" src="' + src + '" alt="Photo ' + (mi + 1) + '" loading="lazy">'; }).join('') + '</div>'
-          : (message.image ? '<img class="msg-image" src="' + message.image + '" alt="Image envoy\u00e9e" loading="lazy">' : '')) +
+          ? '<div class="msg-images">' + message.images.map(function (src, mi) { return '<img class="msg-image" src="' + H.escapeHtml(src) + '" alt="Photo ' + (mi + 1) + '" loading="lazy">'; }).join('') + '</div>'
+          : (message.image ? '<img class="msg-image" src="' + H.escapeHtml(message.image) + '" alt="Image envoy\u00e9e" loading="lazy">' : '')) +
         H.escapeHtml(message.content) +
         (message.createdAt ? '<span class="bubble-time">' + formatTime(message.createdAt) + '</span>' : '') +
         '<div class="bubble-actions"><button class="copy-msg user-copy" type="button" data-user-copy="' + message._index + '">Copier</button></div>' + '</div>';
     }
+    var genImages = (message.imageUrls && message.imageUrls.length ? message.imageUrls : (message.imageUrl ? [message.imageUrl] : []));
+    var imageAction = genImages.length
+      ? '<a class="copy-msg" data-img-dl="' + H.escapeHtml(genImages[0]) + '" href="' + H.escapeHtml(genImages[0]) + '" target="_blank" rel="noopener">\u2b07 T\u00e9l\u00e9charger</a>' +
+        (message.imagePrompt ? '<button class="copy-msg" type="button" data-img-regen="' + message._index + '" aria-label="G\u00e9n\u00e9rer 2 nouvelles versions">\ud83d\udd04 Versions</button>' : '')
+      : '';
     var hasCode = false;
     try {
       var segsChk = P.parseMessage(message.content || '', {});
@@ -275,15 +289,10 @@
       '<button class="fb-btn" type="button" data-fb="up" data-msg-index="' + message._index + '" aria-label="Bonne r\u00e9ponse">\uD83D\uDC4D</button>' +
       '<button class="fb-btn" type="button" data-fb="down" data-msg-index="' + message._index + '" aria-label="Mauvaise r\u00e9ponse">\uD83D\uDC4E</button>' +
       '</div>' : '';
-    var genImages = (message.imageUrls && message.imageUrls.length ? message.imageUrls : (message.imageUrl ? [message.imageUrl] : []));
     var imageHtml = genImages.length
       ? '<div class="gen-image-grid">' + genImages.map(function (u) {
           return '<div class="gen-image-wrap"><a href="' + H.escapeHtml(u) + '" data-img-dl="' + H.escapeHtml(u) + '"><img class="gen-image" src="' + H.escapeHtml(u) + '" alt="Image g\u00e9n\u00e9r\u00e9e par Prism" loading="lazy"></a></div>';
         }).join('') + '</div>'
-      : '';
-    var imageAction = genImages.length
-      ? '<a class="copy-msg" data-img-dl="' + H.escapeHtml(genImages[0]) + '" href="' + H.escapeHtml(genImages[0]) + '" target="_blank" rel="noopener">\u2b07 T\u00e9l\u00e9charger</a>' +
-        (message.imagePrompt ? '<button class="copy-msg" type="button" data-img-regen="' + message._index + '" aria-label="G\u00e9n\u00e9rer 2 nouvelles versions">\ud83d\udd04 Versions</button>' : '')
       : '';
     var quick = (message._showQuick && !isStreamingMessage && message.content && message.content.trim())
       ? '<div class="quick-row">' +
@@ -329,6 +338,8 @@
   }
 
   var pendingStreamFrame = 0;
+  var lastStreamParseAt = 0;
+  var STREAM_PARSE_INTERVAL_MS = 50;
 
   function scheduleFrame(callback) {
     if (typeof window !== 'undefined' && window.requestAnimationFrame) {
@@ -339,13 +350,23 @@
 
   function updateStreamingBubble() {
     if (pendingStreamFrame) return;
-    pendingStreamFrame = scheduleFrame(function () {
+    var run = function () {
       pendingStreamFrame = 0;
       var body = $('message-list').querySelector('.bubble-body[data-streaming="1"]');
       if (!body) return;
       body.innerHTML = prismRaysHtml(state.streamingText, true);
       scrollToBottom(false);
-    });
+    };
+    var wait = Math.max(0, lastStreamParseAt + STREAM_PARSE_INTERVAL_MS - Date.now());
+    if (wait === 0) {
+      lastStreamParseAt = Date.now();
+      pendingStreamFrame = scheduleFrame(run);
+    } else {
+      pendingStreamFrame = setTimeout(function () {
+        lastStreamParseAt = Date.now();
+        pendingStreamFrame = scheduleFrame(run);
+      }, wait);
+    }
   }
 
   function updateStreamStatus() {
@@ -800,6 +821,8 @@
 
   /* ---------- Envoi + streaming ---------- */
 
+  var swPendingReload = false;
+
   function setStreamingUi(streaming) {
     state.streaming = streaming;
     var btn = $('btn-send');
@@ -809,6 +832,10 @@
     $('icon-stop').classList.toggle('hidden', !streaming);
     btn.disabled = streaming ? false : input.value.trim().length === 0;
     btn.setAttribute('aria-label', streaming ? 'Arrêter' : 'Envoyer');
+    if (!streaming && swPendingReload) {
+      swPendingReload = false;
+      setTimeout(function () { location.reload(); }, 600);
+    }
   }
 
   /* ---------- v70 : cerveau de codeur ---------- */
@@ -881,19 +908,28 @@
   function downscaleImage(file, cb, maxDim, quality) {
     maxDim = maxDim || 1024;
     quality = quality || 0.8;
+    var MAX_DATAURL_CHARS = 280000;
     try {
       var reader = new FileReader();
       reader.onload = function () {
         var img = new Image();
         img.onload = function () {
-          try {
-            var k = Math.min(1, maxDim / Math.max(img.width, img.height));
-            var cv = document.createElement('canvas');
-            cv.width = Math.max(1, Math.round(img.width * k));
-            cv.height = Math.max(1, Math.round(img.height * k));
-            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-            cb(cv.toDataURL('image/jpeg', quality));
-          } catch (eC) { cb(null); }
+          function render(dim, q) {
+            try {
+              var k = Math.min(1, dim / Math.max(img.width, img.height));
+              var cv = document.createElement('canvas');
+              cv.width = Math.max(1, Math.round(img.width * k));
+              cv.height = Math.max(1, Math.round(img.height * k));
+              cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+              var dataUrl = cv.toDataURL('image/jpeg', q);
+              if (dataUrl.length > MAX_DATAURL_CHARS && dim > 640) {
+                render(Math.max(640, Math.round(dim * 0.72)), 0.62);
+                return;
+              }
+              cb(dataUrl);
+            } catch (eC) { cb(null); }
+          }
+          render(maxDim, quality);
         };
         img.onerror = function () { cb(null); };
         img.src = String(reader.result || '');
@@ -1109,6 +1145,27 @@
     return /(g\u00e9n\u00e8re|g\u00e9n\u00e9rer|g\u00e9n\u00e9re|cr\u00e9e|cr\u00e9er|dessine|fais-moi|imagine|illustre|peins|peinture|draw|generate|create|make)[^.?!\n]{0,90}(image|dessin|photo|logo|illustration|portrait|tableau|affiche|sticker|wallpaper|fond d\u2019|fond de|ic\u00f4ne|banni\u00e8re|personnage|paysage|manga|animer?)/i.test(t);
   }
 
+  var retryCountdownTimer = null;
+  var RETRY_LABEL = '\u21bb R\u00e9essayer le dernier message';
+  function stopRetryCountdown() {
+    if (retryCountdownTimer) { clearInterval(retryCountdownTimer); retryCountdownTimer = null; }
+    var b = $('btn-retry');
+    if (b) b.textContent = RETRY_LABEL;
+  }
+  function startRetryCountdown(seconds) {
+    stopRetryCountdown();
+    var remain = Math.max(5, Math.min(120, Math.ceil(Number(seconds) || 20)));
+    var tick = function () {
+      var b = $('btn-retry');
+      if (!b || !state.lastFailedText) { stopRetryCountdown(); return; }
+      if (remain <= 0) { stopRetryCountdown(); return; }
+      b.textContent = '\u21bb Nouvelle tentative dans ' + remain + ' s';
+      remain -= 1;
+    };
+    tick();
+    retryCountdownTimer = setInterval(tick, 1000);
+  }
+
   function updateRetryBar() {
     var bar = $('retry-bar');
     if (bar) bar.classList.toggle('hidden', !state.lastFailedText);
@@ -1249,6 +1306,8 @@
     state.stitch = null;
     var prismaError = err && err.prismaError ? err.prismaError : { type: 'unknown' };
     if (prismaError.type !== 'cancelled') state.lastFailedText = lastUserText();
+    if (prismaError.type === 'free_rate' && !(prismaError.retryAfterSeconds > 300)) startRetryCountdown(prismaError.retryAfterSeconds);
+    else stopRetryCountdown();
     updateRetryBar();
     updatePaymentBar(prismaError.type === 'payment');
     var lastIndex = lastAssistantIndex();
@@ -1842,6 +1901,7 @@
         }
       } catch (eCr) { state.lastSyntaxError = null; }
       state.lastFailedText = null;
+      stopRetryCountdown();
       updateRetryBar();
       updatePaymentBar(false);
     } catch (err) {
@@ -2275,19 +2335,11 @@
         }
       });
     }
-    var chatList = $('message-list');
-    var scrollBtn = $('btn-scroll-bottom');
-    if (chatList && scrollBtn) {
-      chatList.addEventListener('scroll', function () {
-        scrollBtn.classList.toggle('hidden', isNearBottom(chatList));
-      }, { passive: true });
-      scrollBtn.addEventListener('click', function () {
-        scrollToBottom(true);
-        scrollBtn.classList.add('hidden');
-      });
-    }
     window.addEventListener('offline', function () { toast('Hors ligne : v\u00e9rifie ta connexion.'); });
     window.addEventListener('online', function () { toast('Connexion retrouv\u00e9e \u2728'); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) flushDraftSave();
+    });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) return;
       if (state.streaming) {
@@ -2296,6 +2348,21 @@
         scrollToBottom(true);
       }
     });
+    $('message-list').addEventListener('error', function (event) {
+      var img = event.target;
+      if (!img || img.tagName !== 'IMG') return;
+      if (!img.classList.contains('gen-image') && !img.classList.contains('msg-image')) return;
+      if (img.getAttribute('data-img-fallback')) return;
+      img.setAttribute('data-img-fallback', '1');
+      img.style.display = 'none';
+      var wrap = img.closest('.gen-image-wrap') || img.parentElement;
+      if (wrap && !wrap.querySelector('.img-fallback')) {
+        var ph = document.createElement('div');
+        ph.className = 'img-fallback';
+        ph.textContent = '\ud83d\udcbc\ufe0f Image indisponible (hors ligne) \u2014 r\u00e9essaie plus tard ou appuie sur Versions.';
+        wrap.insertBefore(ph, img);
+      }
+    }, true);
     $('message-list').addEventListener('click', function (event) {
       var fb = event.target.closest('.fb-btn');
       if (!fb) return;
@@ -2341,6 +2408,7 @@
     }
     function retryLastFailed() {
       if (!state.lastFailedText || state.streaming) return;
+      stopRetryCountdown();
       var text = state.lastFailedText;
       while (state.messages.length && state.messages[state.messages.length - 1].role !== 'user') {
         state.messages.pop();
@@ -2628,6 +2696,7 @@
     input.addEventListener('keydown', function (event) {
       if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault();
+        if (state.streaming) return;
         sendCurrentInput();
       }
     });
@@ -3514,8 +3583,15 @@
         }
       }).catch(function () {});
       var swReloaded = false;
+      var hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
         if (swReloaded) return;
+        if (!hadController) { hadController = true; return; }
+        if (state.streaming) {
+          swPendingReload = true;
+          toast('\u21bb\ufe0f Nouvelle version de Prism pr\u00eate \u2014 elle s\u2019appliquera d\u00e8s la fin de la r\u00e9ponse en cours.');
+          return;
+        }
         swReloaded = true;
         location.reload();
       });
