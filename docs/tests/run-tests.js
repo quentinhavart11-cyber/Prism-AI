@@ -973,8 +973,8 @@ test('v75 : identite Prisme - icone conceptuelle partout, brand cliquable', () =
   assert.ok(html.includes('icons/icon-192.png'), 'favicon PNG 192');
   assert.ok(html.includes('icons/apple-touch-icon.png'), 'apple-touch-icon');
   assert.ok(html.includes('icons/icon-512.png'), 'og:image + logos PNG');
-  assert.ok(!html.includes('icons/logo.png'), 'ancien logo retire de index');
-  assert.ok(html.includes('class="brand-logo"') && html.includes('viewBox="0 0 512 512"'), 'brand en SVG vectoriel');
+  assert.ok(html.includes('class="brand-logo" src="icons/logo.png"'), 'logo d origine dans la topbar');
+  assert.ok(html.includes('hero-prism'), 'heros prismatique anime');
   assert.ok(html.includes('hero-prism'), 'heros prismatique anime');
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.webmanifest'), 'utf8'));
   const icons = JSON.stringify(manifest.icons);
