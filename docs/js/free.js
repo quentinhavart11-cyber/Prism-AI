@@ -18,6 +18,7 @@
   var FIRST_BYTE_TIMEOUT_MS = 45000;
   var STALL_TIMEOUT_MS = 45000;
   var GET_TIMEOUT_MS = 60000;
+  var TRANSIENT_RETRY_DELAY_MS = 800;
   var TYPING_DELAY_MS = 12;
   var GET_MAX_CHARS = 3000;
 
@@ -355,11 +356,20 @@
       if (!lastError || priority(err) > priority(lastError)) lastError = err;
     };
 
-    try {
-      var streamed = await requestChatStream(messages, temperature, signal, announce, onActivity, chainModel(0));
-      if (!streamed && !emitted) remember(prismError('parsing'));
-    } catch (err) {
-      remember(err);
+    var attempt = 0;
+    while (true) {
+      try {
+        var streamed = await requestChatStream(messages, temperature, signal, announce, onActivity, chainModel(0));
+        if (!streamed && !emitted) remember(prismError('parsing'));
+      } catch (err) {
+        if (attempt === 0 && !emitted && err && err.prismaError && err.prismaError.type === 'network') {
+          attempt += 1;
+          await new Promise(function (resolve) { setTimeout(resolve, TRANSIENT_RETRY_DELAY_MS); });
+          continue;
+        }
+        remember(err);
+      }
+      break;
     }
 
     if (!emitted) {

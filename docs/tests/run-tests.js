@@ -1408,6 +1408,24 @@ test('v101 : icones SVG professionnelles partout', () => {
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
 
+test('v103 : filet de securite global + retry reseau + metas de partage', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const free = fs.readFileSync(path.join(__dirname, '..', 'js', 'free.js'), 'utf8');
+  const memo = fs.readFileSync(path.join(__dirname, '..', 'memo.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes("addEventListener('error'") && app.includes("addEventListener('unhandledrejection'"), 'ecouteurs globaux presents');
+  assert.ok(app.includes('function reportGlobalError'), 'rapport d erreur global');
+  assert.ok(app.includes('reason.prismaError'), 'erreurs moteur deja traitees non doublonnees');
+  assert.ok(free.includes('TRANSIENT_RETRY_DELAY_MS'), 'retry reseau transitoire du moteur gratuit');
+  assert.ok(free.includes("err.prismaError.type === 'network'"), 'retry limite aux erreurs reseau');
+  assert.ok(html.includes('twitter:card') && html.includes('og:site_name') && html.includes('rel="canonical"'), 'metas de partage completes');
+  assert.ok(memo.includes('name="description"'), 'description memo.html');
+  assert.ok(/<script src="js\/app.js" defer><\/script>/.test(html), 'scripts charges en defer');
+  assert.ok(sw.includes('prism-ai-v103'), 'cache SW v103');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
