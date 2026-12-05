@@ -2240,7 +2240,7 @@
   function autoResizeInput() {
     var input = $('message-input');
     input.style.height = 'auto';
-    input.style.height = Math.min(input.scrollHeight, 280) + 'px';
+    input.style.height = Math.min(input.scrollHeight, 200) + 'px';
   }
 
   var draftSaveTimer = null;
