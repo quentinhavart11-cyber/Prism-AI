@@ -1423,7 +1423,25 @@ test('v103 : filet de securite global + retry reseau + metas de partage', () => 
   assert.ok(html.includes('twitter:card') && html.includes('og:site_name') && html.includes('rel="canonical"'), 'metas de partage completes');
   assert.ok(memo.includes('name="description"'), 'description memo.html');
   assert.ok(/<script src="js\/app.js" defer><\/script>/.test(html), 'scripts charges en defer');
-  assert.ok(sw.includes('prism-ai-v103'), 'cache SW v103');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
+test('v104 : livraison directe (jamais de renvoi vers Prism), niveau jeu, toutes les langues, recherche compacte', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('R\\u00e8gle de livraison absolue'), 'regle de livraison directe');
+  assert.ok(app.includes('surtout JAMAIS vers les adresses de Prism'), 'interdiction de renvoyer vers Prism');
+  assert.ok(!app.includes("' Liens utiles : "), 'ancien bloc de liens inconditionnel supprime');
+  assert.ok(app.includes('var GAME_DIRECTIVES'), 'directives niveau jeu');
+  assert.ok(app.includes('function looksLikeGameRequest'), 'detection de demande de jeu');
+  assert.ok(app.includes('systemContent += GAME_DIRECTIVES'), 'directives jeu branchées au prompt');
+  assert.ok(app.includes('var LANGUAGE_DIRECTIVE'), 'directive multilingue');
+  assert.ok(app.includes('systemContent += LANGUAGE_DIRECTIVE'), 'directive langue branchée au prompt');
+  assert.ok(!app.includes('ta r\\u00e9ponse finale en fran\\u00e7ais'), 'reponse finale plus imposee en francais');
+  assert.ok(css.includes('padding: 6px 11px'), 'barre de recherche compacte (base)');
+  assert.ok(sw.includes('prism-ai-v104'), 'cache SW v104');
 });
 
 console.log('\n========================================');

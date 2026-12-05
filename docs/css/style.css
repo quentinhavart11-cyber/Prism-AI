@@ -1047,13 +1047,13 @@ input[type="range"] {
 /* ---- Recherche conversations ---- */
 .conv-search {
   width: 100%;
-  margin-bottom: 12px;
-  padding: 10px 14px;
+  margin-bottom: 8px;
+  padding: 6px 11px;
   background: var(--surface);
   border: 1px solid var(--outline);
-  border-radius: 12px;
+  border-radius: 10px;
   color: var(--text);
-  font-size: 14px;
+  font-size: 13px;
   outline: none;
 }
 .conv-search:focus { border-color: var(--amber); }
@@ -2815,11 +2815,11 @@ body.chat-active #view-chat {
   .composer-hint { display: none; }
 }
 .conv-search {
-  margin-bottom: 10px;
-  padding: 9px 12px;
-  font-size: 13.5px;
+  margin-bottom: 6px;
+  padding: 5px 10px;
+  font-size: 12.5px;
 }
-.chat-search-bar { padding: 8px 10px 0; }
+.chat-search-bar { padding: 6px 8px 0; }
 
 /* ---------- v97 : accueil scrollable + hero compact sur petit ecran ---------- */
 #view-chat .chat-empty { flex-shrink: 0; }

@@ -775,6 +775,21 @@
     'score et relecture (bouton rejouer), effets visuels soign\u00e9s et sons courts via WebAudio. ' +
     'Mets tout le code dans un seul bloc de code ferm\u00e9, puis explique en 2 phrases maximum APR\u00c8S le bloc.';
 
+  var GAME_DIRECTIVES = ' NIVEAU JEU (qualit\u00e9 maximale exig\u00e9e, digne d\'une vraie app) : gameplay complet et \u00c9QUILIBR\u00c9 d\u00e8s la premi\u00e8re seconde \u2014 ' +
+    'joueur contr\u00f4lable pr\u00e9cis\u00e9ment (sur mobile : joystick virtuel + bouton d\'action ; au clavier : ZQSD/fl\u00e8ches + espace ou souris), ' +
+    'ennemis qui poursuivent et tirent avec une IA simple mais cr\u00e9dible, vagues ou niveaux progressivement plus difficiles, ' +
+    'projectiles, power-ups, particules, screen-shake et flashs d\'impact, ' +
+    'HUD clair (score, vies, vague/niveau), pause, meilleur score sauvegard\u00e9, ' +
+    '\u00e9crans menu / jeu / game-over soign\u00e9s avec boutons tactiles g\u00e9n\u00e9reux, ' +
+    'aucune ressource externe (tout est dessin\u00e9 en canvas), rien qui bloque sur petit \u00e9cran.';
+
+  function looksLikeGameRequest(text) {
+    var t = String(text || '').toLowerCase();
+    return /(jeu|game|arcade|brawl|ar\u00e8ne|arene|shooter|plateforme|puzzle|snake|morpion|casse-briques|invasion)/.test(t);
+  }
+
+  var LANGUAGE_DIRECTIVE = ' Langue : d\u00e9tecte toujours la langue dans laquelle l\'utilisateur t\'\u00e9crit et r\u00e9ponds dans CETTE langue (tu ma\u00eetrises toutes les langues du monde), sauf si l\'utilisateur demande explicitement une autre langue. Les noms propres, le code et les commandes techniques restent dans leur langue d\'origine.';
+
   function looksLikeCodeRequest(text) {
     var t = String(text || '').toLowerCase();
     if (!t) return false;
@@ -906,8 +921,9 @@
       }
     }
     var activeMode = currentMode();
-    if (activeMode === 'code') systemContent += CODE_DIRECTIVES;
-    else if (lastUserMsg && looksLikeCodeRequest(lastUserMsg)) systemContent += CODE_DIRECTIVES;
+    if (activeMode === 'code' || (lastUserMsg && looksLikeCodeRequest(lastUserMsg))) systemContent += CODE_DIRECTIVES;
+    if (lastUserMsg && looksLikeGameRequest(lastUserMsg)) systemContent += GAME_DIRECTIVES;
+    systemContent += LANGUAGE_DIRECTIVE;
     if (activeMode === 'devoirs') systemContent += HOMEWORK_DIRECTIVE;
     if (lastUserMsg && looksLikeTranslation(lastUserMsg)) systemContent += TRANSLATE_DIRECTIVES;
     if (lastUserImage) systemContent += VISION_DIRECTIVE;
@@ -916,7 +932,11 @@
       if (S.loadSettings().prismMode !== false && !(lastUserMsg && (looksLikeCodeRequest(lastUserMsg) || looksLikeTranslation(lastUserMsg)))) systemContent += PRISM_RAY_DIRECTIVE;
     } catch (ePrism) {}
     try {
-      systemContent += ' Liens utiles : app https://quentinhavart11-cyber.github.io/Prism-AI/ \u00b7 jeu https://quentinhavart11-cyber.github.io/Prism-AI/jeu.html.';
+      systemContent += ' R\u00e8gle de livraison absolue : livre TOUJOURS le contenu demand\u00e9 directement dans la conversation '
+        '(code complet dans un bloc de code, t\u00e9l\u00e9chargeable depuis les boutons de l\'app). N\'envoie JAMAIS l\'utilisateur '
+        'vers une page externe ou un lien pour r\u00e9cup\u00e9rer un fichier, un jeu ou un site \u2014 surtout JAMAIS vers les adresses de Prism elle-m\u00eame. '
+        'Ces adresses ne sont cit\u00e9es QUE si l\'utilisateur demande o\u00f9 trouver ou installer Prism : '
+        'app https://quentinhavart11-cyber.github.io/Prism-AI/ \u00b7 jeu https://quentinhavart11-cyber.github.io/Prism-AI/jeu.html.';
     } catch (e) {}
     try {
       var now = new Date();
@@ -948,7 +968,7 @@
           role: 'user',
           content: 'Résultat de l\'exécution de ton code :\n' +
             (trimmed[i].output || 'Interrompu.') +
-            '\n\nDonne maintenant ta r\u00e9ponse finale en fran\u00e7ais.',
+            '\n\nDonne maintenant ta r\u00e9ponse finale dans la m\u00eame langue que l\'utilisateur.',
         });
       } else if (i === lastImgIdx) {
         var imgs = (trimmed[i].images && trimmed[i].images.length) ? trimmed[i].images : [trimmed[i].image];
