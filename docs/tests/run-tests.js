@@ -688,7 +688,7 @@ test('Interface v65 : héro du chat et corrections barre de saisie', () => {
   for (const cls of ['hero-greet', 'hero-prism', 'hero-title', 'demo-grid', 'demo-card']) {
     assert.ok(html.includes(cls), 'clé présente : ' + cls);
   }
-  assert.ok((html.match(/data-prompt=|data-attach-prompt=/g) || []).length === 6, '6 missions proposées');
+  assert.ok((html.match(/data-prompt=|data-attach-prompt=/g) || []).length === 7, '7 missions proposées');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   assert.ok(css.includes('min-width: 0'), 'textarea non écrasé (min-width)');
   assert.ok(css.includes('@keyframes hero-spin'), 'orbite animée');
@@ -1357,8 +1357,8 @@ test('v98 : missions de l accueil plafonnees', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const n = (html.match(/demo-chip demo-card/g) || []).length;
-  assert.strictEqual(n, 6, 'exactement 6 cartes de mission');
-  assert.ok(html.includes('Devoirs guid\u00e9s') && html.includes('Cr\u00e9er un jeu') && html.includes('Coder &amp; d\u00e9boguer') && html.includes('Analyser une photo') && html.includes('Apprendre') && html.includes('Cr\u00e9er une image'), 'les 6 missions fusionn\u00e9es');
+  assert.strictEqual(n, 7, 'exactement 7 cartes de mission');
+  assert.ok(html.includes('Devoirs guid\u00e9s') && html.includes('Cr\u00e9er un jeu') && html.includes('Coder &amp; d\u00e9boguer') && html.includes('Analyser une photo') && html.includes('Apprendre') && html.includes('Cr\u00e9er une image') && html.includes('Shadow Fight'), 'les 7 missions pr\u00e9sentes');
   assert.ok(!html.includes('Traduire une photo') && !html.includes('Calcul r\u00e9el'), 'anciennes cartes fusionn\u00e9es supprim\u00e9es');
   assert.ok(html.includes('data-attach-prompt'), 'carte photo garde son prompt pr\u00e9-rempli');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionn\u00e9');
@@ -1644,6 +1644,21 @@ test('v116 : usage a l infini maitrise (radar de quota, plafond journalier expli
   assert.ok(app.includes("!(err.prismaError.retryAfterSeconds > 300)"), 'pas de boucle d attente inutile sur le plafond du jour');
   assert.ok(app.includes('Limite du jour du moteur gratuit atteinte'), 'message plafond journalier clair avec alternatives illimitees');
   assert.ok(app.includes("var CREATIONS_MAX = 60;"), 'stockage de creations double (60)');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
+test('v117 : compagnon Shadow Fight (expert franchise integre, detection, puce accueil)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('SHADOW_FIGHT_DIRECTIVES'), 'base de connaissances Shadow Fight integree');
+  assert.ok(app.includes('Gates of Shadows') && app.includes('Titan') && app.includes('Dynastie'), 'lore SF2 + SF3 couvert');
+  assert.ok(app.includes('function looksLikeShadowFight') && app.includes('nekki'), 'detection des questions Shadow Fight');
+  assert.ok(app.includes('looksLikeShadowFight(lastUserMsg)) systemContent += SHADOW_FIGHT_DIRECTIVES;'), 'directives branchees dans le prompt systeme');
+  assert.ok(app.includes('plut\\u00f4t que d\\u2019inventer'), 'anti-invention conserve');
+  assert.ok(html.includes('Shadow Fight') && html.includes('\ud83e\udd4b'), 'puce Shadow Fight sur l accueil');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });
