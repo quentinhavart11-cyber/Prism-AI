@@ -2091,6 +2091,27 @@ test('v140 : conversation vocale - boucle ecoute/reponse parlée, bouton dedie, 
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
 
+test('v141 : impression/PDF des fiches + question d entrainement corrige par l IA', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  for (const id of ['print-area', 'training-panel', 'training-question', 'training-answer', 'btn-training-ask', 'btn-training-check', 'training-feedback']) {
+    assert.ok(html.includes('id="' + id + '"'), 'element ' + id + ' present');
+  }
+  assert.ok(app.includes('function printFiche') && app.includes('window.print()'), 'impression de fiche');
+  assert.ok(app.includes("data-fiche-print") && app.includes("data-fiche-train"), 'boutons Imprimer et S entrainer dans la fiche');
+  assert.ok(app.includes('function startTraining') && app.includes('function askTrainingQuestion') && app.includes('function checkTrainingAnswer'), 'cycle entrainement complet');
+  assert.ok(app.includes('training.busy'), 'garde anti double generation entrainement');
+  assert.ok(app.includes('training.fiche = null;'), 'entrainement coupe si la fiche est supprimee');
+  assert.ok(app.includes("prismRaysHtml(out, false)"), 'correction rendue avec le formatage du chat');
+  assert.ok(css.includes('.training-question {') && css.includes('.training-feedback {'), 'styles entrainement presents');
+  assert.ok(css.includes('@media print') && css.includes('body.printing-fiche #print-area'), 'feuille d impression dediee');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
