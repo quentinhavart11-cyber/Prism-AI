@@ -2556,3 +2556,42 @@ button, a, input, .tab, .chip, .demo-chip, .demo-card, .quick-tile, .creation-ca
   box-shadow: 0 3px 14px rgba(var(--accent-rgb), 0.35);
 }
 .cr-cont:active { transform: scale(0.95); }
+
+/* ---------- v86 : graphismes next-gen ---------- */
+body::before {
+  content: '';
+  position: fixed; inset: -22%; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(38% 42% at 18% 12%, rgba(255, 140, 66, 0.16), transparent 70%),
+    radial-gradient(34% 38% at 84% 22%, rgba(76, 201, 240, 0.12), transparent 70%),
+    radial-gradient(42% 46% at 62% 88%, rgba(179, 136, 255, 0.13), transparent 72%);
+  filter: blur(46px);
+  animation: auroraDrift 26s ease-in-out infinite alternate;
+}
+@keyframes auroraDrift {
+  from { transform: translate3d(-2.5%, -1.5%, 0) scale(1); }
+  to   { transform: translate3d(2.5%, 2%, 0) scale(1.08); }
+}
+#main { position: relative; z-index: 1; }
+.topbar { z-index: 20; }
+.tabbar { z-index: 20; }
+.topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.55), rgba(var(--accent2-rgb), 0.55), transparent);
+  pointer-events: none;
+}
+.tabbar::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--accent2-rgb), 0.45), rgba(var(--accent-rgb), 0.45), transparent);
+  pointer-events: none;
+}
+.bubble--user { box-shadow: 0 6px 22px rgba(var(--accent-rgb), 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3); }
+.bubble--assistant { box-shadow: 0 6px 26px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.bubble--assistant:hover { border-color: rgba(var(--accent2-rgb), 0.35); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45), 0 0 24px rgba(var(--accent2-rgb), 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.conversation-card, .settings-card, .creation-card { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+.conversation-card:hover, .creation-card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 0 22px rgba(var(--accent-rgb), 0.08); }
+.codeblock { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), 0 0 20px rgba(var(--accent2-rgb), 0.06); }
+.chip:hover { box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.25); }
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none !important; }
+}

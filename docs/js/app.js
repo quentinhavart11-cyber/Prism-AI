@@ -1910,7 +1910,8 @@
       });
     }
     var brandZone = $('brand');
-    if (brandZone) {
+    var topTitle = $('topbar-title');
+    if (brandZone && topTitle) {
       topTitle.addEventListener('click', function () {
         if (location.hash.indexOf('#/chat/') === 0) {
           if (state.streaming) {

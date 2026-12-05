@@ -1034,6 +1034,23 @@ test('v85 : continuite de projets (bouton Continuer)', () => {
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
+test('v86 : crash init corrige + graphismes next-gen', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes("var topTitle = $('topbar-title');"), 'topTitle defini avant usage (crash init)');
+  assert.ok(app.includes('if (brandZone && topTitle) {'), 'garde nulle sur le titre');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(css.includes('v86 : graphismes next-gen'), 'bloc CSS v86 present');
+  assert.ok(css.includes('@keyframes auroraDrift'), 'aurore animee');
+  assert.ok(css.split('body::before')[1].includes('pointer-events: none'), 'aurore non cliquable');
+  assert.ok(/\.topbar \{ z-index: 20; \}/.test(css) && /\.tabbar \{ z-index: 20; \}/.test(css), 'topbar/tabbar au-dessus de aurore sans casser sticky/fixed');
+  assert.ok(css.includes('.bubble--user { box-shadow'), 'bulles en profondeur');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('Aurore animée'), 'changelog v86 present');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
 test('v79 : polish professionnel (CSS)', () => {
   const fs = require('fs');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
