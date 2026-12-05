@@ -1823,6 +1823,7 @@ test('v127 : composeur une seule ligne (icones dans le champ, focus compact)', (
 
 
 test('v128 : memoire pleine maitrisee (epargne, photos allegées, aucune perte brutale)', () => {
+  const fs = require('fs');
   const Store = require(path.join(__dirname, '..', 'js', 'store.js'));
   const g = globalThis;
   const prevLS = g.localStorage;
@@ -1863,6 +1864,16 @@ test('v128 : memoire pleine maitrisee (epargne, photos allegées, aucune perte b
   sinkB.value = '';
   Store.saveMessages('ctest3', withTransient);
   assert.ok(sinkB.value.indexOf('_index') === -1 && sinkB.value.indexOf('_showQuick') === -1, 'champs transitoires jamais stockés');
+
+  const app2 = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html2 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css2 = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(app2.includes('startRetryCountdown') && app2.includes('Nouvelle tentative dans'), 'compte à rebours sur Réessayer');
+  assert.ok(!html2.includes('btn-scroll-bottom') && !app2.includes('btn-scroll-bottom'), 'un seul bouton retour en bas');
+  assert.ok(css2.includes('content-visibility: auto'), 'longues conversations virtualisées');
+  assert.ok(app2.includes("addEventListener('prism-storage-full'"), 'alerte mémoire pleine branchée');
+  assert.ok(app2.includes('MAX_DATAURL_CHARS'), 'photos recompressées automatiquement');
+  assert.ok(!app2.includes("+' imageAction") && (app2.match(/var imageAction/g) || []).length === 1, 'imageAction déclaré avant usage (fini le undefined)');
 
   const huge = [];
   for (let k2 = 0; k2 < 2000; k2++) huge.push({ role: 'user', content: 'y'.repeat(50) });
