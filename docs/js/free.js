@@ -354,8 +354,10 @@
     };
 
     var lastError = null;
+    var rateLimited = false;
     var remember = function (err) {
       if (err && err.prismaError && err.prismaError.type === 'cancelled') throw err;
+      if (err && err.prismaError && err.prismaError.type === 'free_rate') rateLimited = true;
       if (!lastError || priority(err) > priority(lastError)) lastError = err;
     };
 
@@ -375,7 +377,7 @@
       break;
     }
 
-    if (!emitted) {
+    if (!emitted && !rateLimited) {
       try {
         var content = await requestChat(messages, temperature, signal, models[1] || chainModel(1));
         if (onReady) { onReady('free'); onReady = null; }
@@ -393,7 +395,7 @@
       }
     }
 
-    if (!emitted) {
+    if (!emitted && !rateLimited) {
       try {
         var text = await requestChatGet(messages, signal, models[2] || chainModel(2));
         if (onReady) { onReady('free'); onReady = null; }

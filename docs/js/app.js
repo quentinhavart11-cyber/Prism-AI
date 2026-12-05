@@ -136,7 +136,9 @@
   function scrollToBottom(force) {
     var list = $('message-list');
     if (force || isNearBottom(list)) {
+      list.style.scrollBehavior = force ? 'smooth' : 'auto';
       list.scrollTop = list.scrollHeight;
+      list.style.scrollBehavior = '';
     }
   }
 
@@ -301,6 +303,10 @@
       html += messageHtml(m, isStreamingMessage);
     }
     list.innerHTML = html;
+    if (state.streaming) {
+      var streamBody = list.querySelector('.bubble--assistant:last-child .bubble-body');
+      if (streamBody) streamBody.setAttribute('data-streaming', '1');
+    }
     updateDeliveryBar();
   }
 
@@ -947,7 +953,7 @@
     else if (lastUserMsg && looksLikeHomeworkRequest(lastUserMsg)) systemContent += STUDY_DIRECTIVES;
     if (lastUserMsg && looksLikeTranslation(lastUserMsg)) systemContent += TRANSLATE_DIRECTIVES;
     if (lastUserImage) systemContent += VISION_DIRECTIVE;
-    systemContent += ' Exigences de qualit\u00e9 : informations exactes, jamais invent\u00e9es ; structure claire en Markdown (titres courts, listes) ; complet mais sans blabla ; exemple concret quand c\'est utile.';
+    systemContent += ' Exigences de qualit\u00e9 : informations exactes, jamais invent\u00e9es ; v\u00e9rifie chaque calcul et chaque affirmation avant de r\u00e9pondre ; si un point est incertain, dis-le clairement plut\u00f4t que d\'inventer ; structure claire en Markdown (titres courts, listes) ; complet mais sans blabla ; exemple concret quand c\'est utile.';
     try {
       if (S.loadSettings().prismMode !== false && !(lastUserMsg && (looksLikeCodeRequest(lastUserMsg) || looksLikeTranslation(lastUserMsg)))) systemContent += PRISM_RAY_DIRECTIVE;
     } catch (ePrism) {}
@@ -1189,8 +1195,10 @@
     }, 1000);
   }
 
-  function waitFreeSlot(retryAfterSeconds) {
-    var wait = Math.min(45, Math.max(5, Math.ceil(Number(retryAfterSeconds) || 20)));
+  function waitFreeSlot(retryAfterSeconds, attempt) {
+    var caps = [20, 35, 45];
+    var cap = caps[Math.min(Math.max(attempt || 0, 0), caps.length - 1)];
+    var wait = Math.min(cap, Math.max(5, Math.ceil(Number(retryAfterSeconds) || 12)));
     var deadline = Date.now() + wait * 1000;
     stopFreeStatusTimer();
     return new Promise(function (resolve) {
@@ -1252,10 +1260,15 @@
       });
     } catch (err) {
       var type = err && err.prismaError && err.prismaError.type;
-      if (type === 'free_rate' && attempt < 1 && state.streaming) {
-        await waitFreeSlot(err.prismaError.retryAfterSeconds);
+      if (type === 'free_rate' && attempt < 3 && state.streaming) {
+        await waitFreeSlot(err.prismaError.retryAfterSeconds, attempt);
         if (state.controller && state.controller.signal.aborted) throw cancelledError();
         buzz(10);
+        return streamFreeTurn(conversation, settings, attempt + 1);
+      }
+      if (type === 'free_server' && attempt < 3 && state.streaming) {
+        await new Promise(function (resolve) { setTimeout(resolve, 1500); });
+        if (state.controller && state.controller.signal.aborted) throw cancelledError();
         return streamFreeTurn(conversation, settings, attempt + 1);
       }
       throw err;
