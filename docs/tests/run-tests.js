@@ -1364,6 +1364,22 @@ test('v98 : 5 missions maximum sur l accueil', () => {
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionn\u00e9');
 });
 
+test('v99 : ergonomie intuitive (astuces, confirmation, guide clair)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(html.includes('coach-tip') && html.includes('coach-tip-close'), 'bandeau d astuce present');
+  assert.ok(app.includes('COACH_TIPS') && app.includes('showCoachTip') && app.includes('hideCoachTip'), 'logique d astuces branchee');
+  assert.ok(app.includes('prism_coach_tips_v1'), 'memoire des astuces versionnee');
+  assert.ok(css.includes('.coach-tip') && css.includes('coachIn'), 'style de l astuce present');
+  assert.ok(app.includes('Supprimer cette conversation ?'), 'confirmation avant suppression de conversation');
+  assert.ok(html.includes('>Installer</span>'), 'onglet Installer libelle clair');
+  assert.ok(html.indexOf('Le plus simple') !== -1 && html.indexOf('Nouveaut\u00e9s') !== -1 && html.indexOf('Le plus simple') < html.indexOf('Nouveaut\u00e9s'), 'guide : le plus simple avant les nouveautes');
+  assert.ok(app.includes('prism_tutorial_done_v2'), 'tutoriel rafraichi');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

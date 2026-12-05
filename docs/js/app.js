@@ -333,6 +333,41 @@
 
   /* ---------- Routage ---------- */
 
+  var TIPS_KEY = 'prism_coach_tips_v1';
+  var COACH_TIPS = [
+    { ico: '🖼️', text: 'Sous le champ : 🖼️ joindre une photo, 📷 caméra, 🎙️ dictée vocale.' },
+    { ico: '◈', text: 'Le bouton du mode change les réponses : Simple, Prisme, Devoirs, Code, Escouade.' },
+    { ico: '🏠', text: 'Le bouton 🏠 ramène au menu à tout moment — ton texte est gardé en brouillon.' },
+  ];
+  var coachTimer = null;
+
+  function coachSeen() {
+    try { return parseInt(localStorage.getItem(TIPS_KEY) || '0', 10) || 0; } catch (e) { return 99; }
+  }
+
+  function showCoachTip() {
+    var el = $('coach-tip');
+    if (!el) return;
+    var seen = coachSeen();
+    if (seen >= COACH_TIPS.length) return;
+    var tip = COACH_TIPS[seen];
+    var icoEl = $('coach-tip-ico');
+    var txtEl = $('coach-tip-text');
+    if (icoEl) icoEl.textContent = tip.ico;
+    if (txtEl) txtEl.textContent = tip.text;
+    el.classList.remove('hidden');
+    try { localStorage.setItem(TIPS_KEY, String(seen + 1)); } catch (eTip) {}
+    if (coachTimer) clearTimeout(coachTimer);
+    coachTimer = setTimeout(function () { el.classList.add('hidden'); }, 9000);
+  }
+
+  function hideCoachTip(done) {
+    if (coachTimer) { clearTimeout(coachTimer); coachTimer = null; }
+    var el = $('coach-tip');
+    if (el) el.classList.add('hidden');
+    if (done) { try { localStorage.setItem(TIPS_KEY, String(COACH_TIPS.length)); } catch (eTip) {} }
+  }
+
   function showView(name) {
     $('view-conversations').classList.toggle('hidden', name !== 'conversations');
     $('view-chat').classList.toggle('hidden', name !== 'chat');
@@ -355,6 +390,7 @@
     try { if (topbarEl && topbarEl.offsetHeight) topbarH = topbarEl.offsetHeight; } catch (eTopbar) {}
     document.documentElement.style.setProperty('--topbar-h', topbarH + 'px');
     document.body.classList.toggle('chat-active', name === 'chat');
+    if (name === 'chat') { showCoachTip(); } else { hideCoachTip(false); }
     var tabbar = $('tabbar');
     if (tabbar) {
       tabbar.classList.toggle('hidden', name === 'chat');
@@ -1853,6 +1889,7 @@
       if (del) {
         event.stopPropagation();
         var idToDelete = del.getAttribute('data-del-id');
+        if (!window.confirm('Supprimer cette conversation ? Cette action est définitive.')) return;
         S.deleteConversation(idToDelete);
         renderConversations();
         toast('Conversation supprimée.');
@@ -1975,6 +2012,10 @@
         }
         location.hash = '#/conversations';
       });
+    }
+    var coachClose = $('coach-tip-close');
+    if (coachClose) {
+      coachClose.addEventListener('click', function () { hideCoachTip(true); });
     }
     var brandZone = $('brand');
     var topTitle = $('topbar-title');
@@ -2219,12 +2260,12 @@
     });
   }
 
-  var TUTORIAL_KEY = 'prism_tutorial_done_v1';
+  var TUTORIAL_KEY = 'prism_tutorial_done_v2';
   var TUTORIAL_STEPS = [
-    { icon: '👋', title: 'Bienvenue sur Prism !', text: '\u00c9cris ta question, Prism r\u00e9pond en ligne. Aucune cl\u00e9, aucun compte : \u00e7a marche direct.' },
-    { icon: '\u2699\ufe0f', title: 'Elle code pour de vrai', text: 'Calculs ex\u00e9cut\u00e9s r\u00e9ellement, code color\u00e9 copiable en un clic, recherche web int\u00e9gr\u00e9e.' },
-    { icon: '📌', title: 'Garde tout organis\u00e9', text: '\u00c9pingle, cherche, renomme tes conversations, exporte-les en .md ou .txt.' },
-    { icon: '🎨', title: 'Personnalise et joue', text: '7 th\u00e8mes, taille du texte, personnalit\u00e9s\u2026 et le jeu Prism Reflex ⚡ dans le menu !' },
+    { icon: '👋', title: 'Bienvenue sur Prism !', text: 'Écris ta question ou touche une mission (Devoirs, Jeu, Code, Photo, Apprendre) : ça remplit tout seul. Aucune clé, aucun compte.' },
+    { icon: '🛠️', title: 'Elle code pour de vrai', text: 'Calculs exécutés réellement, code coloré copiable en un clic, photos analysées et traduites.' },
+    { icon: '📌', title: 'Garde tout organisé', text: 'Épingle, cherche, renomme tes conversations, exporte-les en .md ou .txt — et reprends tes créations plus tard.' },
+    { icon: '🎨', title: 'Adapte Prism à toi', text: 'Le bouton ◈ change le mode (Simple, Prisme, Devoirs, Code, Escouade). Thèmes et taille du texte dans Réglages… et le jeu Prism Reflex ⚡ !' },
   ];
   var tutorialIndex = 0;
 

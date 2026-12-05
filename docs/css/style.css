@@ -2833,3 +2833,37 @@ body.chat-active #view-chat {
   .demo-grid { gap: 7px; padding: 2px 2px 6px; }
   .demo-chip { padding: 10px 12px; font-size: 13px; }
 }
+
+/* v99 : astuce contextuelle du composeur */
+.coach-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.12), rgba(76, 201, 240, 0.10));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--muted);
+  animation: coachIn 0.3s ease both;
+}
+.coach-ico { font-size: 15px; flex-shrink: 0; }
+.coach-close {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.10);
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.coach-close:active { transform: scale(0.92); }
+@keyframes coachIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
