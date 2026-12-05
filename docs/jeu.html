@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Prism Reflex — le jeu de réflexes néon de Prism AI : tape, enchaîne les combos, gagne des éclats 💎 et débloque le mode Pro.">
-<title>Prism Reflex — le jeu Prism AI</title>
+<meta name="description" content="Prism Reflex v2 — Neon Rush : 3 modes (Classique, Pro, Blitz 60 s), boss dorés, boucliers, combos et éclats 💎 à gagner.">
+<title>Prism Reflex v2 — Neon Rush</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -39,6 +39,7 @@
   @keyframes comboPulse { 50% { transform: scale(1.45); } }
   #hud-level { font-size: 12px; font-weight: 700; color: #c9b8ff; letter-spacing: 1px; text-transform: uppercase; }
   #hud-lives { font-size: 15px; letter-spacing: 2px; }
+  #hud-lives.hurry { color: #ff5e7e; animation: comboPulse 0.5s ease infinite; }
   #hud button {
     pointer-events: auto; cursor: pointer;
     background: rgba(20, 12, 34, 0.72); border: 1px solid rgba(255,255,255,0.14);
@@ -46,6 +47,16 @@
     display: flex; align-items: center; justify-content: center;
   }
   #hud button:active { transform: scale(0.92); }
+  #hud-buffs {
+    position: absolute; top: calc(56px + env(safe-area-inset-top)); left: 50%;
+    transform: translateX(-50%); z-index: 6; display: flex; gap: 6px; pointer-events: none;
+  }
+  .buff {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(20, 12, 34, 0.85); border: 1px solid rgba(255, 215, 106, 0.5);
+    border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 800; color: #ffd76a;
+    backdrop-filter: blur(6px);
+  }
   .screen {
     position: absolute; inset: 0; z-index: 10;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -74,6 +85,7 @@
   }
   .btn-primary:active { transform: scale(0.96); }
   .btn-pro { background: linear-gradient(90deg, #ffd76a, #ff9f43); color: #241300; box-shadow: 0 6px 24px rgba(255, 215, 106, 0.35); }
+  .btn-blitz { background: linear-gradient(90deg, #22d3ee, #b06cff); box-shadow: 0 6px 24px rgba(34, 211, 238, 0.35); }
   .btn-ghost {
     cursor: pointer; border-radius: 999px; padding: 11px 26px; width: 100%; max-width: 340px;
     font-size: 14px; font-weight: 700; color: #e8e0ff;
@@ -86,6 +98,7 @@
     filter: drop-shadow(0 0 14px rgba(255, 94, 126, 0.5)); }
   .over-score { font-size: 38px; font-weight: 900; color: #ffd76a; }
   .over-credits { font-size: 18px; font-weight: 800; color: #7ef3e0; }
+  .over-line { font-size: 13px; color: #c9b8ff; text-align: center; line-height: 1.6; }
   .new-record {
     display: none; font-size: 13px; font-weight: 900; letter-spacing: 2px; color: #0b0714;
     background: linear-gradient(90deg, #ffd76a, #ff9f43); border-radius: 999px; padding: 6px 16px;
@@ -102,14 +115,14 @@
   .top-row { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; color: #e8e0ff; }
   .top-row .who { color: #c9b8ff; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .top-row .pts { font-weight: 800; color: #ffd76a; }
-  .ach-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ach-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .ach-cell {
     display: flex; flex-direction: column; align-items: center; gap: 3px;
     background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
     border-radius: 12px; padding: 8px 4px; text-align: center;
   }
   .ach-cell .ico { font-size: 20px; }
-  .ach-cell .lbl { font-size: 9.5px; color: #b9a8e8; line-height: 1.2; }
+  .ach-cell .lbl { font-size: 9px; color: #b9a8e8; line-height: 1.2; }
   .ach-cell.locked { opacity: 0.32; filter: grayscale(1); }
   .ach-cell.unlocked { border-color: rgba(255, 215, 106, 0.5); box-shadow: 0 0 10px rgba(255, 215, 106, 0.15); }
   .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -172,11 +185,13 @@
       <button id="btn-pause" type="button" aria-label="Pause">⏸</button>
     </div>
   </div>
+  <div id="hud-buffs" class="hidden"></div>
   <div id="screen-start" class="screen">
     <div class="logo-title">PRISM<br>REFLEX</div>
-    <div class="logo-sub">Tape vite. Ne rate rien.</div>
+    <div class="logo-sub">Neon Rush — tape vite, ne rate rien</div>
     <div class="credits-line" id="credits-line">💎 0 éclat</div>
     <button id="btn-play" class="btn-primary" type="button">▶ MODE CLASSIQUE</button>
+    <button id="btn-blitz" class="btn-primary btn-blitz" type="button">⚡ BLITZ — 60 s</button>
     <button id="btn-pro" class="btn-primary btn-pro btn-locked" type="button">🔒 MODE PRO</button>
     <button id="btn-shop" class="btn-ghost" type="button">🛍️ Boutique d'éclats</button>
     <a id="btn-home" class="btn-ghost" href="index.html">⬅️ Retour à l'IA</a>
@@ -188,7 +203,11 @@
       <div id="top-list"></div>
     </div>
     <div class="panel">
-      <h3>⚡ Pro</h3>
+      <h3>⚡ Blitz 60 s</h3>
+      <div id="top-list-blitz"></div>
+    </div>
+    <div class="panel">
+      <h3>🔥 Pro</h3>
       <div id="top-list-pro"></div>
     </div>
     <div class="panel">
@@ -196,7 +215,7 @@
       <div id="ach-list" class="ach-grid"></div>
     </div>
     <div class="stats-line" id="stats-line"></div>
-    <div class="help-line">Tape les cibles avant qu'elles s'éteignent • 💥 BOMBE : ne touche pas ! • ⭐ étoile = gros bonus et ralenti • Enchaîne sans rater pour multiplier • Gagne des 💎 éclats et débloque le mode Pro à 3 000 pts</div>
+    <div class="help-line">Tape les cibles avant qu'elles s'éteignent • 💥 BOMBE : ne touche pas ! • ⭐ étoile = ralenti + bonus • 🛡️ bouclier = ta prochaine erreur est pardonnée • ✨ ×2 = points doublés 6 s • ◈ BOSS doré : tape 3 fois pour un gros bonus • Enchaîne sans rater pour multiplier • Gagne des 💎 éclats et débloque le mode Pro à 3 000 pts</div>
   </div>
   <div id="screen-shop" class="screen hidden">
     <div class="over-title" style="color:#7ef3e0;">🛍️ Boutique</div>
@@ -220,6 +239,7 @@
     <div class="over-title" id="over-title-mode">Partie terminée</div>
     <div class="over-score" id="over-score">0</div>
     <div class="over-credits" id="over-credits">💎 +0 éclat</div>
+    <div class="over-line" id="over-line"></div>
     <div class="new-record" id="new-record">✨ NOUVEAU RECORD ✨</div>
     <div class="panel">
       <h3 id="over-top-title">🏆 Meilleurs scores</h3>
@@ -277,14 +297,21 @@
     { id: 'pro',       icon: '💎', title: 'Élite',            desc: 'Débloque le mode Pro (3 000 pts)' },
     { id: 'niveau10',  icon: '🚀', title: 'Vitesse lumière',  desc: 'Atteins le niveau 10' },
     { id: 'etoiles',   icon: '⭐', title: "Chasseur d'étoiles", desc: 'Attrape 15 étoiles' },
-    { id: 'parfait10', icon: '👑', title: 'Machine parfaite', desc: '10 cibles parfaites d\u2019affilée' }
+    { id: 'parfait10', icon: '👑', title: 'Machine parfaite', desc: '10 cibles parfaites d’affilée' },
+    { id: 'boss',      icon: '◈', title: 'Tueur de boss',    desc: 'Vaincs un boss doré' },
+    { id: 'blitz600',  icon: '⚡', title: 'Éclair',           desc: '1 500 pts en Blitz' }
   ];
+
+  var MODES = {
+    classic: { label: 'Classique', lives: 3,  time: 0,  creditMul: 1,   bomb: 0.12, bossEvery: 25, levelEvery: 10 },
+    blitz:   { label: 'Blitz',     lives: 0,  time: 60, creditMul: 1.5, bomb: 0.10, bossEvery: 18, levelEvery: 12 },
+    pro:     { label: 'Pro',       lives: 3,  time: 0,  creditMul: 2,   bomb: 0.18, bossEvery: 22, levelEvery: 10 }
+  };
 
   var stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
   var W = 0, H = 0, dpr = 1;
   var phase = 'start';
   var mode = 'classic';
-  var pausedFrom = 'play';
   var playerName = String(store('prism_reflex_name') || '');
   var proUnlocked = store('prism_reflex_pro') === '1';
   var owned = storeJson('prism_reflex_owned', {});
@@ -293,6 +320,8 @@
   var effectId = store('prism_reflex_effect') || 'sparks';
   var soundOn = store('prism_reflex_sound');
   soundOn = soundOn === null ? true : soundOn === '1';
+
+  function cfg() { return MODES[mode] || MODES.classic; }
 
   function palette() {
     for (var i = 0; i < PALETTES.length; i++) if (PALETTES[i].id === skinId) return PALETTES[i];
@@ -303,12 +332,14 @@
   var state = null;
   function freshState() {
     return {
-      score: 0, combo: 0, maxCombo: 0, lives: 3, level: 1,
+      score: 0, combo: 0, maxCombo: 0, lives: cfg().lives, level: 1,
       targets: [], particles: [], pops: [], ripples: [],
       spawnT: 400, slowT: 0, timeScale: 1,
       shake: 0, flash: 0, flashColor: '#ff5e7e',
       banner: null, bannerT: 0, frenzyQueue: [],
-      hits: 0, stars: 0, perfectStreak: 0, perfects: 0
+      hits: 0, stars: 0, perfectStreak: 0, perfects: 0,
+      timeLeft: cfg().time, lastTick: -1,
+      shield: false, x2T: 0, bossKills: 0
     };
   }
   var stats = storeJson('prism_reflex_stats', { g: 0, h: 0, s: 0, p: 0 });
@@ -389,6 +420,10 @@
     perfect: function (n) { beep(520 + Math.min(n, 12) * 40, 0.09, 'sine', 0.06, 180); },
     good: function () { beep(340, 0.07, 'triangle', 0.05, 60); },
     star: function () { beep(660, 0.14, 'sine', 0.06, 340); beep(990, 0.18, 'sine', 0.04, 200); },
+    shield: function () { beep(392, 0.1, 'sine', 0.05, 120); setTimeout(function () { beep(523, 0.14, 'sine', 0.05, 120); }, 90); },
+    x2: function () { beep(523, 0.08, 'square', 0.04, 100); setTimeout(function () { beep(659, 0.08, 'square', 0.04, 100); }, 80); setTimeout(function () { beep(784, 0.12, 'square', 0.04, 100); }, 160); },
+    bossHit: function () { beep(180, 0.08, 'square', 0.06, 60); noiseHit(0.06, 0.04, 3000); },
+    bossKill: function () { beep(440, 0.12, 'sine', 0.06, 300); setTimeout(function () { beep(659, 0.12, 'sine', 0.06, 300); }, 110); setTimeout(function () { beep(880, 0.2, 'sine', 0.06, 200); }, 220); },
     bomb: function () { beep(90, 0.35, 'sawtooth', 0.08, -50); noiseHit(0.25, 0.06, 900); },
     miss: function () { beep(160, 0.22, 'sawtooth', 0.055, -70); },
     level: function () { beep(440, 0.1, 'triangle', 0.05); setTimeout(function () { beep(554, 0.1, 'triangle', 0.05); }, 100); setTimeout(function () { beep(659, 0.15, 'triangle', 0.06); }, 200); },
@@ -485,7 +520,11 @@
     return raw.map(migrateRec).filter(function (r) { return r; })
       .sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
   }
-  function topKey() { return mode === 'pro' ? 'prism_reflex_top_pro' : 'prism_reflex_top'; }
+  function topKey() {
+    if (mode === 'pro') return 'prism_reflex_top_pro';
+    if (mode === 'blitz') return 'prism_reflex_top_blitz';
+    return 'prism_reflex_top';
+  }
 
   function renderTop(elId, which) {
     var list = loadTop(which), html = '';
@@ -507,22 +546,32 @@
       html += '<div class="ach-cell ' + (ach[a.id] ? 'unlocked' : 'locked') + '">' +
         '<span class="ico">' + a.icon + '</span><span class="lbl">' + escName(a.title) + '</span></div>';
     }
-    $('ach-list').innerHTML = html;
+    var el = $('ach-list');
+    if (el) el.innerHTML = html;
   }
 
   function renderStats() {
-    $('stats-line').textContent = stats.g + ' partie' + (stats.g > 1 ? 's' : '') + ' · ' + stats.h +
+    var el = $('stats-line');
+    if (el) el.textContent = stats.g + ' partie' + (stats.g > 1 ? 's' : '') + ' · ' + stats.h +
       ' cibles touchées · ' + stats.s + ' étoiles · ' + stats.p + ' parfaits';
   }
 
   function comboMul() { return Math.min(8, 1 + Math.floor(state.combo / 5)); }
 
   function renderHud() {
-    $('hud-score').textContent = state.score;
-    var hearts = '';
-    for (var i = 0; i < Math.max(state.lives, 0); i++) hearts += '❤';
-    $('hud-lives').textContent = hearts || '💔';
-    $('hud-level').textContent = 'Niveau ' + state.level + (mode === 'pro' ? ' · PRO' : '');
+    $('hud-score').textContent = String(state.score);
+    var livesEl = $('hud-lives');
+    livesEl.classList.remove('hurry');
+    if (cfg().time > 0) {
+      var t = Math.ceil(state.timeLeft);
+      livesEl.textContent = '⏱ ' + t + ' s';
+      if (t <= 10 && phase === 'play') livesEl.classList.add('hurry');
+    } else {
+      var hearts = '';
+      for (var i = 0; i < Math.max(state.lives, 0); i++) hearts += '❤';
+      livesEl.textContent = hearts || '💔';
+    }
+    $('hud-level').textContent = 'Niveau ' + state.level + (mode === 'pro' ? ' · PRO' : (mode === 'blitz' ? ' · BLITZ' : ''));
     var el = $('hud-combo'), mul = comboMul();
     if (mul > 1 && phase === 'play') {
       el.textContent = '×' + mul;
@@ -530,6 +579,16 @@
       el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
     } else {
       el.classList.add('hidden');
+    }
+    var buffs = [];
+    if (state.shield) buffs.push('<span class="buff">🛡️ Bouclier</span>');
+    if (state.x2T > 0) buffs.push('<span class="buff">✨ ×2 — ' + Math.ceil(state.x2T) + ' s</span>');
+    var hb = $('hud-buffs');
+    if (buffs.length && phase === 'play') {
+      hb.innerHTML = buffs.join('');
+      hb.classList.remove('hidden');
+    } else {
+      hb.classList.add('hidden');
     }
   }
 
@@ -554,17 +613,23 @@
   }
   function pickType() {
     var r = Math.random();
-    var bombChance = mode === 'pro' ? 0.18 : 0.12;
+    var bombChance = cfg().bomb;
     if (state.level >= 2 && r < bombChance) return 'bomb';
     if (r < bombChance + 0.08) return 'star';
-    if (state.level >= 3 && r < bombChance + 0.14) return 'frenzy';
+    if (state.level >= 3 && r < bombChance + 0.12) return 'frenzy';
+    if (state.level >= 2 && r < bombChance + 0.16) return 'shield';
+    if (state.level >= 4 && r < bombChance + 0.19) return 'x2';
     return 'normal';
   }
   function spawnTarget(type, padIndex) {
     var pad = padIndex !== undefined ? padIndex : freePad();
     if (pad < 0) return;
     if (type === undefined) type = pickType();
-    state.targets.push({ pad: pad, type: type, born: performance.now(), life: targetLife() * (type === 'star' ? 1.15 : 1) });
+    var life = type === 'boss' ? 7000 : targetLife() * (type === 'star' ? 1.15 : 1);
+    state.targets.push({
+      pad: pad, type: type, born: performance.now(), life: life,
+      tapsLeft: type === 'boss' ? 3 : 1
+    });
     if (type === 'frenzy') {
       for (var i = 1; i <= 4; i++) state.frenzyQueue.push({ at: i * 260, type: 'frenzy' });
     }
@@ -592,8 +657,9 @@
   }
 
   function addScore(n, x, y, color) {
-    state.score += n;
-    if (x !== undefined) addPop(x, y, '+' + n, color || '#ffd76a');
+    var total = n * (state.x2T > 0 ? 2 : 1);
+    state.score += total;
+    if (x !== undefined) addPop(x, y, '+' + total + (state.x2T > 0 ? ' ✨' : ''), color || '#ffd76a');
     renderHud();
   }
   function levelUp() {
@@ -607,28 +673,66 @@
   }
 
   function hitPad(padIndex) {
-    var target = null;
+    var idx = -1;
     for (var i = 0; i < state.targets.length; i++) {
-      if (state.targets[i].pad === padIndex) { target = state.targets[i]; state.targets.splice(i, 1); break; }
+      if (state.targets[i].pad === padIndex) { idx = i; break; }
     }
     var r = padRect(padIndex);
     var cx = r.x + r.w / 2, cy = r.y + r.h / 2;
 
-    if (!target) {
+    if (idx < 0) {
       addRipple(cx, cy, 'rgba(255,255,255,0.4)');
       state.combo = 0;
       renderHud();
       return;
     }
+    var target = state.targets[idx];
+
     if (target.type === 'bomb') {
+      state.targets.splice(idx, 1);
       SFX.bomb();
       buzz(90);
       state.shake = 14;
       state.flash = 0.5; state.flashColor = '#ff5e7e';
       impactFx(cx, cy, '#ff5e7e', true);
-      loseLife('💥 Bombe ! Ne touche jamais les bombes');
+      if (state.shield) {
+        state.shield = false;
+        toast('🛡️ Le bouclier a absorbé la bombe !');
+        renderHud();
+        return;
+      }
+      penalize('💥 Bombe ! Ne touche jamais les bombes', 5);
       return;
     }
+
+    if (target.type === 'boss') {
+      target.tapsLeft--;
+      if (target.tapsLeft > 0) {
+        SFX.bossHit();
+        buzz(20);
+        state.shake = 6;
+        impactFx(cx, cy, '#ffd76a', true);
+        addPop(cx, cy, target.tapsLeft + ' restants', '#ffd76a');
+        return;
+      }
+      state.targets.splice(idx, 1);
+      SFX.bossKill();
+      buzz(60);
+      state.shake = 12;
+      state.flash = 0.35; state.flashColor = '#ffd76a';
+      impactFx(cx, cy, '#ffd76a', true);
+      burst(cx, cy, '#ffd76a', 30, true);
+      state.bossKills++;
+      unlockAch('boss');
+      addScore(500 * comboMul(), cx, cy - 30, '#ffd76a');
+      addPop(cx, cy - 60, 'BOSS VAINCU !', '#ffd76a');
+      state.banner = '◈ BOSS VAINCU';
+      state.bannerT = 1.2;
+      renderHud();
+      return;
+    }
+
+    state.targets.splice(idx, 1);
     var age = performance.now() - target.born;
     var perfect = age < target.life * 0.35;
     state.combo++;
@@ -646,6 +750,7 @@
       SFX.perfect(state.combo);
       buzz(15);
       impactFx(cx, cy, palette().accent2, false);
+      if (cfg().time > 0) state.timeLeft = Math.min(cfg().time, state.timeLeft + 0.4);
     } else {
       state.perfectStreak = 0;
       addScore(60 * mul, cx, cy);
@@ -663,19 +768,39 @@
       SFX.star();
       impactFx(cx, cy, '#ffd76a', true);
       if (stats.s >= 15) unlockAch('etoiles');
+    } else if (target.type === 'shield') {
+      state.shield = true;
+      addScore(80 * mul, cx, cy - 50, '#7ef3e0');
+      SFX.shield();
+      impactFx(cx, cy, '#7ef3e0', true);
+      addPop(cx, cy - 74, 'BOUCLIER !', '#7ef3e0');
+      renderHud();
+    } else if (target.type === 'x2') {
+      state.x2T = 6;
+      addScore(80 * mul, cx, cy - 50, '#c792ea');
+      SFX.x2();
+      impactFx(cx, cy, '#c792ea', true);
+      addPop(cx, cy - 74, '×2 PENDANT 6 s !', '#c792ea');
+      renderHud();
     } else if (target.type === 'frenzy') {
       addScore(40, cx, cy - 24, '#b06cff');
     }
     renderHud();
-    if (state.hits % 10 === 0) levelUp();
+    if (state.hits % cfg().levelEvery === 0) levelUp();
   }
 
-  function loseLife(reason) {
+  function penalize(reason, blitzCost) {
     state.combo = 0;
     state.perfectStreak = 0;
-    state.lives--;
-    renderHud();
-    if (state.lives <= 0) { gameOver(); return; }
+    if (cfg().time > 0) {
+      state.timeLeft = Math.max(0, state.timeLeft - blitzCost);
+      renderHud();
+      if (state.timeLeft <= 0) { gameOver(); return; }
+    } else {
+      state.lives--;
+      renderHud();
+      if (state.lives <= 0) { gameOver(); return; }
+    }
     if (reason) toast(reason);
   }
 
@@ -712,13 +837,14 @@
     var proBtn = $('btn-pro');
     if (proUnlocked) {
       proBtn.classList.remove('btn-locked');
-      proBtn.textContent = '\u26a1 MODE PRO (\ud83d\udc8e \u00d72)';
+      proBtn.textContent = '🔥 MODE PRO (💎 ×2)';
     } else {
       proBtn.classList.add('btn-locked');
-      proBtn.textContent = '\ud83d\udd12 MODE PRO \u2014 3 000 pts';
+      proBtn.textContent = '🔒 MODE PRO — 3 000 pts';
     }
     $('player-name').value = playerName;
     renderTop('top-list', 'prism_reflex_top');
+    renderTop('top-list-blitz', 'prism_reflex_top_blitz');
     renderTop('top-list-pro', 'prism_reflex_top_pro');
     renderAch();
     renderStats();
@@ -738,7 +864,6 @@
 
   function pauseGame() {
     if (phase !== 'play') return;
-    pausedFrom = 'play';
     phase = 'pause';
     musicStop();
     showScreen('screen-pause');
@@ -753,6 +878,7 @@
 
   function quitToMenu() {
     phase = 'start';
+    mode = 'classic';
     musicStop();
     refreshMenu();
     showScreen('screen-start');
@@ -763,7 +889,7 @@
     var timer = setInterval(function () {
       cur += Math.max(1, Math.ceil((to - from) / 12));
       if (cur >= to) { cur = to; clearInterval(timer); }
-      el.textContent = creditsLabel(cur);
+      el.textContent = '+' + creditsLabel(cur);
     }, 40);
   }
 
@@ -772,9 +898,7 @@
     musicStop();
     SFX.over();
     buzz(180);
-    var pal = palette();
-    var earned = Math.floor(state.score / 400) * (mode === 'pro' ? 2 : 1);
-    var before = creditsGet();
+    var earned = Math.floor(state.score / 400 * cfg().creditMul);
     if (earned > 0) creditsAdd(earned);
     var key = topKey();
     var list = loadTop(key);
@@ -784,32 +908,41 @@
     list = list.slice(0, 5);
     store(key, JSON.stringify(list));
 
-    $('over-title-mode').textContent = mode === 'pro' ? '\u26a1 Mode Pro \u2014 Partie termin\u00e9e' : 'Mode Classique \u2014 Partie termin\u00e9e';
+    $('over-title-mode').textContent = cfg().label + ' — Partie terminée';
     $('over-score').textContent = String(state.score);
     $('new-record').classList.toggle('show', isRecord && state.score > 0);
+    var lines = [];
+    if (state.maxCombo > 4) lines.push('Combo max ×' + comboLabel(state.maxCombo));
+    if (state.perfects > 0) lines.push(state.perfects + ' parfait' + (state.perfects > 1 ? 's' : ''));
+    if (state.bossKills > 0) lines.push(state.bossKills + ' boss vaincu' + (state.bossKills > 1 ? 's' : ''));
+    $('over-line').textContent = lines.join(' · ');
     var overCr = $('over-credits');
-    overCr.textContent = earned > 0 ? '+' + creditsLabel(earned) : 'Aucun \u00e9clat cette fois';
+    overCr.textContent = earned > 0 ? '+' + creditsLabel(earned) : 'Aucun éclat cette fois';
     if (earned > 0) animateCredits(overCr, 0, earned);
 
-    if (!proUnlocked && state.score >= 3000) {
+    if (!proUnlocked && mode === 'classic' && state.score >= 3000) {
       proUnlocked = true;
       store('prism_reflex_pro', '1');
       unlockAch('pro');
-      toast('\u26a1 MODE PRO d\u00e9bloqu\u00e9 ! \u00c9clats \u00d72 d\u00e9sormais');
+      toast('🔥 MODE PRO débloqué ! Éclats ×2 désormais');
       SFX.buy();
     }
+    if (mode === 'blitz' && state.score >= 1500) unlockAch('blitz600');
     if (state.maxCombo >= 30) unlockAch('combo8');
 
+    $('over-top-title').textContent = { classic: '🏆 Classique', blitz: '⚡ Blitz 60 s', pro: '🔥 Pro' }[mode] || '🏆 Meilleurs scores';
     renderTop('over-top', key);
     renderStats();
     store('prism_reflex_stats', JSON.stringify(stats));
     showScreen('screen-over');
-    void pal;
   }
 
+  function comboLabel(combo) { return Math.min(8, 1 + Math.floor(combo / 5)); }
+
   $('btn-play').addEventListener('click', function () { startGame('classic'); });
+  $('btn-blitz').addEventListener('click', function () { startGame('blitz'); });
   $('btn-pro').addEventListener('click', function () {
-    if (!proUnlocked) { toast('Atteins 3 000 points en Classique pour d\u00e9bloquer le Pro'); return; }
+    if (!proUnlocked) { toast('Atteins 3 000 points en Classique pour débloquer le Pro'); return; }
     startGame('pro');
   });
   $('btn-shop').addEventListener('click', openShop);
@@ -822,17 +955,17 @@
   $('btn-sound').addEventListener('click', function () {
     soundOn = !soundOn;
     store('prism_reflex_sound', soundOn ? '1' : '0');
-    $('btn-sound').textContent = soundOn ? '\ud83d\udd0a' : '\ud83d\udd07';
+    $('btn-sound').textContent = soundOn ? '🔊' : '🔇';
     if (soundOn) beep(520, 0.08, 'sine', 0.05);
   });
-  $('btn-sound').textContent = soundOn ? '\ud83d\udd0a' : '\ud83d\udd07';
+  $('btn-sound').textContent = soundOn ? '🔊' : '🔇';
 
   $('btn-share').addEventListener('click', function () {
-    var txt = 'J\u2019ai fait ' + state.score + ' points sur PRISM REFLEX ' + (mode === 'pro' ? '(Pro) ' : '') + '\u26a1 Bat ce record !';
+    var txt = 'J’ai fait ' + state.score + ' points sur PRISM REFLEX ' + (cfg().label) + ' ⚡ Bat ce record !';
     if (navigator.share) {
       navigator.share({ text: txt }).catch(function () {});
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(function () { toast('Score copi\u00e9 !'); }, function () {});
+      navigator.clipboard.writeText(txt).then(function () { toast('Score copié !'); }, function () {});
     } else {
       toast('Partage non disponible ici');
     }
@@ -849,7 +982,7 @@
     var afford = creditsGet() >= item.price;
     var cls = 'shop-item' + (isActive ? ' selected' : '') + (isOwned ? ' owned' : '') + (!isOwned && !afford ? ' cant' : '');
     var swatch = kind === 'pal' ? '<div class="swatch" style="background:linear-gradient(135deg,' + item.accent + ',' + item.accent2 + ')"></div>' : '<div class="ico">' + item.icon + '</div>';
-    var price = isActive ? '\u2713 Actif' : (isOwned ? 'Poss\u00e9d\u00e9' : item.price + ' \ud83d\udc8e');
+    var price = isActive ? '✓ Actif' : (isOwned ? 'Possédé' : item.price + ' 💎');
     return '<div class="' + cls + '" data-' + kind + '="' + item.id + '">' + swatch + '<div class="nm">' + item.name + '</div><div class="pr">' + price + '</div></div>';
   }
 
@@ -881,14 +1014,14 @@
     var kind = isPal ? 'pal' : 'fx';
     if (item.price > 0 && owned[kind + '_' + id] !== true) {
       if (creditsGet() < item.price) {
-        toast('Il te manque ' + (item.price - creditsGet()) + ' \ud83d\udc8e \u2014 joue pour en gagner !');
+        toast('Il te manque ' + (item.price - creditsGet()) + ' 💎 — joue pour en gagner !');
         return;
       }
       creditsAdd(-item.price);
       owned[kind + '_' + id] = true;
       store('prism_reflex_owned', JSON.stringify(owned));
       SFX.buy();
-      toast(item.name + ' d\u00e9bloqu\u00e9 !');
+      toast(item.name + ' débloqué !');
       if (isPal) { skinId = id; store('prism_reflex_skin', id); }
       else { effectId = id; store('prism_reflex_effect', id); }
     } else {
@@ -899,17 +1032,37 @@
     renderShop();
   });
 
+  function hasBoss() {
+    for (var i = 0; i < state.targets.length; i++) if (state.targets[i].type === 'boss') return true;
+    return false;
+  }
+
   function update(dt) {
     var want = state.slowT > 0 ? 0.5 : 1;
     state.timeScale += (want - state.timeScale) * Math.min(1, dt * (want < state.timeScale ? 8 : 4));
     var ts = state.timeScale;
     if (state.slowT > 0) state.slowT -= dt;
+    if (state.x2T > 0) {
+      state.x2T -= dt;
+      if (state.x2T <= 0) { state.x2T = 0; renderHud(); }
+    }
+
+    if (cfg().time > 0) {
+      state.timeLeft -= dt;
+      var whole = Math.ceil(state.timeLeft);
+      if (whole <= 5 && whole >= 1 && whole !== state.lastTick) {
+        state.lastTick = whole;
+        beep(880, 0.06, 'square', 0.035);
+      }
+      if (state.timeLeft <= 0) { state.timeLeft = 0; renderHud(); gameOver(); return; }
+    }
 
     state.spawnT -= dt * 1000 * ts;
     if (state.spawnT <= 0) {
       state.spawnT = spawnInterval();
       spawnTarget();
       if (state.level >= 4 && Math.random() < 0.22) spawnTarget();
+      if (state.hits > 0 && state.hits % cfg().bossEvery === 0 && !hasBoss()) spawnTarget('boss');
     }
     for (var f = state.frenzyQueue.length - 1; f >= 0; f--) {
       state.frenzyQueue[f].at -= dt * 1000 * ts;
@@ -924,16 +1077,19 @@
       var tg = state.targets[i];
       if (now - tg.born >= tg.life * ts) {
         state.targets.splice(i, 1);
-        if (tg.type === 'normal' || tg.type === 'star') {
-          state.combo = 0;
-          state.perfectStreak = 0;
-          state.lives--;
-          state.flash = 0.4; state.flashColor = '#ff5e7e';
-          state.shake = 8;
-          SFX.miss();
-          buzz(60);
-          renderHud();
-          if (state.lives <= 0) { gameOver(); return; }
+        if (tg.type === 'normal' || tg.type === 'star' || tg.type === 'shield' || tg.type === 'x2') {
+          if (state.shield && (tg.type === 'normal' || tg.type === 'star')) {
+            state.shield = false;
+            toast('🛡️ Le bouclier a absorbé la cible manquée !');
+            renderHud();
+          } else {
+            state.flash = 0.4; state.flashColor = '#ff5e7e';
+            state.shake = 8;
+            SFX.miss();
+            buzz(60);
+            penalize(null, 3);
+            if (phase !== 'play') return;
+          }
         }
       }
     }
@@ -974,16 +1130,71 @@
     ctx.closePath();
   }
 
-  function render(t) {
-    var pal = palette();
+  function drawBackground(t, pal) {
     var grad = ctx.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, pal.bg);
     grad.addColorStop(1, '#07040f');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
+    var beams = [
+      { a: -0.5, w: W * 0.35, c: pal.accent, sp: 0.00012 },
+      { a: 0.6, w: W * 0.22, c: pal.accent2, sp: -0.00009 },
+      { a: 0.1, w: W * 0.3, c: '#b06cff', sp: 0.00007 }
+    ];
+    for (var b = 0; b < beams.length; b++) {
+      var beam = beams[b];
+      var off = Math.sin(t * beam.sp + b * 2) * W * 0.4;
+      ctx.save();
+      ctx.translate(W / 2 + off, -H * 0.2);
+      ctx.rotate(beam.a);
+      var bg = ctx.createLinearGradient(0, 0, 0, H * 1.6);
+      bg.addColorStop(0, beam.c);
+      bg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.05;
+      ctx.fillStyle = bg;
+      ctx.fillRect(-beam.w / 2, 0, beam.w, H * 1.6);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    var cxp = W / 2, cyp = H / 2, rad = Math.min(W, H) * 0.34;
     ctx.save();
-    if (state.shake > 0) ctx.translate(rand(-state.shake, state.shake) * 0.5, rand(-state.shake, state.shake) * 0.5);
+    ctx.translate(cxp, cyp);
+    ctx.rotate(Math.sin(t * 0.00015) * 0.1);
+    ctx.beginPath();
+    ctx.moveTo(0, -rad);
+    ctx.lineTo(rad * 0.87, rad * 0.5);
+    ctx.lineTo(-rad * 0.87, rad * 0.5);
+    ctx.closePath();
+    ctx.strokeStyle = pal.accent;
+    ctx.globalAlpha = 0.06;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawComboBar() {
+    var mul = comboMul();
+    if (mul >= 8 || state.combo < 1) return;
+    var prog = (state.combo % 5) / 5;
+    var bw = G.size * 0.7;
+    var bx = G.x + (G.size - bw) / 2;
+    var by = G.y - 16;
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    roundRect(bx, by, bw, 5, 3);
+    ctx.fill();
+    ctx.fillStyle = palette().accent2;
+    roundRect(bx, by, bw * prog, 5, 3);
+    ctx.fill();
+  }
+
+  function render(t) {
+    var pal = palette();
+    ctx.save();
+    if (state && state.shake > 0) ctx.translate(rand(-state.shake, state.shake) * 0.5, rand(-state.shake, state.shake) * 0.5);
+    drawBackground(t, pal);
 
     var beat = phase === 'play' ? 0.5 + 0.5 * Math.sin(t * (bpm() / 60) * Math.PI) : 0.3;
 
@@ -996,6 +1207,10 @@
       ctx.lineWidth = 1;
       ctx.stroke();
     }
+
+    if (!state) { ctx.restore(); return; }
+
+    drawComboBar();
 
     for (var rp = 0; rp < state.ripples.length; rp++) {
       var rip = state.ripples[rp];
@@ -1013,8 +1228,15 @@
       var tg = state.targets[k];
       var tr = padRect(tg.pad);
       var left = 1 - (now - tg.born) / (tg.life * state.timeScale);
-      var color = tg.type === 'bomb' ? '#ff4d5e' : tg.type === 'star' ? '#ffd76a' : tg.type === 'frenzy' ? '#b06cff' : pal.accent;
+      var popIn = clamp((now - tg.born) / 120, 0, 1);
+      var scale = 0.55 + 0.45 * (1 - (1 - popIn) * (1 - popIn));
+      var color = tg.type === 'bomb' ? '#ff4d5e' : tg.type === 'star' ? '#ffd76a' : tg.type === 'frenzy' ? '#b06cff' : tg.type === 'shield' ? '#7ef3e0' : tg.type === 'x2' ? '#c792ea' : tg.type === 'boss' ? '#ffd76a' : pal.accent;
+      var cxT = tr.x + tr.w / 2, cyT = tr.y + tr.h / 2;
+
       ctx.save();
+      ctx.translate(cxT, cyT);
+      ctx.scale(scale, scale);
+      ctx.translate(-cxT, -cyT);
       ctx.shadowColor = color;
       ctx.shadowBlur = 22 + beat * 8;
       ctx.fillStyle = color;
@@ -1022,27 +1244,53 @@
       roundRect(tr.x + 3, tr.y + 3, tr.w - 6, tr.h - 6, 12);
       ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.beginPath();
-      ctx.arc(tr.x + tr.w / 2, tr.y + tr.h / 2, tr.w * 0.3, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.beginPath();
-      ctx.arc(tr.x + tr.w / 2, tr.y + tr.h / 2, tr.w * 0.36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, left));
-      ctx.strokeStyle = left < 0.3 ? '#ff4d5e' : 'rgba(255,255,255,0.85)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      var emoji = tg.type === 'bomb' ? '\ud83d\udca5' : tg.type === 'star' ? '\u2b50' : tg.type === 'frenzy' ? '\u26a1' : '';
-      if (emoji) {
-        ctx.font = Math.floor(tr.w * 0.34) + 'px sans-serif';
+
+      if (tg.type === 'boss') {
+        ctx.save();
+        ctx.translate(cxT, cyT);
+        ctx.rotate(Math.PI / 4);
+        var bw2 = tr.w * 0.3;
+        ctx.beginPath();
+        ctx.rect(-bw2 / 2, -bw2 / 2, bw2, bw2);
+        ctx.fillStyle = color;
+        ctx.shadowBlur = 26;
+        ctx.fill();
+        ctx.restore();
+        ctx.shadowBlur = 0;
+        ctx.font = '900 ' + Math.floor(tr.w * 0.2) + 'px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(emoji, tr.x + tr.w / 2, tr.y + tr.h / 2);
+        ctx.fillStyle = '#241300';
+        ctx.fillText('◈', cxT, cyT);
+        for (var pip = 0; pip < 3; pip++) {
+          ctx.beginPath();
+          ctx.arc(cxT - 14 + pip * 14, cyT + tr.w * 0.28, 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = pip < tg.tapsLeft ? '#fff' : 'rgba(255,255,255,0.25)';
+          ctx.fill();
+        }
       } else {
         ctx.beginPath();
-        ctx.arc(tr.x + tr.w / 2, tr.y + tr.h / 2, 3, 0, Math.PI * 2);
-        ctx.fillStyle = '#fff';
+        ctx.arc(cxT, cyT, tr.w * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = color;
         ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(cxT, cyT, tr.w * 0.36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, left));
+        ctx.strokeStyle = left < 0.3 ? '#ff4d5e' : 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        var emoji = tg.type === 'bomb' ? '💥' : tg.type === 'star' ? '⭐' : tg.type === 'frenzy' ? '⚡' : tg.type === 'shield' ? '🛡️' : tg.type === 'x2' ? '✨' : '';
+        if (emoji) {
+          ctx.font = Math.floor(tr.w * 0.34) + 'px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(emoji, cxT, cyT);
+        } else {
+          ctx.beginPath();
+          ctx.arc(cxT, cyT, 3, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff';
+          ctx.fill();
+        }
       }
       ctx.restore();
     }
@@ -1052,7 +1300,7 @@
       ctx.globalAlpha = clamp(pt2.life * 1.6, 0, 1);
       if (pt2.star) {
         ctx.font = Math.floor(pt2.r * 5) + 'px sans-serif';
-        ctx.fillText('\u2b50', pt2.x, pt2.y);
+        ctx.fillText('⭐', pt2.x, pt2.y);
       } else {
         ctx.beginPath();
         ctx.arc(pt2.x, pt2.y, pt2.r, 0, Math.PI * 2);
@@ -1081,10 +1329,10 @@
     }
 
     if (state.bannerT > 0 && state.banner) {
-      var scale = clamp((1.2 - state.bannerT) / 0.2, 0, 1);
+      var scaleB = clamp((1.2 - state.bannerT) / 0.2, 0, 1);
       ctx.save();
       ctx.translate(W / 2, G.y + G.size / 2);
-      ctx.scale(scale, scale);
+      ctx.scale(scaleB, scaleB);
       ctx.globalAlpha = clamp(state.bannerT, 0, 1);
       ctx.font = '900 ' + Math.floor(G.pad * 0.62) + 'px system-ui, sans-serif';
       ctx.textAlign = 'center';
@@ -1101,7 +1349,7 @@
       ctx.font = '800 ' + Math.floor(Math.max(14, G.pad * 0.22)) + 'px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffd76a';
-      ctx.fillText('\u23f3 RALENTI DRAMATIQUE', G.x + G.size / 2, G.y + G.size + 30);
+      ctx.fillText('⏳ RALENTI DRAMATIQUE', G.x + G.size / 2, G.y + G.size + 30);
     }
 
     ctx.restore();
