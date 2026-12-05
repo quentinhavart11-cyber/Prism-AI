@@ -1051,6 +1051,22 @@ test('v86 : crash init corrige + graphismes next-gen', () => {
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
 });
 
+test('v87 : bouton Appareil photo + micro avec aide', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(html.includes('id="btn-camera"'), 'bouton Appareil photo present');
+  assert.ok(/id="camera-file"[^>]*capture="environment"/.test(html), 'input camera avec capture native');
+  assert.ok(app.includes('cameraFile.click()'), 'bouton camera branche');
+  assert.ok(app.includes("cameraFile.files && cameraFile.files[0]"), 'photo traitee comme une image jointe');
+  assert.ok(app.includes("why === 'not-allowed'"), 'micro : message si permission refusee');
+  assert.ok(app.includes('Autorise le microphone'), 'micro : aide a la permission');
+  assert.ok(app.includes('no-speech') && app.includes('network'), 'micro : cas sans parole et hors ligne');
+  assert.ok(html.includes('Appareil photo : la cam\u00e9ra s\u2019ouvre directement') || html.includes('Appareil photo'), 'changelog v87 present');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+});
+
 test('v79 : polish professionnel (CSS)', () => {
   const fs = require('fs');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');

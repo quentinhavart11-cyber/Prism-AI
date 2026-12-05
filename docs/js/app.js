@@ -1950,6 +1950,22 @@
         });
       });
     }
+    var cameraBtn = $('btn-camera');
+    var cameraFile = $('camera-file');
+    if (cameraBtn && cameraFile) {
+      cameraBtn.addEventListener('click', function () { cameraFile.click(); });
+      cameraFile.addEventListener('change', function () {
+        var f = cameraFile.files && cameraFile.files[0];
+        cameraFile.value = '';
+        if (!f) return;
+        if (String(f.type || '').indexOf('image/') !== 0) { toast('Choisis une image (JPG, PNG, WebP).'); return; }
+        downscaleImage(f, function (dataUrl) {
+          if (!dataUrl) { toast('Impossible de lire cette image.'); return; }
+          setAttachment(dataUrl);
+          toast('\ud83d\udcf8 Photo prise \u2014 \u00e9cris ta question et envoie.');
+        });
+      });
+    }
     var attachRemove = $('btn-attach-remove');
     if (attachRemove) attachRemove.addEventListener('click', function () { setAttachment(null); });
 
@@ -2483,7 +2499,14 @@
         updateSendButtonState();
       };
       recognition.onend = function () { active = false; btn.classList.remove('voice-active'); };
-      recognition.onerror = function () { active = false; btn.classList.remove('voice-active'); toast('Dictée indisponible — réessaie.'); };
+      recognition.onerror = function (event) {
+        active = false; btn.classList.remove('voice-active');
+        var why = event && event.error ? event.error : '';
+        if (why === 'not-allowed' || why === 'service-not-allowed') toast('🎙️ Micro bloqué : touche le cadenas près de l’adresse, puis Autorise le microphone.');
+        else if (why === 'no-speech') toast('🎙️ Je n’ai rien entendu — réessaie un peu plus fort.');
+        else if (why === 'network') toast('🎙️ La dictée a besoin d’Internet.');
+        else toast('Dictée indisponible — réessaie.');
+      };
       try {
         recognition.start();
         active = true;
