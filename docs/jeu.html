@@ -81,6 +81,17 @@
     .fx-legend { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: 12px; color: #8d8578; }
     .diff-active { border-color: #ffd166 !important; color: #ffd166 !important; background: rgba(255, 209, 102, 0.1) !important; }
     .fx-legend span { background: rgba(255, 255, 255, 0.04); border-radius: 8px; padding: 4px 8px; }
+    .ach-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; max-width: 320px; }
+    .ach-list span { font-size: 11px; padding: 4px 9px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
+    .ach-got { color: #ffd166; }
+    .ach-locked { color: #8d8578; opacity: 0.7; }
+    .ach-toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      z-index: 30; background: rgba(20, 16, 28, 0.92); border: 1px solid #ffd166;
+      border-radius: 12px; color: #ffe9c7; padding: 10px 16px; font-size: 14px;
+      box-shadow: 0 8px 30px rgba(255, 209, 102, 0.25);
+    }
+    .ach-toast.hidden { opacity: 0; pointer-events: none; }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
@@ -116,6 +127,8 @@
     <button class="btn" id="btn-play">JOUER</button>
     <p class="best" id="start-best"></p>
     <div class="top-scores" id="top-scores"></div>
+    <div class="ach-list" id="ach-list"></div>
+    <div class="ach-toast hidden" id="ach-toast"></div>
     <div class="row">
       <button class="btn ghost" id="btn-sound">🔊 Son</button>
       <a class="btn ghost" href="index.html" style="text-decoration:none;">← Prism AI</a>
@@ -161,6 +174,8 @@
     startBest: document.getElementById('start-best'),
     topScores: document.getElementById('top-scores'),
     overTop: document.getElementById('over-top'),
+    achList: document.getElementById('ach-list'),
+    achToast: document.getElementById('ach-toast'),
   };
 
   var STATE = { MENU: 0, PLAY: 1, PAUSE: 2, OVER: 3 };
@@ -170,6 +185,8 @@
   var KEY_TOP = 'prism_flame_top';
   var KEY_SOUND = 'prism_flame_sound';
   var KEY_LAST_NAME = 'prism_flame_name';
+  var KEY_STATS = 'prism_flame_stats';
+  var KEY_ACH = 'prism_flame_ach';
   var best = 0;
   var topScores = [];
   try {
@@ -298,6 +315,90 @@
     }
   }
 
+  /* ---------- Exploits ---------- */
+  var KEY_STATS = 'prism_flame_stats';
+  var KEY_ACH = 'prism_flame_ach';
+  var gStats = { games: 0, powerups: 0, maxCombo: 0, bestScore: 0 };
+  var unlocked = [];
+  try {
+    var savedStats = JSON.parse(localStorage.getItem(KEY_STATS) || '{}');
+    if (savedStats && typeof savedStats === 'object') {
+      gStats.games = Number(savedStats.games) || 0;
+      gStats.powerups = Number(savedStats.powerups) || 0;
+      gStats.maxCombo = Number(savedStats.maxCombo) || 0;
+      gStats.bestScore = Number(savedStats.bestScore) || 0;
+    }
+    var savedAch = JSON.parse(localStorage.getItem(KEY_ACH) || '[]');
+    if (Array.isArray(savedAch)) unlocked = savedAch.filter(function (a) { return typeof a === 'string'; });
+  } catch (e) {}
+
+  var ACHIEVEMENTS = [
+    { id: 'first', icon: '🔥', label: 'Premi\u00e8re partie' },
+    { id: 'p100', icon: '🌟', label: '100 points' },
+    { id: 'p300', icon: '🚀', label: '300 points' },
+    { id: 'p500', icon: '👑', label: 'Ma\u00eetre du feu' },
+    { id: 'power1', icon: '🛡️', label: 'Premier bonus' },
+    { id: 'power15', icon: '🎒', label: '15 bonus' },
+    { id: 'combo10', icon: '\u26A1', label: 'Combo de 10' },
+  ];
+
+  function saveAch() {
+    try { localStorage.setItem(KEY_ACH, JSON.stringify(unlocked)); } catch (e) {}
+  }
+
+  function saveGStats() {
+    try { localStorage.setItem(KEY_STATS, JSON.stringify(gStats)); } catch (e) {}
+  }
+
+  var achQueue = [];
+  var achShowing = false;
+
+  function showAchToast() {
+    if (!el.achToast || achShowing || !achQueue.length) return;
+    var ach = achQueue.shift();
+    achShowing = true;
+    el.achToast.innerHTML = ach.icon + ' Exploit d\u00e9bloqu\u00e9 : <b>' + escName(ach.label) + '</b>';
+    el.achToast.classList.remove('hidden');
+    beep(880, 0.18, 'triangle', 0.08);
+    setTimeout(function () {
+      el.achToast.classList.add('hidden');
+      achShowing = false;
+      setTimeout(showAchToast, 350);
+    }, 2200);
+  }
+
+  function checkAchievements() {
+    var tests = {
+      first: gStats.games >= 1,
+      p100: gStats.bestScore >= 100,
+      p300: gStats.bestScore >= 300,
+      p500: gStats.bestScore >= 500,
+      power1: gStats.powerups >= 1,
+      power15: gStats.powerups >= 15,
+      combo10: gStats.maxCombo >= 10,
+    };
+    for (var i = 0; i < ACHIEVEMENTS.length; i++) {
+      var ach = ACHIEVEMENTS[i];
+      if (tests[ach.id] && unlocked.indexOf(ach.id) === -1) {
+        unlocked.push(ach.id);
+        achQueue.push(ach);
+      }
+    }
+    saveAch();
+    if (achQueue.length) showAchToast();
+  }
+
+  function renderAch(container) {
+    if (!container) return;
+    var html = '';
+    for (var i = 0; i < ACHIEVEMENTS.length; i++) {
+      var ach = ACHIEVEMENTS[i];
+      var got = unlocked.indexOf(ach.id) !== -1;
+      html += '<span class="' + (got ? 'ach-got' : 'ach-locked') + '">' + ach.icon + ' ' + escName(ach.label) + (got ? ' \u2705' : '') + '</span>';
+    }
+    container.innerHTML = html;
+  }
+
   /* ---------- Records ---------- */
   function saveTopScores() {
     try { localStorage.setItem(KEY_TOP, JSON.stringify(topScores)); } catch (e) {}
@@ -388,6 +489,9 @@
   }
 
   function applyPower(type) {
+    gStats.powerups++;
+    checkAchievements();
+    saveGStats();
     if (type === 'shield') {
       fx.shield = true;
       showCombo('🛡️ BOUCLIER', 'pare le prochain coup');
@@ -437,6 +541,7 @@
       dx = obj.x - player.x; dy = obj.y - player.y;
       if (dx * dx + dy * dy < (obj.r + player.r) * (obj.r + player.r)) {
         combo++;
+        if (combo > gStats.maxCombo) gStats.maxCombo = combo;
         comboTimer = 2.2;
         var mult = Math.min(5, 1 + Math.floor(combo / 4));
         score += (fx.dbl > 0 ? 2 : 1) * mult;
@@ -673,6 +778,10 @@
     state = STATE.OVER;
     el.hud.classList.add('hidden');
     el.overScore.textContent = String(score);
+    gStats.games++;
+    if (score > gStats.bestScore) gStats.bestScore = score;
+    checkAchievements();
+    saveGStats();
     var isRecord = score > 0 && recordScore(score, difficulty);
     if (isRecord && navigator.vibrate) navigator.vibrate([60, 40, 60]);
     if (score > best) { best = score; try { localStorage.setItem(KEY_BEST, String(best)); } catch (e) {} }
@@ -737,6 +846,7 @@
     el.start.classList.remove('hidden');
     refreshBest();
     renderTop(el.topScores);
+    renderAch(el.achList);
   });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && state === STATE.PLAY) pauseGame();
@@ -747,6 +857,7 @@
   }
   refreshBest();
   renderTop(el.topScores);
+  renderAch(el.achList);
   refreshSoundButton();
   requestAnimationFrame(frame);
 })();

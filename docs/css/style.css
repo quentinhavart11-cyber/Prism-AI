@@ -1185,3 +1185,50 @@ body.theme-day {
   --glow-softer: #ffc9ad;
   --shine: #d9a406;
 }
+
+.tutorial-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 6, 14, 0.74);
+  backdrop-filter: blur(10px);
+}
+
+.tutorial-card {
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 22px;
+  padding: 26px 22px;
+  max-width: 340px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.55);
+  animation: tutorial-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+@keyframes tutorial-pop {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.tutorial-step { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.08em; }
+
+.tutorial-ico { font-size: 2.6rem; margin: 10px 0 6px; }
+
+.tutorial-dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0; }
+
+.tutorial-dots .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--outline);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.tutorial-dots .dot--on { background: var(--shine); transform: scale(1.15); }
+
+.tutorial-actions { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 6px; }

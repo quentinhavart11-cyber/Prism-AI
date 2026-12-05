@@ -441,6 +441,20 @@ test('theme jour : option disponible pour le mode auto', () => {
   assert.strictEqual(S.themeById('day').id, 'day');
 });
 
+test('didacticiel : overlay présent dans index.html', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.indexOf('tutorial-overlay') !== -1);
+  assert.ok(html.indexOf('tutorial-next') !== -1);
+});
+
+test('jeu : exploits présents dans jeu.html', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
+  assert.ok(html.indexOf('prism_flame_ach') !== -1);
+  assert.ok(html.indexOf('ach-list') !== -1);
+});
+
 test('theme auto : option disponible', () => {
   assert.strictEqual(S.themeById('auto').id, 'auto');
   assert.ok(S.THEME_OPTIONS.some((t) => t.id === 'auto'));

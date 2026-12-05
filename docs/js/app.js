@@ -1629,6 +1629,71 @@
     });
   }
 
+  var TUTORIAL_KEY = 'prism_tutorial_done_v1';
+  var TUTORIAL_STEPS = [
+    { icon: '👋', title: 'Bienvenue sur Prism !', text: '\u00c9cris ta question, Prism r\u00e9pond en ligne. Aucune cl\u00e9, aucun compte : \u00e7a marche direct.' },
+    { icon: '\u2699\ufe0f', title: 'Elle code pour de vrai', text: 'Calculs ex\u00e9cut\u00e9s r\u00e9ellement, code color\u00e9 copiable en un clic, recherche web int\u00e9gr\u00e9e.' },
+    { icon: '📌', title: 'Garde tout organis\u00e9', text: '\u00c9pingle, cherche, renomme tes conversations, exporte-les en .md ou .txt.' },
+    { icon: '🎨', title: 'Personnalise et joue', text: '6 th\u00e8mes, taille du texte, personnalit\u00e9s\u2026 et le jeu Prism Flame 🔥 dans le menu !' },
+  ];
+  var tutorialIndex = 0;
+
+  function showTutorial() {
+    var overlay = $('tutorial-overlay');
+    if (!overlay) return;
+    tutorialIndex = 0;
+    overlay.classList.remove('hidden');
+    renderTutorial();
+  }
+
+  function renderTutorial() {
+    var step = TUTORIAL_STEPS[tutorialIndex];
+    var iconEl = $('tutorial-icon');
+    var titleEl = $('tutorial-title');
+    var textEl = $('tutorial-text');
+    var stepEl = $('tutorial-step');
+    var dotsEl = $('tutorial-dots');
+    var nextEl = $('tutorial-next');
+    if (!step || !iconEl || !titleEl || !textEl || !stepEl || !dotsEl || !nextEl) return;
+    iconEl.textContent = step.icon;
+    titleEl.textContent = step.title;
+    textEl.textContent = step.text;
+    stepEl.textContent = (tutorialIndex + 1) + ' / ' + TUTORIAL_STEPS.length;
+    nextEl.textContent = tutorialIndex === TUTORIAL_STEPS.length - 1 ? 'C\u2019est parti !' : 'Suivant';
+    var dots = '';
+    for (var i = 0; i < TUTORIAL_STEPS.length; i++) {
+      dots += '<span class="' + (i <= tutorialIndex ? 'dot dot--on' : 'dot') + '"></span>';
+    }
+    dotsEl.innerHTML = dots;
+  }
+
+  function endTutorial(seen) {
+    var overlay = $('tutorial-overlay');
+    if (overlay) overlay.classList.add('hidden');
+    if (seen) {
+      try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch (e) {}
+    }
+  }
+
+  function maybeShowTutorial() {
+    var seen = false;
+    try { seen = !!localStorage.getItem(TUTORIAL_KEY); } catch (e) {}
+    if (!seen) showTutorial();
+  }
+
+  function bindTutorial() {
+    var next = $('tutorial-next');
+    var skip = $('tutorial-skip');
+    if (next) {
+      next.addEventListener('click', function () {
+        if (tutorialIndex >= TUTORIAL_STEPS.length - 1) { endTutorial(true); return; }
+        tutorialIndex++;
+        renderTutorial();
+      });
+    }
+    if (skip) skip.addEventListener('click', function () { endTutorial(true); });
+  }
+
   function bindShortcuts() {
     document.addEventListener('keydown', function (event) {
       var meta = event.ctrlKey || event.metaKey;
@@ -1695,8 +1760,10 @@
     bindEvents();
     bindShortcuts();
     bindImport();
+    bindTutorial();
     watchColorScheme();
     route();
+    maybeShowTutorial();
     if ('serviceWorker' in navigator &&
         (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       navigator.serviceWorker.register('sw.js').then(function (reg) {
