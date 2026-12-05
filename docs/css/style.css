@@ -3002,3 +3002,11 @@ body.chat-active #view-chat {
 .delivery-btn { padding: 7px 12px; font-size: 12.5px; }
 .retry-btn { padding: 6px 13px; font-size: 12.5px; }
 .composer textarea { min-height: 56px; }
+
+/* ---------- v122 : apercu instantane du site livre ---------- */
+.delivery-btn-ghost {
+  background: rgba(var(--accent-rgb), 0.14);
+  color: var(--text);
+  box-shadow: none;
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+}
