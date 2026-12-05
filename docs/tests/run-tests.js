@@ -1239,7 +1239,7 @@ test('v76 : vision (lecture d image) et traduction', () => {
   assert.ok(html.includes('btn-attach') && html.includes('attach-file'), 'bouton joindre une image');
   assert.ok(html.includes('attach-strip') && html.includes('multiple'), 'bandeau multi-photos + selection multiple');
   assert.ok(html.includes('Apprendre'), 'carte mission Apprendre');
-  assert.ok(html.includes('envoie une photo'), 'placeholder explicite');
+  assert.ok(html.includes('aria-label="Prendre une photo"') && html.includes('aria-label="Choisir une image"'), 'photo annonc\u00e9e par les boutons d\u00e9di\u00e9s');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   assert.ok(css.includes('.msg-image') && css.includes('.attach-strip'), 'styles vision + multi-photos');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
@@ -2007,6 +2007,20 @@ test('v136 : composeur une ligne - puces accueil et mode dans la topbar, mention
   assert.ok(css.includes('.topbar .chip { height: 30px;'), 'puces compactes dans la topbar');
   assert.ok(css.includes('.ai-disclaimer.hero-disclaimer'), 'mention IA styl\u00e9e dans l accueil');
   assert.ok(html.includes('ai-disclaimer hero-disclaimer') && html.includes('peut se tromper'), 'mention IA visible sur l accueil du chat');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionn\u00e9');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionn\u00e9');
+});
+
+test('v137 : finitions professionnelles - puce mode jamais tronquee, chips en rangee nette', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(css.includes('v137 : finitions topbar'), 'section v137 pr\u00e9sente');
+  assert.ok(css.includes('.topbar .chip-mode { max-width: none;'), 'puce Mode jamais tronqu\u00e9e dans la topbar');
+  assert.ok(css.includes('.topbar #btn-home-chat { display: none; }'), 'puce Accueil masqu\u00e9e sur mobile (fl\u00e8che retour existante)');
+  assert.ok(css.includes('flex-wrap: nowrap;') && css.includes('.quick-row::-webkit-scrollbar { display: none; }'), 'chips de suggestion en rang\u00e9e horizontale nette');
+  assert.ok(html.includes('placeholder="Pose ta question\u2026"'), 'placeholder court, pas de coupure');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionn\u00e9');
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionn\u00e9');
 });
