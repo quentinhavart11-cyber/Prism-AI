@@ -411,10 +411,36 @@
     }
   }
 
+  function updateHomeHero() {
+    var greetEl = $('home-greeting');
+    if (!greetEl) return;
+    var h = 12;
+    try { h = new Date().getHours(); } catch (e) {}
+    var greet = '👋 Bonjour';
+    if (h >= 5 && h < 12) greet = '☀️ Bonjour';
+    else if (h >= 12 && h < 18) greet = '🌤️ Bon après-midi';
+    else if (h >= 18 && h < 22) greet = '🌙 Bonsoir';
+    else greet = '🌌 Bonne nuit';
+    greetEl.textContent = greet;
+    var subEl = $('home-sub');
+    if (!subEl) return;
+    var settingsNow = S.loadSettings();
+    var name = (settingsNow.pseudo || '').trim();
+    var convCount = S.loadConversations().length;
+    if (name) {
+      subEl.textContent = 'Content de te revoir, ' + name + ' — on avance sur ton projet ?';
+    } else if (convCount > 0) {
+      subEl.textContent = 'Reprends où tu t’étais arrêté, ou lance quelque chose de neuf.';
+    } else {
+      subEl.textContent = 'Prêt à créer quelque chose de génial ?';
+    }
+  }
+
   function renderConversations() {
     var conversations = S.loadConversations();
     var listEl = $('conversation-list');
     var settings = S.loadSettings();
+    updateHomeHero();
 
     var streakBanner = $('streak-banner');
     if (streakBanner) {
@@ -1423,6 +1449,12 @@
     });
 
     $('btn-new-conversation').addEventListener('click', startNewConversation);
+    var quickNew = $('btn-quick-new');
+    if (quickNew) quickNew.addEventListener('click', startNewConversation);
+    var quickStudio = $('btn-quick-studio');
+    if (quickStudio) quickStudio.addEventListener('click', function () { location.hash = '#/studio'; });
+    var quickGame = $('btn-quick-game');
+    if (quickGame) quickGame.addEventListener('click', function () { location.href = 'jeu.html'; });
     if ($('btn-onboarding-settings')) $('btn-onboarding-settings').addEventListener('click', function () { location.hash = '#/settings'; });
     $('btn-onboarding-local').addEventListener('click', function () {
       updateSetting({ engine: 'free' });

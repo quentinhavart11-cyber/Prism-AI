@@ -695,6 +695,19 @@ test('Interface v65 : héro du chat et corrections barre de saisie', () => {
   assert.ok(css.includes('@media (max-width: 420px)'), 'compactage mobile');
 });
 
+test('Interface v66 : accueil dynamique et actions rapides', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  for (const key of ['home-hero', 'home-greeting', 'home-sub', 'btn-quick-new', 'btn-quick-studio', 'btn-quick-game', 'quick-tile']) {
+    assert.ok(html.includes(key), 'cl\u00e9 pr\u00e9sente : ' + key);
+  }
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(src.includes('updateHomeHero'), 'salutation dynamique');
+  assert.ok(src.includes('Bon apr\u00e8s-midi'), 'salutations par moment de la journ\u00e9e');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(css.includes('.quick-tile'), 'tuiles rapides styl\u00e9es');
+});
+
 test('jeu : bouton retour à l\u2019IA présent', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'jeu.html'), 'utf8');
