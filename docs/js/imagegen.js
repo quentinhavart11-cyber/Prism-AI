@@ -8,18 +8,23 @@
 
   var HOST = 'https://image.pollinations.ai';
   var LOAD_TIMEOUT_MS = 90000;
-  var MAX_ATTEMPTS = 3;
+  var MAX_ATTEMPTS = 2;
+
+  function capSize(opts) {
+    var MAX_SIDE = 768;
+    var w = Number(opts && opts.width) || 768;
+    var h = Number(opts && opts.height) || 768;
+    var scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+    return { width: Math.max(256, Math.round(w * scale)), height: Math.max(256, Math.round(h * scale)) };
+  }
 
   function buildUrl(prompt, opts) {
     opts = opts || {};
     var p = encodeURIComponent(String(prompt || 'une image').trim().slice(0, 1200));
-    var width = Math.min(2048, Math.max(256, Number(opts.width) || 1024));
-    var height = Math.min(2048, Math.max(256, Number(opts.height) || 1024));
+    var size = capSize(opts);
     var seed = Number(opts.seed);
     if (!seed || seed < 0) seed = Math.floor(Math.random() * 1000000000);
-    var model = opts.model || 'flux';
-    return HOST + '/prompt/' + p + '?width=' + width + '&height=' + height +
-      '&seed=' + seed + '&nologo=true&model=' + encodeURIComponent(model);
+    return HOST + '/prompt/' + p + '?width=' + size.width + '&height=' + size.height + '&seed=' + seed;
   }
 
   function preload(url, timeoutMs) {
@@ -52,6 +57,37 @@
     });
   }
 
+  async function fetchImageStatus(url, timeoutMs, externalSignal) {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timedOut = false;
+    var timer = setTimeout(function () {
+      timedOut = true;
+      if (controller) controller.abort();
+    }, timeoutMs || 90000);
+    if (externalSignal && externalSignal.addEventListener && !externalSignal.aborted) {
+      externalSignal.addEventListener('abort', function () { if (controller) controller.abort(); });
+    }
+    try {
+      var res = await fetch(url, { mode: 'cors', signal: controller ? controller.signal : undefined });
+      if (res.status === 402 || res.status === 429) {
+        var errRate = new Error('image_rate');
+        errRate.imageRate = true;
+        throw errRate;
+      }
+      if (!res.ok) throw new Error('http-' + res.status);
+      var blob = await res.blob();
+      if (!blob || !blob.size || !/^image\//.test(blob.type || 'image/')) throw new Error('bad-blob');
+      return { url: url, objectUrl: URL.createObjectURL(blob) };
+    } catch (err) {
+      if (err && err.imageRate) throw err;
+      if (externalSignal && externalSignal.aborted) throw new Error('cancelled');
+      if (timedOut) throw new Error('timeout');
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function generateImage(prompt, opts) {
     opts = opts || {};
     var lastErr = null;
@@ -60,11 +96,19 @@
       if (attempt > 0) seed = Math.floor(Math.random() * 1000000000);
       var url = buildUrl(prompt, Object.assign({}, opts, { seed: seed }));
       try {
-        await preload(url, opts.timeoutMs);
-        return url;
+        var result = await fetchImageStatus(url, opts.timeoutMs, opts.signal);
+        return { url: result.url, objectUrl: result.objectUrl };
       } catch (err) {
-        lastErr = err;
+        if (err && err.imageRate) throw err;
         if (opts.signal && opts.signal.aborted) throw err;
+        lastErr = err;
+        try {
+          await preload(url, Math.min(opts.timeoutMs || 90000, 30000));
+          return { url: url, objectUrl: null };
+        } catch (err2) {
+          lastErr = lastErr || err2;
+          if (opts.signal && opts.signal.aborted) throw err2;
+        }
       }
     }
     throw lastErr || new Error('image');

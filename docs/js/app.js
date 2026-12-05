@@ -91,6 +91,7 @@
       case 'local_runtime': return "Le moteur local a rencontr\u00e9 un probl\u00e8me. R\u00e9essaie, ou utilise le mode cl\u00e9 API dans R\u00e9glages.";
       case 'local_timeout': return "Le d\u00e9marrage de l'IA a trop dur\u00e9 (plus de 3 minutes). Appuie sur \u00ab \u21bb R\u00e9essayer \u00bb : la deuxi\u00e8me fois est plus rapide, le mod\u00e8le est d\u00e9j\u00e0 t\u00e9l\u00e9charg\u00e9.";
       case 'free_rate': return "Le service gratuit est un peu occup\u00e9. Attends " + Math.max(5, Math.ceil(error.retryAfterSeconds || 20)) + " secondes puis r\u00e9essaie.";
+      case 'image_rate': return "Le g\u00e9n\u00e9rateur d'images gratuit autorise une image toutes les ~45 secondes \u2014 r\u00e9essaie dans une minute.";
       case 'free_server': return "Le service gratuit n'a pas répondu (3 méthodes essayées). Attends ~30 secondes ou appuie sur « ↻ Réessayer » — ça marche souvent au 2e coup.";
       case 'payment': return "Ton compte cloud n'a pas de cr\u00e9dits activ\u00e9s. Active le plan gratuit sur la console du fournisseur \u2014 ou appuie sur \u00ab Passer au mode sans compte \u00bb ci-dessous.";
       case 'server': return "Le serveur IA rencontre un problème (code " + (error.status || '?') + "). Réessaie.";
@@ -1253,9 +1254,9 @@
 
   function imageDimensions(text) {
     var t = String(text || '').toLowerCase();
-    if (/(portrait|vertical|affiche|poster)/.test(t)) return { width: 768, height: 1280 };
-    if (/(paysage|horizontal|large|banni\u00e8re|cin\u00e9ma|panorama)/.test(t)) return { width: 1280, height: 768 };
-    return { width: 1024, height: 1024 };
+    if (/(portrait|vertical|affiche|poster)/.test(t)) return { width: 576, height: 768 };
+    if (/(paysage|horizontal|large|banni\u00e8re|cin\u00e9ma|panorama)/.test(t)) return { width: 768, height: 576 };
+    return { width: 768, height: 768 };
   }
 
   async function buildImagePrompt(conversation, text, edit) {
@@ -1291,25 +1292,24 @@
       prompt = await buildImagePrompt(conversation, text, edit);
     } catch (ePrompt) { prompt = text + IMAGE_QUALITY_SUFFIX; }
     var idx = lastAssistantIndex();
-    state.statusText = '\ud83c\udfa8 G\u00e9n\u00e9ration de 2 versions\u2026 (20 \u00e0 60 s)';
+    state.statusText = '\ud83c\udfa8 G\u00e9n\u00e9ration de ton image\u2026 (15 \u00e0 60 s)';
     updateStreamStatus();
-    var seeds = [Math.floor(Math.random() * 1000000000), Math.floor(Math.random() * 1000000000)];
-    var settled = await Promise.allSettled([
-      I.generateImage(prompt, { signal: state.controller.signal, seed: seeds[0], width: dims.width, height: dims.height }),
-      I.generateImage(prompt, { signal: state.controller.signal, seed: seeds[1], width: dims.width, height: dims.height }),
-    ]);
-    var urls = settled.filter(function (r) { return r.status === 'fulfilled'; }).map(function (r) { return r.value; });
-    if (!urls.length) throw (settled[0] && settled[0].reason) || (settled[1] && settled[1].reason) || new Error('image');
+    var gen;
+    try {
+      gen = await I.generateImage(prompt, { signal: state.controller.signal, width: dims.width, height: dims.height });
+    } catch (err) {
+      if (err && err.imageRate) { var eRate = new Error('image_rate'); eRate.prismaError = { type: 'image_rate' }; throw eRate; }
+      throw err;
+    }
     if (idx >= 0) {
-      state.messages[idx].imageUrl = urls[0];
-      if (urls.length > 1) state.messages[idx].imageUrls = urls;
+      state.messages[idx].imageUrl = gen.url;
       state.messages[idx].imagePrompt = prompt;
       state.messages[idx].imageW = dims.width;
       state.messages[idx].imageH = dims.height;
     }
     state.streamingText = edit
-      ? 'Voici ' + (urls.length > 1 ? '2 versions' : 'ta version') + ' \ud83c\udfa8 recr\u00e9\u00e9\u00b7e\u00b7s d\u2019apr\u00e8s ta photo (la retouche pixel par pixel exige un moteur payant). Choisis ta pr\u00e9f\u00e9r\u00e9e, t\u00e9l\u00e9charge-la, ou demande d\u2019autres versions.'
-      : 'Voici ' + (urls.length > 1 ? '2 versions' : 'ton image') + ' \ud83c\udfa8 ! Clique sur une image pour la t\u00e9l\u00e9charger, ou demande des nouvelles versions, un autre style, une modification.';
+      ? 'Voici ta nouvelle version \ud83c\udfa8 recr\u00e9\u00e9e d\u2019apr\u00e8s ta photo (la retouche pixel par pixel exige un moteur payant). Clique sur l\u2019image pour la t\u00e9l\u00e9charger, ou appuie sur \u00ab Versions \u00bb pour une autre pioche.'
+      : 'Voici ton image \ud83c\udfa8 ! Clique dessus pour la t\u00e9l\u00e9charger, ou appuie sur \u00ab Versions \u00bb pour en obtenir une autre, et dis-moi si tu veux un autre style ou une modification.';
     if (idx >= 0) state.messages[idx].content = state.streamingText;
     S.saveMessages(state.activeId, state.messages);
     renderMessages();
@@ -1320,19 +1320,19 @@
     var msg = state.messages[msgIndex];
     if (!msg || !msg.imagePrompt || state.streaming) return;
     buzz(8);
-    toast('\ud83c\udfa8 Deux nouvelles versions en cours\u2026');
-    var settled = await Promise.allSettled([
-      I.generateImage(msg.imagePrompt, { seed: Math.floor(Math.random() * 1000000000), width: msg.imageW || 1024, height: msg.imageH || 1024 }),
-      I.generateImage(msg.imagePrompt, { seed: Math.floor(Math.random() * 1000000000), width: msg.imageW || 1024, height: msg.imageH || 1024 }),
-    ]);
-    var urls = settled.filter(function (r) { return r.status === 'fulfilled'; }).map(function (r) { return r.value; });
-    if (!urls.length) { toast('\u26a0\ufe0f Le g\u00e9n\u00e9rateur d\u2019images est occup\u00e9 \u2014 r\u00e9essaie dans quelques secondes.'); return; }
-    msg.imageUrl = urls[0];
-    msg.imageUrls = urls.length > 1 ? urls : undefined;
-    S.saveMessages(state.activeId, state.messages);
-    renderMessages();
-    scrollToBottom(false);
-    buzz(14);
+    toast('\ud83c\udfa8 Nouvelle version en cours\u2026');
+    try {
+      var gen = await I.generateImage(msg.imagePrompt, { width: msg.imageW || 768, height: msg.imageH || 768 });
+      msg.imageUrl = gen.url;
+      msg.imageUrls = undefined;
+      S.saveMessages(state.activeId, state.messages);
+      renderMessages();
+      scrollToBottom(false);
+      buzz(14);
+    } catch (err) {
+      if (err && err.imageRate) toast('\u23f3 Le g\u00e9n\u00e9rateur gratuit autorise une image toutes les ~45 secondes \u2014 r\u00e9essaie dans un instant.');
+      else toast('\u26a0\ufe0f G\u00e9n\u00e9ration impossible pour le moment \u2014 r\u00e9essaie dans quelques secondes.');
+    }
   }
 
   async function streamFreeTurn(conversation, settings, attempt) {
