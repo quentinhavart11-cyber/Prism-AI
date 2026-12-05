@@ -851,7 +851,7 @@ test('v70 : bouton Aper\u00e7u jouable + overlay sandbox', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   assert.ok(app.includes('data-run="1"'), 'bouton aper\u00e7u sur blocs HTML');
   assert.ok(app.includes('function openCodePreview'), 'openCodePreview pr\u00e9sent');
-  assert.ok(app.includes('sandbox="allow-scripts allow-pointer-lock"'), 'iframe sandbox\u00e9e');
+  assert.ok(app.includes('sandbox="allow-scripts allow-same-origin allow-pointer-lock"'), 'iframe sandbox\u00e9e et jeux jouables');
   assert.ok(css.includes('.code-preview-overlay'), 'overlay styl\u00e9');
 });
 
@@ -1785,6 +1785,21 @@ test('v125 : bulle undefined impossible + barre du bas slim', () => {
   assert.ok((app.match(/state.streamingText \+= \(chunk \|\| ''\);/g) || []).length === 5, '5 points de stream blinde');
   assert.ok(css.includes('v125 : barre du bas slim') && css.includes('min-height: 40px'), 'composeur et barres compactes');
   assert.ok(css.includes('.tab { padding: 5px 4px; gap: 1px; }'), 'tabbar plus basse');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/v\d+/.test(html), 'badge versionne');
+});
+
+test('v126 : solidite maximale (apercu fonctionnel, ZIP sans fichier mort, aucun undefined possible)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const agent = fs.readFileSync(path.join(__dirname, '..', 'js', 'agent.js'), 'utf8');
+  const mistral = fs.readFileSync(path.join(__dirname, '..', 'js', 'mistral.js'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('allow-scripts allow-same-origin allow-pointer-lock'), 'apercu : localStorage des jeux fonctionne');
+  assert.ok(app.includes('/\\.html?$/i.test(fname)') && app.includes('Un fichier HTML est incomplet'), 'ZIP refuse si un document HTML est tronque');
+  assert.ok(app.includes("verdict += (chunk || '')"), 'escouade blindee');
+  assert.ok(agent.includes("text += (chunk || '')") && mistral.includes("onDelta(parsed.content || '')"), 'agent et cloud blinde');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/v\d+/.test(html), 'badge versionne');
 });

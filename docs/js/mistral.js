@@ -100,7 +100,7 @@
           var parsed = parser.parseSseLine(lines[i]);
           if (parsed.type === 'delta') {
             if (parsed.finishReason) lastFinishReason = parsed.finishReason;
-            onDelta(parsed.content);
+            onDelta(parsed.content || '');
           } else if (parsed.type === 'finish') {
             lastFinishReason = parsed.finishReason;
           } else if (parsed.type === 'done') {
