@@ -993,8 +993,8 @@ test('v83 : bouton Coder ma creation + bon logo', () => {
   assert.ok(app.includes("location.hash = '#/chat/' + conversation.id"), 'ouvre le chat avec le composer visible');
   assert.ok(!app.includes("location.hash = '';\n      var input = $('message-input');"), 'ancien handler supprime');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.ok(html.includes('class="dl-logo" src="icons/logo-mark.svg"'), 'logo utilisateur sur Telecharger');
-  assert.ok(html.includes('class="onboarding-logo" src="icons/logo-mark.svg"'), 'logo utilisateur sur onboarding');
+  assert.ok(html.includes('class="dl-logo" src="icons/logo-alpha.png"'), 'logo utilisateur sur Telecharger');
+  assert.ok(html.includes('class="onboarding-logo" src="icons/logo-alpha.png"'), 'logo utilisateur sur onboarding');
   assert.ok(html.includes('Bouton « Coder ma création » réparé'), 'changelog v83 present');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
@@ -1005,7 +1005,7 @@ test('v84 : peigne fin - prisme anime et finitions', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   assert.ok(html.includes('class="home-prism"'), 'prisme decoratif dans le hero');
-  assert.ok(html.includes('<img class="home-prism" src="icons/logo-mark.svg"'), 'logo de marque dans le hero de l accueil');
+  assert.ok(html.includes('<img class="home-prism" src="icons/logo-alpha.png"'), 'logo de marque dans le hero de l accueil');
   assert.ok(css.includes('v84 : attractivite'), 'bloc CSS v84 present');
   assert.ok(css.includes('@keyframes prismFloat'), 'animation du prisme');
   assert.ok(css.includes('.home-hero > :not(.home-prism)'), 'prisme derriere le contenu (aucun blocage de clic)');
@@ -1203,7 +1203,7 @@ test('v75 : identite Prisme - icone conceptuelle partout, brand cliquable', () =
   assert.ok(html.includes('icons/icon-192.png'), 'favicon PNG 192');
   assert.ok(html.includes('icons/apple-touch-icon.png'), 'apple-touch-icon');
   assert.ok(html.includes('icons/icon-512.png'), 'og:image + logos PNG');
-  assert.ok(html.includes('class="brand-logo" src="icons/logo-mark.svg"'), 'logo d origine dans la topbar');
+  assert.ok(html.includes('class="brand-logo" src="icons/logo-alpha.png"'), 'logo d origine dans la topbar');
   assert.ok(html.includes('hero-prism'), 'heros prismatique anime');
   assert.ok(html.includes('hero-prism'), 'heros prismatique anime');
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.webmanifest'), 'utf8'));
@@ -2283,8 +2283,8 @@ test('v150 : PDF depuis l apercu de code + resserage bas de conversation + bouto
   assert.ok(css.includes('flex-wrap: wrap'), 'code-head : les boutons restent alignes sur petit ecran');
   assert.ok(css.includes('.bubble--assistant:last-child { padding-bottom: 9px; }'), 'moins d espace vide sous la derniere reponse');
   assert.ok(css.includes('#view-chat .delivery-bar { margin-top: 3px; }'), 'barre Site detecte resserree contre la conversation');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index passe en v158');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW passe en v158');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v158');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v158');
 });
 
 test('v151 : galerie creations refondue - apercu reel, recherche, actions hierarchisees', () => {
@@ -2307,8 +2307,8 @@ test('v151 : galerie creations refondue - apercu reel, recherche, actions hierar
   assert.ok(app.indexOf('cr-cont') > app.indexOf('cr-play'), 'action principale Ouvrir en premier');
   assert.ok(app.includes('.cr-play') && app.includes("closest('.cr-del')"), 'actions ouvrir/supprimer branchees');
   assert.ok(app.includes("' jeux' : ' jeu'") || app.includes("jeux"), 'compteur jeux/sites dans le badge');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index passe en v158');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW passe en v158');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v158');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v158');
 });
 
 test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes', () => {
@@ -2324,8 +2324,8 @@ test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes
   assert.ok(css.includes('-webkit-line-clamp: 2'), 'titre de creation sur 2 lignes, plus de coupe brutale');
   assert.ok(css.includes('.creation-actions .cr-play { flex: 1'), 'bouton Ouvrir pleinement cliquable');
   assert.ok(css.includes('body.reduce-motion .creation-thumb::after'), 'shimmer desactive si animations reduites');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW en v158');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW en v158');
 });
 
 test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
@@ -2344,8 +2344,8 @@ test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
   assert.ok(app.includes('thumb-chrome'), 'miniature avec barre de fenetre');
   assert.ok(css.includes('.thumb-chrome'), 'style barre de fenetre de la miniature');
   assert.ok(css.includes('.weather-chip'), 'style de la pastille meteo');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW en v158');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW en v158');
 });
 
 test('v154 : apercu plein ecran - la barre d onglets ne chevauche plus', () => {
@@ -2359,8 +2359,8 @@ test('v154 : apercu plein ecran - la barre d onglets ne chevauche plus', () => {
   assert.ok(css.includes('.code-preview-overlay { z-index: 1500; }'), 'apercu au-dessus de tous les overlays');
   assert.ok(css.includes('body.preview-open .tabbar'), 'barre d onglets masquee pendant l apercu');
   assert.ok(css.includes('body.preview-open .topbar'), 'barre du haut masquee pendant l apercu');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW en v158');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW en v158');
 });
 
 test('v155 : filet de securite global - aucune erreur silencieuse', () => {
@@ -2402,8 +2402,8 @@ test('v155 : versions coh\u00e9rentes partout', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!html.includes('?v=154'), 'aucune reference v154 restante dans index');
   assert.ok(!sw.includes('v154'), 'aucune reference v154 restante dans le SW');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW en v158');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW en v158');
 });
 
 test('v156 : categories de fiches - detection auto + filtres + tri', () => {
@@ -2438,8 +2438,8 @@ test('v156 : versions coherentes partout', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!html.includes('?v=155'), 'aucune reference v155 restante dans index');
   assert.ok(!sw.includes('v155'), 'aucune reference v155 restante dans le SW');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW en v158');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW en v158');
 });
 
 test('v156 : approfondir une fiche + stats globales d entrainement', () => {
@@ -2546,8 +2546,8 @@ test('v159 : annulation universelle + quiz au choix + stats par matiere', () => 
   assert.ok(app.includes('function startTrainingQuiz(len)'), 'quiz a longueur variable');
   assert.ok(html.includes('btn-training-quiz-10') && html.includes('btn-training-quiz-15'), 'quiz de 10 et 15 questions');
   assert.ok(app.includes('ficheCatsStats'), 'stats par matiere');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index passe en v159');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW passe en v159');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v159');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v159');
   assert.ok(!app.includes('\\U0001F5D1'), 'sequence d emoji invalide supprimee');
 });
 
@@ -2562,8 +2562,8 @@ test('v160 : meteo a cote de la salutation + accueil bien range', () => {
   assert.ok(css.includes('.home-greet-row') && css.includes('.home-quick { width: 100%; }'), 'accueil reorganise : tuiles pleine largeur');
   assert.ok(css.includes('text-overflow: ellipsis') && css.includes('.weather-chip'), 'meteo compacte tronquee proprement');
   assert.ok(app.includes('chip.title'), 'info meteo complete au survol');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index passe en v160');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW passe en v160');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v160');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v160');
 });
 
 test('v161 : prete a publier (meta installation + annonce version publique)', () => {
@@ -2577,8 +2577,8 @@ test('v161 : prete a publier (meta installation + annonce version publique)', ()
   assert.ok(manifest.display === 'standalone' && manifest.icons.length >= 3, 'manifeste installable : standalone + icones');
   assert.ok(manifest.icons.some(function (i) { return i.purpose === 'maskable'; }), 'icone maskable presente');
   assert.ok(sw.includes('request.mode === \'navigate\''), 'repli hors-ligne pour la navigation');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index passe en v161');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW passe en v161');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v161');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v161');
 });
 
 test('v162 : logo de marque a la place des triangles simplifies', () => {
@@ -2587,27 +2587,39 @@ test('v162 : logo de marque a la place des triangles simplifies', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!html.includes('M46 22') && !html.includes('M180 128'), 'plus aucun triangle simplifie');
-  assert.ok(html.includes('<img class="home-prism" src="icons/logo-mark.svg"'), 'logo de marque dans le hero de l accueil');
-  assert.ok(html.includes('<img src="icons/logo-mark.svg" alt="" width="72" height="72">'), 'logo de marque dans l accueil d onboarding');
+  assert.ok(html.includes('<img class="home-prism" src="icons/logo-alpha.png"'), 'logo de marque dans le hero de l accueil');
+  assert.ok(html.includes('<img src="icons/logo-alpha.png" alt="" width="72" height="72">'), 'logo de marque dans l accueil d onboarding');
   assert.ok(css.includes('object-fit: contain') && css.includes('.hero-prism img'), 'logo garde ses proportions et son animation');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index passe en v162');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW passe en v162');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v162');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v162');
 });
 
 test('v163 : P vectoriel transparent (fini le carre noir opaque)', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  const mark = fs.readFileSync(path.join(__dirname, '..', 'icons', 'logo-mark.svg'), 'utf8');
   const memo = fs.readFileSync(path.join(__dirname, '..', 'memo.html'), 'utf8');
-  assert.ok(mark.includes('<linearGradient') && mark.includes('viewBox="0 0 128 128"'), 'P vectoriel avec degrade premium');
-  assert.ok(!mark.includes('<rect x="0"') && !mark.includes('fill="#0b'), 'aucun fond opaque derriere le P');
-  assert.ok(html.includes('icons/logo-mark.svg'), 'logo vectoriel branche sur l accueil');
-  assert.ok(memo.includes('logo-mark.svg'), 'logo vectoriel branche sur memo');
-  assert.ok(sw.includes('./icons/logo-mark.svg'), 'logo vectoriel dans le cache hors-ligne');
+  const alpha = fs.readFileSync(path.join(__dirname, '..', 'icons', 'logo-alpha.png'));
+  assert.ok(alpha.readUInt8(25) === 6, 'logo avec canal alpha (fond transparent)');
+  assert.ok(html.includes('icons/logo-alpha.png'), 'logo vectoriel branche sur l accueil');
+  assert.ok(memo.includes('logo-alpha.png'), 'logo vectoriel branche sur memo');
+  assert.ok(sw.includes('./icons/logo-alpha.png'), 'logo vectoriel dans le cache hors-ligne');
   assert.ok(!html.includes('logo.png') && !sw.includes('logo.png'), 'ancien png opaque retire de l app');
-  assert.ok(html.includes('?v=163') && html.includes('>v163</span>'), 'index passe en v163');
-  assert.ok(sw.includes('prism-ai-v163'), 'cache SW passe en v163');
+  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v163');
+  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v163');
+});
+
+test('v164 : ton logo sans fond noir + chat vide reparable (scroll et tactile)', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('<img src="icons/logo-alpha.png" alt="" width="72" height="72">'), 'ton dessin exact dans le hero, sans fond');
+  const i = html.indexOf('id="chat-empty"');
+  const seg = html.slice(i, i + 700);
+  const opens = (seg.match(/<div/g) || []).length;
+  const closes = (seg.match(/<\/div>/g) || []).length;
+  assert.ok(opens > closes, 'chat-empty ne se ferme plus trop tot (structure DOM reparee)');
+  assert.ok(/hero-prism"[\s\S]{0,200}?<\/div>\n\s*<h2 class="hero-title"/.test(html), 'hero-prism ferme proprement avant le titre');
+  assert.ok((html.match(/<div/g) || []).length === (html.match(/<\/div>/g) || []).length, 'equilibre global des div dans index (aucun conteneur perdu)');
 });
 
 console.log('\n========================================');
