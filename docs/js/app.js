@@ -552,6 +552,7 @@
     $('btn-settings').classList.toggle('hidden', name === 'settings');
     $('btn-export').classList.toggle('hidden', name !== 'chat');
     if ($('btn-export-txt')) $('btn-export-txt').classList.toggle('hidden', name !== 'chat');
+    if ($('btn-print-conv')) $('btn-print-conv').classList.toggle('hidden', name !== 'chat');
     if ($('btn-search-msgs')) $('btn-search-msgs').classList.toggle('hidden', name !== 'chat');
     if ($('btn-copy-all')) $('btn-copy-all').classList.toggle('hidden', name !== 'chat');
     if ($('btn-share-conv')) $('btn-share-conv').classList.toggle('hidden', name !== 'chat');
@@ -2854,6 +2855,8 @@
     $('btn-export').addEventListener('click', exportConversation);
     var exportTxtBtn = $('btn-export-txt');
     if (exportTxtBtn) exportTxtBtn.addEventListener('click', exportConversationTxt);
+    var printConvBtn = $('btn-print-conv');
+    if (printConvBtn) printConvBtn.addEventListener('click', printConversation);
     if ($('btn-copy-all')) $('btn-copy-all').addEventListener('click', copyWholeConversation);
     if ($('btn-share-conv')) $('btn-share-conv').addEventListener('click', shareConversation);
     var lastSafetyToast = 0;
@@ -4051,6 +4054,38 @@
       window.print();
       setTimeout(cleanup, 1500);
     } catch (ePrint) { cleanup(); toast('Impression indisponible ici.'); }
+  }
+
+  function printConversation() {
+    var conv = S.getConversation(state.activeId);
+    if (!conv || !state.messages.length) { toast('Rien à imprimer pour le moment.'); return; }
+    var area = $('print-area');
+    if (!area) return;
+    var parts = [];
+    for (var i = 0; i < state.messages.length; i++) {
+      var m = state.messages[i];
+      if (m.role === 'tool' || !m.content || !m.content.trim()) continue;
+      var isUser = m.role === 'user';
+      parts.push('<div class="print-msg print-msg--' + (isUser ? 'user' : 'assistant') + '">' +
+        '<div class="print-role">' + (isUser ? 'Toi' : 'Prism') + '</div>' +
+        prismRaysHtml(m.content, false) + '</div>');
+    }
+    if (!parts.length) { toast('Rien à imprimer pour le moment.'); return; }
+    area.innerHTML = '<h1>' + H.escapeHtml(conv.title || 'Conversation') + '</h1>' +
+      '<p class="print-meta">Conversation · ' + parts.length + ' messages · Prism AI</p>' +
+      parts.join('');
+    var body = document.body;
+    body.classList.add('printing-fiche');
+    var cleanupConv = function () {
+      body.classList.remove('printing-fiche');
+      area.innerHTML = '';
+      try { window.removeEventListener('afterprint', cleanupConv); } catch (eRmC) {}
+    };
+    try { window.addEventListener('afterprint', cleanupConv); } catch (eAddC) {}
+    try {
+      window.print();
+      setTimeout(cleanupConv, 1500);
+    } catch (ePrintC) { cleanupConv(); toast('Impression indisponible ici.'); }
   }
 
   var training = { fiche: null, question: '', busy: false };

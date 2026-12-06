@@ -3358,6 +3358,10 @@ body.chat-active #view-chat {
   #print-area h1 { font-size: 22px; margin: 0 0 4px; }
   #print-area .print-meta { font-size: 12px; color: #555; margin: 0 0 16px; }
   #print-area h2 { font-size: 16px; margin: 16px 0 6px; border-bottom: 1px solid #bbb; padding-bottom: 3px; }
+  #print-area .print-msg { margin: 10px 0; page-break-inside: avoid; }
+  #print-area .print-msg--user { background: #f0f2f5; border-radius: 8px; padding: 8px 10px; }
+  #print-area .print-msg--assistant { padding: 2px 0; }
+  #print-area .print-role { font-weight: 700; font-size: 11px; color: #444; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
 }
 
 /* ---------- v142 : barre du bas refondue - composeur toujours epingle, zero superposition ---------- */
