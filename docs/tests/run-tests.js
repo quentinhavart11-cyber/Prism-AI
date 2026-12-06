@@ -2283,8 +2283,8 @@ test('v150 : PDF depuis l apercu de code + resserage bas de conversation + bouto
   assert.ok(css.includes('flex-wrap: wrap'), 'code-head : les boutons restent alignes sur petit ecran');
   assert.ok(css.includes('.bubble--assistant:last-child { padding-bottom: 9px; }'), 'moins d espace vide sous la derniere reponse');
   assert.ok(css.includes('#view-chat .delivery-bar { margin-top: 3px; }'), 'barre Site detecte resserree contre la conversation');
-  assert.ok(html.includes('?v=153') && html.includes('>v153</span>'), 'index passe en v153');
-  assert.ok(sw.includes('prism-ai-v153'), 'cache SW passe en v153');
+  assert.ok(html.includes('?v=154') && html.includes('>v154</span>'), 'index passe en v154');
+  assert.ok(sw.includes('prism-ai-v154'), 'cache SW passe en v154');
 });
 
 test('v151 : galerie creations refondue - apercu reel, recherche, actions hierarchisees', () => {
@@ -2307,8 +2307,8 @@ test('v151 : galerie creations refondue - apercu reel, recherche, actions hierar
   assert.ok(app.indexOf('cr-cont') > app.indexOf('cr-play'), 'action principale Ouvrir en premier');
   assert.ok(app.includes('.cr-play') && app.includes("closest('.cr-del')"), 'actions ouvrir/supprimer branchees');
   assert.ok(app.includes("' jeux' : ' jeu'") || app.includes("jeux"), 'compteur jeux/sites dans le badge');
-  assert.ok(html.includes('?v=153') && html.includes('>v153</span>'), 'index passe en v153');
-  assert.ok(sw.includes('prism-ai-v153'), 'cache SW passe en v153');
+  assert.ok(html.includes('?v=154') && html.includes('>v154</span>'), 'index passe en v154');
+  assert.ok(sw.includes('prism-ai-v154'), 'cache SW passe en v154');
 });
 
 test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes', () => {
@@ -2324,8 +2324,8 @@ test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes
   assert.ok(css.includes('-webkit-line-clamp: 2'), 'titre de creation sur 2 lignes, plus de coupe brutale');
   assert.ok(css.includes('.creation-actions .cr-play { flex: 1'), 'bouton Ouvrir pleinement cliquable');
   assert.ok(css.includes('body.reduce-motion .creation-thumb::after'), 'shimmer desactive si animations reduites');
-  assert.ok(html.includes('?v=153') && html.includes('>v153</span>'), 'index en v153');
-  assert.ok(sw.includes('prism-ai-v153'), 'cache SW en v153');
+  assert.ok(html.includes('?v=154') && html.includes('>v154</span>'), 'index en v154');
+  assert.ok(sw.includes('prism-ai-v154'), 'cache SW en v154');
 });
 
 test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
@@ -2344,8 +2344,23 @@ test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
   assert.ok(app.includes('thumb-chrome'), 'miniature avec barre de fenetre');
   assert.ok(css.includes('.thumb-chrome'), 'style barre de fenetre de la miniature');
   assert.ok(css.includes('.weather-chip'), 'style de la pastille meteo');
-  assert.ok(html.includes('?v=153') && html.includes('>v153</span>'), 'index en v153');
-  assert.ok(sw.includes('prism-ai-v153'), 'cache SW en v153');
+  assert.ok(html.includes('?v=154') && html.includes('>v154</span>'), 'index en v154');
+  assert.ok(sw.includes('prism-ai-v154'), 'cache SW en v154');
+});
+
+test('v154 : apercu plein ecran - la barre d onglets ne chevauche plus', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes("document.body.classList.add('preview-open')"), 'ouverture de l apercu : classe preview-open sur le body');
+  assert.ok(app.includes("document.body.classList.remove('preview-open')"), 'fermeture de l apercu : classe retiree');
+  assert.ok(css.includes('.code-preview-overlay { z-index: 1500; }'), 'apercu au-dessus de tous les overlays');
+  assert.ok(css.includes('body.preview-open .tabbar'), 'barre d onglets masquee pendant l apercu');
+  assert.ok(css.includes('body.preview-open .topbar'), 'barre du haut masquee pendant l apercu');
+  assert.ok(html.includes('?v=154') && html.includes('>v154</span>'), 'index en v154');
+  assert.ok(sw.includes('prism-ai-v154'), 'cache SW en v154');
 });
 
 console.log('\n========================================');
