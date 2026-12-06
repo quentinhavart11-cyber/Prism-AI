@@ -470,6 +470,11 @@
         </div>
         <div id="training-feedback" class="training-feedback hidden" aria-live="polite"></div>
       </div>
+      <div class="fiche-cats hidden" id="fiche-cats" role="group" aria-label="Filtrer par matière"></div>
+      <div class="fiche-cats" id="fiche-sort" role="group" aria-label="Trier mes fiches">
+        <button class="chip fiche-cat fiche-cat--on" data-fiche-sort="recent" type="button">🕒 Récentes</button>
+        <button class="chip fiche-cat" data-fiche-sort="az" type="button">🔤 A-Z</button>
+      </div>
       <input type="search" id="fiche-search" class="conv-search" placeholder="Chercher dans mes fiches…" aria-label="Chercher dans mes fiches">
       <div id="fiches-list" class="creations-grid" aria-label="Mes fiches enregistrées"></div>
     </section>

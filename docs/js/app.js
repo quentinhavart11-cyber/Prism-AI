@@ -2525,6 +2525,37 @@
 
   var FICHES_KEY = 'prism-fiches-v1';
   var ficheBusy = false;
+
+  var ficheCatFilter = 'all';
+  var ficheSortMode = 'recent';
+  var FICHE_CATS = [
+    { id: 'maths', label: '\ud83d\udcd0 Maths', keys: ['math', 'g\u00e9om', '\u00e9quation', 'equation', 'fraction', 'th\u00e9or', 'calcul', 'pythagore', 'trigonom', 'd\u00e9riv', 'pourcent'] },
+    { id: 'francais', label: '\ud83d\udcd6 Fran\u00e7ais', keys: ['fran\u00e7ais', 'orthographe', 'grammaire', 'conjug', 'indicatif', 'imparfait', 'verbe', 'r\u00e9daction', 'po\u00e9sie', 'litt\u00e9rat', 'dict\u00e9e'] },
+    { id: 'histoire', label: '\ud83c\udff0 Histoire-G\u00e9o', keys: ['histoire', 'guerre', 'r\u00e9volution', 'empire', 'moyen \u00e2ge', 'g\u00e9ograph', 'climat', 'population', 'r\u00e9publique', 'monarch', 'pr\u00e9histo', 'antiquit', 'roi '] },
+    { id: 'langues', label: '\ud83c\udf0d Langues', keys: ['anglais', 'allemand', 'espagnol', 'italien', 'vocabul', 'deutsch', 'english', 'wiederholung'] },
+    { id: 'sciences', label: '\ud83d\udd2c Sciences', keys: ['science', 'physique', 'chimie', 'biolog', 'svt', 'cellul', 'atome', '\u00e9nerg', 'plan\u00e8te', 'corps humain', 'g\u00e9n\u00e9t'] }
+  ];
+  function detectFicheCat(topic) {
+    var t = String(topic || '').toLowerCase();
+    for (var i = 0; i < FICHE_CATS.length; i++) {
+      var keys = FICHE_CATS[i].keys;
+      for (var j = 0; j < keys.length; j++) {
+        if (t.indexOf(keys[j]) !== -1) return FICHE_CATS[i].id;
+      }
+    }
+    return 'autre';
+  }
+  function ficheCat(f) {
+    var id = f && f.cat;
+    for (var i = 0; i < FICHE_CATS.length; i++) { if (FICHE_CATS[i].id === id) return id; }
+    return detectFicheCat(f && f.topic);
+  }
+  function ficheCatLabel(f) {
+    var id = ficheCat(f);
+    if (id === 'autre') return '\ud83d\udcd1 Autre';
+    for (var i = 0; i < FICHE_CATS.length; i++) { if (FICHE_CATS[i].id === id) return FICHE_CATS[i].label; }
+    return '\ud83d\udcd1 Autre';
+  }
   var FICHE_SYSTEM = 'Tu es un professeur exp\u00e9riment\u00e9 qui pr\u00e9pare des fiches de r\u00e9vision ultra-efficaces. R\u00e9ponds en Markdown avec EXACTEMENT ces sections, dans cet ordre : "## 🎯 L\'essentiel en 5 points" (5 puces tr\u00e8s courtes) ; "## 📖 D\u00e9finitions cl\u00e9s" (terme en gras + d\u00e9finition courte) ; "## 🧠 M\u00e9thode et raisonnement" (\u00e9tapes num\u00e9rot\u00e9es) ; "## 💡 Astuces pour m\u00e9moriser" ; "## \u2753 Quiz express" (5 questions, chacune suivie de sa r\u00e9ponse) ; "## \u26A0\uFE0F Pi\u00e8ges \u00e0 \u00e9viter". Phrases courtes, termes importants en gras, aucune introduction ni conclusion, vocabulaire adapt\u00e9 au niveau demand\u00e9, maximum 450 mots.';
 
   function loadFiches() {
@@ -2552,7 +2583,7 @@
   function ficheMiniHtml(f) {
     return '<button class="fiche-mini" type="button" data-fiche-open="' + f.id + '">' +
       '<span class="fiche-mini-topic">' + H.escapeHtml(f.topic) + '</span>' +
-      '<span class="fiche-mini-meta">' + H.escapeHtml(f.level) + ' \u00b7 ' + ficheDateLabel(f) + '</span>' +
+      '<span class="fiche-mini-meta">' + H.escapeHtml(f.level) + ' \u00b7 ' + ficheCatLabel(f) + ' \u00b7 ' + ficheDateLabel(f) + '</span>' +
       '<span class="fiche-mini-pin' + (f.pinned ? ' fiche-mini-pin--on' : '') + '" data-fiche-pin="' + f.id + '" role="button" aria-label="' + (f.pinned ? 'D\u00e9pingler cette fiche' : '\u00c9pingler cette fiche') + '">\ud83d\udccc</span>' +
       '<span class="fiche-mini-del" data-fiche-del="' + f.id + '" role="button" aria-label="Supprimer cette fiche">\u2715</span>' +
       '</button>';
@@ -2572,15 +2603,41 @@
       '<button class="chip" type="button" data-fiche-del="' + f.id + '">🗑️ Supprimer</button>' +
       '</div></article>';
   }
+  function renderFicheCats(list) {
+    var el = $('fiche-cats');
+    if (!el) return;
+    if (!list.length) { el.innerHTML = ''; el.classList.add('hidden'); return; }
+    var counts = {};
+    for (var i = 0; i < list.length; i++) {
+      var c = ficheCat(list[i]);
+      counts[c] = (counts[c] || 0) + 1;
+    }
+    var html = '<button class="chip fiche-cat' + (ficheCatFilter === 'all' ? ' fiche-cat--on' : '') + '" data-fiche-cat="all" type="button">Toutes \u00b7 ' + list.length + '</button>';
+    for (var k = 0; k < FICHE_CATS.length; k++) {
+      var cat = FICHE_CATS[k];
+      if (!counts[cat.id]) continue;
+      html += '<button class="chip fiche-cat' + (ficheCatFilter === cat.id ? ' fiche-cat--on' : '') + '" data-fiche-cat="' + cat.id + '" type="button">' + cat.label + ' \u00b7 ' + counts[cat.id] + '</button>';
+    }
+    el.innerHTML = html;
+    el.classList.remove('hidden');
+  }
   function renderRevisions() {
     var list = loadFiches();
     var count = $('fiches-count');
     if (count) count.textContent = list.length === 0 ? '0 fiche' : (list.length === 1 ? '1 fiche' : list.length + ' fiches');
+    renderFicheCats(list);
     var grid = $('fiches-list');
     if (!grid) return;
     if (!list.length) {
       grid.innerHTML = '<div class="creations-empty"><p><strong>Aucune fiche pour le moment.</strong><br>Choisis un niveau, \u00e9cris un chapitre, puis g\u00e9n\u00e8re ta premi\u00e8re fiche.</p></div>';
       return;
+    }
+    if (ficheCatFilter !== 'all') {
+      list = list.filter(function (f) { return ficheCat(f) === ficheCatFilter; });
+      if (!list.length) {
+        grid.innerHTML = '<div class="creations-empty"><p><strong>Aucune fiche dans cette mati\u00e8re.</strong><br>Choisis une autre mati\u00e8re ou g\u00e9n\u00e8re une nouvelle fiche.</p></div>';
+        return;
+      }
     }
     var searchEl = $('fiche-search');
     var query = searchEl ? searchEl.value.trim().toLowerCase() : '';
@@ -2593,7 +2650,14 @@
       grid.innerHTML = '<div class="creations-empty"><p><strong>Aucune fiche ne correspond \u00e0 ta recherche.</strong><br>Essaie un autre mot.</p></div>';
       return;
     }
-    list = list.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+    var sortAz = ficheSortMode === 'az';
+    list = list.slice().sort(function (a, b) {
+      var pa = a.pinned ? 1 : 0;
+      var pb = b.pinned ? 1 : 0;
+      if (pa !== pb) return pb - pa;
+      if (sortAz) return String(a.topic || '').localeCompare(String(b.topic || ''), 'fr');
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
     grid.innerHTML = list.map(ficheMiniHtml).join('');
   }
   function toggleFichePin(id) {
@@ -2716,7 +2780,7 @@
     if (status) status.classList.add('hidden');
     out = String(out || '').trim();
     if (!out || out.length < 40) { toast('\u26a0\uFE0F R\u00e9ponse trop courte \u2014 r\u00e9essaie.'); return; }
-    var fiche = { id: 'f' + Date.now().toString(36), topic: topic, level: level, content: out, createdAt: Date.now() };
+    var fiche = { id: 'f' + Date.now().toString(36), topic: topic, level: level, cat: detectFicheCat(topic), content: out, createdAt: Date.now() };
     var list = loadFiches();
     list.unshift(fiche);
     saveFiches(list);
@@ -2849,6 +2913,20 @@
     bindTrainingVoice();
     var ficheSearchEl = $('fiche-search');
     if (ficheSearchEl) ficheSearchEl.addEventListener('input', renderRevisions);
+    var ficheCatsEl = $('fiche-cats');
+    if (ficheCatsEl) ficheCatsEl.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-fiche-cat]');
+      if (!chip) return;
+      ficheCatFilter = chip.getAttribute('data-fiche-cat') || 'all';
+      renderRevisions();
+    });
+    var ficheSortEl = $('fiche-sort');
+    if (ficheSortEl) ficheSortEl.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-fiche-sort]');
+      if (!chip) return;
+      ficheSortMode = chip.getAttribute('data-fiche-sort') === 'az' ? 'az' : 'recent';
+      renderRevisions();
+    });
     var trainingCheck = $('btn-training-check');
     if (trainingCheck) trainingCheck.addEventListener('click', checkTrainingAnswer);
     $('btn-back').addEventListener('click', function () { location.hash = ''; });
