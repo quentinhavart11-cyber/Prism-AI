@@ -735,6 +735,117 @@
     } else {
       subEl.textContent = 'Prêt à créer quelque chose de génial ?';
     }
+    loadWeatherChip();
+  }
+
+  var WEATHER_CACHE_KEY = 'prism-weather-v1';
+  var WEATHER_GEO_KEY = 'prism-weather-geo-v1';
+  var weatherFetchTried = false;
+
+  function describeWeatherCode(code) {
+    var c = Number(code) || 0;
+    if (c === 0) return ['\u2600\ufe0f', 'Ciel clair'];
+    if (c === 1 || c === 2) return ['\ud83c\udf24\ufe0f', 'Peu nuageux'];
+    if (c === 3) return ['\u2601\ufe0f', 'Nuageux'];
+    if (c === 45 || c === 48) return ['\ud83c\udf2b\ufe0f', 'Brouillard'];
+    if (c >= 51 && c <= 57) return ['\ud83c\udf26\ufe0f', 'Bruine'];
+    if (c >= 61 && c <= 67) return ['\ud83c\udf27\ufe0f', 'Pluie'];
+    if (c >= 71 && c <= 77) return ['\ud83c\udf28\ufe0f', 'Neige'];
+    if (c >= 80 && c <= 82) return ['\ud83c\udf26\ufe0f', 'Averses'];
+    if (c === 85 || c === 86) return ['\ud83c\udf28\ufe0f', 'Neige'];
+    if (c >= 95) return ['\u26c8\ufe0f', 'Orage'];
+    return ['\ud83c\udf24\ufe0f', 'Variable'];
+  }
+
+  function renderWeatherChip(data) {
+    var chip = $('weather-chip');
+    if (!chip || !data) return;
+    var icon = describeWeatherCode(data.code);
+    var t = Math.round(data.temp);
+    var label = icon[0] + ' ' + t + '\u00b0C \u00b7 ' + icon[1];
+    if (data.min !== undefined && data.max !== undefined) {
+      label += ' \u00b7 ' + Math.round(data.min) + '\u00b0 / ' + Math.round(data.max) + '\u00b0';
+    }
+    if (data.place) label += ' \u00b7 ' + data.place;
+    chip.textContent = label;
+    chip.classList.remove('hidden');
+  }
+
+  function weatherCache() {
+    try {
+      var raw = localStorage.getItem(WEATHER_CACHE_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || !data.at || Date.now() - data.at > 30 * 60 * 1000) return null;
+      return data;
+    } catch (eW) { return null; }
+  }
+
+  function fetchWeatherFor(lat, lon, place) {
+    var chip = $('weather-chip');
+    if (!chip) return;
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(lat) +
+      '&longitude=' + encodeURIComponent(lon) +
+      '&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto';
+    fetch(url).then(function (r) { if (!r.ok) throw new Error('weather-http-' + r.status); return r.json(); }).then(function (j) {
+      var data = {
+        at: Date.now(),
+        temp: j && j.current ? j.current.temperature_2m : null,
+        code: j && j.current ? j.current.weather_code : 0,
+        min: j && j.daily && j.daily.temperature_2m_min ? j.daily.temperature_2m_min[0] : undefined,
+        max: j && j.daily && j.daily.temperature_2m_max ? j.daily.temperature_2m_max[0] : undefined,
+        place: place || ''
+      };
+      if (data.temp === null || data.temp === undefined) throw new Error('weather-empty');
+      try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(data)); } catch (eS) {}
+      renderWeatherChip(data);
+    }).catch(function () { chip.classList.add('hidden'); });
+  }
+
+  function cachedGeo() {
+    try {
+      var raw = localStorage.getItem(WEATHER_GEO_KEY);
+      if (!raw) return null;
+      var g = JSON.parse(raw);
+      if (!g || !g.at || Date.now() - g.at > 6 * 60 * 60 * 1000) return null;
+      return g;
+    } catch (eG) { return null; }
+  }
+
+  function loadWeatherChip() {
+    var chip = $('weather-chip');
+    if (!chip) return;
+    var cached = weatherCache();
+    if (cached) { renderWeatherChip(cached); return; }
+    if (weatherFetchTried) return;
+    weatherFetchTried = true;
+    var geo = cachedGeo();
+    if (geo && geo.lat !== undefined) {
+      fetchWeatherFor(geo.lat, geo.lon, geo.place);
+      return;
+    }
+    var done = false;
+    var fallbackToIp = function () {
+      if (done) return;
+      done = true;
+      fetch('https://ipapi.co/json/').then(function (r) { if (!r.ok) throw new Error('geo-http'); return r.json(); }).then(function (j) {
+        if (!j || j.latitude === undefined || j.longitude === undefined) throw new Error('geo-empty');
+        var g = { at: Date.now(), lat: j.latitude, lon: j.longitude, place: (j.city || '') + (j.country_name ? ', ' + j.country_name : '') };
+        try { localStorage.setItem(WEATHER_GEO_KEY, JSON.stringify(g)); } catch (eS) {}
+        fetchWeatherFor(g.lat, g.lon, g.place);
+      }).catch(function () { chip.classList.add('hidden'); });
+    };
+    try {
+      if (!navigator.geolocation) { fallbackToIp(); return; }
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        if (done) return;
+        done = true;
+        var g = { at: Date.now(), lat: pos.coords.latitude, lon: pos.coords.longitude, place: '' };
+        try { localStorage.setItem(WEATHER_GEO_KEY, JSON.stringify(g)); } catch (eS) {}
+        fetchWeatherFor(g.lat, g.lon, '');
+      }, fallbackToIp, { timeout: 5000, maximumAge: 30 * 60 * 1000 });
+      setTimeout(fallbackToIp, 6000);
+    } catch (eGeo) { fallbackToIp(); }
   }
 
   function renderConversations() {
@@ -3730,7 +3841,7 @@
       var crType = isGame ? '\ud83c\udfae Jeu' : '\ud83c\udf10 Site';
       creationThumbCode[c.id] = c.code;
       html += '<div class="creation-card" data-cid="' + c.id + '">' +
-        '<div class="creation-thumb" data-thumb-cid="' + c.id + '"><span class="creation-ico" aria-hidden="true">' + (isGame ? '\ud83c\udfae' : '\ud83c\udf10') + '</span></div>' +
+        '<div class="creation-thumb" data-thumb-cid="' + c.id + '"><span class="thumb-chrome" aria-hidden="true"><i></i><i></i><i></i></span><span class="creation-ico" aria-hidden="true">' + (isGame ? '\ud83c\udfae' : '\ud83c\udf10') + '</span></div>' +
         '<div class="creation-meta"><span class="cr-type">' + crType + ' \u00b7 ' + new Date(c.at).toLocaleDateString('fr-FR') + ' \u00b7 ' + kb + ' ko</span>' +
         '<strong>' + H.escapeHtml(c.name) +
         '<button class="cr-ren" type="button" aria-label="Renommer">\u270f\ufe0f</button></strong></div>' +

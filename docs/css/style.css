@@ -3705,3 +3705,52 @@ body.chat-active .message-list {
 .creation-actions { padding: 6px 10px 10px; }
 .creation-actions .cr-play { flex: 1; justify-content: center; min-height: 38px; }
 body.reduce-motion .creation-thumb::after { animation: none; }
+
+/* ---------- v153 : meteo d accueil + miniatures fenetre navigateur ---------- */
+.weather-chip {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+.weather-chip.hidden { display: none; }
+.creation-thumb { padding-top: 20px; }
+.thumb-chrome {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 9px;
+  background: rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  z-index: 2;
+}
+.thumb-chrome i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+.thumb-chrome i:first-child { background: #ff5f57; }
+.thumb-chrome i:nth-child(2) { background: #febc2e; }
+.thumb-chrome i:nth-child(3) { background: #28c840; }
+.creation-thumb-frame {
+  top: 20px;
+  height: 300px;
+}
+.creation-thumb .creation-ico {
+  top: 20px;
+  bottom: 0;
+  margin: auto;
+}
