@@ -851,7 +851,7 @@ test('v70 : bouton Aper\u00e7u jouable + overlay sandbox', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   assert.ok(app.includes('data-run="1"'), 'bouton aper\u00e7u sur blocs HTML');
   assert.ok(app.includes('function openCodePreview'), 'openCodePreview pr\u00e9sent');
-  assert.ok(app.includes('sandbox="allow-scripts allow-same-origin allow-pointer-lock"'), 'iframe sandbox\u00e9e et jeux jouables');
+  assert.ok(app.includes('sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-modals"'), 'iframe sandbox\u00e9e et jeux jouables');
   assert.ok(css.includes('.code-preview-overlay'), 'overlay styl\u00e9');
 });
 
@@ -2266,6 +2266,25 @@ test('v149 vague 2 : recherche de fiches, epinglage, dictee vocale d entrainemen
   assert.ok(html.includes('id="stats-line"'), 'carte Mes stats dans les reglages');
   assert.ok(app.includes('st.streak'), 'la serie de jours est affichee dans les stats');
   assert.ok(app.includes('function shareFiche(') && app.includes('navigator.share'), 'partage de fiche avec repli copie');
+});
+
+test('v150 : PDF depuis l apercu de code + resserage bas de conversation + boutons code-head alignes', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('allow-scripts allow-same-origin allow-pointer-lock allow-modals'), 'iframe apercu : impression autorisee');
+  assert.ok(app.includes('code-preview-print'), 'bouton PDF dans la barre de l apercu');
+  assert.ok(app.includes('frame.contentWindow.print()'), 'le bouton PDF imprime le contenu de l iframe');
+  assert.ok(app.includes('catch (ePrint)'), 'repli clair si l impression est bloquee');
+  assert.ok(css.includes('.code-preview-print'), 'style du bouton PDF de l apercu');
+  assert.ok(css.includes('.code-preview-actions'), 'groupe de boutons de l apercu aligne');
+  assert.ok(css.includes('flex-wrap: wrap'), 'code-head : les boutons restent alignes sur petit ecran');
+  assert.ok(css.includes('.bubble--assistant:last-child { padding-bottom: 9px; }'), 'moins d espace vide sous la derniere reponse');
+  assert.ok(css.includes('#view-chat .delivery-bar { margin-top: 3px; }'), 'barre Site detecte resserree contre la conversation');
+  assert.ok(html.includes('?v=150') && html.includes('>v150</span>'), 'index passe en v150');
+  assert.ok(sw.includes('prism-ai-v150'), 'cache SW passe en v150');
 });
 
 console.log('\n========================================');

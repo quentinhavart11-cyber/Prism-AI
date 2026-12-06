@@ -1125,10 +1125,22 @@
     var overlay = document.createElement('div');
     overlay.id = 'code-preview-overlay';
     overlay.innerHTML = '<div class="code-preview-bar"><span>\u25b6\ufe0f Aper\u00e7u de ton code</span>' +
-      '<button class="code-preview-close" type="button" aria-label="Fermer l\'aper\u00e7u">\u2715</button></div>' +
-      '<iframe class="code-preview-frame" sandbox="allow-scripts allow-same-origin allow-pointer-lock" title="Aper\u00e7u du code"></iframe>';
+      '<span class="code-preview-actions">' +
+      '<button class="code-preview-print" type="button" aria-label="Imprimer ou enregistrer en PDF">\ud83d\udda8\ufe0f PDF</button>' +
+      '<button class="code-preview-close" type="button" aria-label="Fermer l\'aper\u00e7u">\u2715</button>' +
+      '</span></div>' +
+      '<iframe class="code-preview-frame" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-modals" title="Aper\u00e7u du code"></iframe>';
     document.body.appendChild(overlay);
     overlay.querySelector('iframe').srcdoc = code;
+    overlay.querySelector('.code-preview-print').addEventListener('click', function () {
+      try {
+        var frame = overlay.querySelector('iframe');
+        if (frame && frame.contentWindow && frame.contentWindow.print) frame.contentWindow.print();
+        else throw new Error('print-unavailable');
+      } catch (ePrint) {
+        toast('\ud83d\udda8\ufe0f Si rien ne se passe : menu de ton navigateur \u2192 Imprimer \u2192 Enregistrer en PDF.');
+      }
+    });
     function closePreview() {
       document.removeEventListener('keydown', onPreviewKey);
       overlay.remove();
