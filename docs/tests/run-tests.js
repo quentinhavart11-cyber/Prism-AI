@@ -2462,6 +2462,17 @@ test('v156 : fiche renommable + sauvegarde qui previent au lieu de se taire', ()
   assert.ok(app.includes("new CustomEvent('prism-storage-full')"), 'alerte memoire pleine declenchee au lieu dun echec silencieux');
 });
 
+test('v156 : guide a jour + imprimer toutes les fiches', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('Fiches de r\u00e9vision et entra\u00eenement'), 'section Fiches dans le guide');
+  assert.ok(html.includes('Approfondir') && html.includes('Renommer'), 'nouveautes recentes documentees');
+  assert.ok(html.includes('btn-print-fiches'), 'bouton Tout imprimer dans la vue Fiches');
+  assert.ok(app.includes('function printAllFiches'), 'impression de toutes les fiches');
+  assert.ok(app.includes("$('btn-print-fiches')"), 'branchement du bouton Tout imprimer');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

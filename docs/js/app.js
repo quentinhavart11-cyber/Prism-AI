@@ -2693,6 +2693,43 @@
     buzz(8);
     toast('✏️ Fiche renommée.');
   }
+  function printAllFiches() {
+    var list = loadFiches();
+    if (!list.length) { toast('G\u00e9n\u00e8re d\u2019abord une fiche \u00e0 imprimer.'); return; }
+    var area = $('print-area');
+    if (!area) return;
+    list = list.slice().sort(function (a, b) {
+      var pa = a.pinned ? 1 : 0;
+      var pb = b.pinned ? 1 : 0;
+      if (pa !== pb) return pb - pa;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+    var capped = list.slice(0, 20);
+    var parts = [];
+    for (var i = 0; i < capped.length; i++) {
+      var f = capped[i];
+      parts.push('<h2>' + H.escapeHtml(f.topic) + ' <small>(' + H.escapeHtml(f.level) + ' \u00b7 ' + ficheCatLabel(f) + ')</small></h2>' +
+        '<div class="print-body">' + prismRaysHtml(f.content, false) + '</div>');
+    }
+    area.innerHTML = '<h1>Mes fiches de r\u00e9vision</h1>' +
+      '<p class="print-meta">' + capped.length + ' fiche' + (capped.length > 1 ? 's' : '') + ' \u00b7 Prism AI</p>' +
+      parts.join('');
+    var body = document.body;
+    body.classList.add('printing-fiche');
+    var cleanupAll = function () {
+      body.classList.remove('printing-fiche');
+      area.innerHTML = '';
+      try { window.removeEventListener('afterprint', cleanupAll); } catch (eRm) {}
+    };
+    try { window.addEventListener('afterprint', cleanupAll); } catch (eAdd) {}
+    try {
+      window.print();
+      setTimeout(cleanupAll, 1500);
+    } catch (ePrint) { cleanupAll(); toast('Impression indisponible ici.'); }
+    if (list.length > capped.length) {
+      setTimeout(function () { toast('\u2139\ufe0f Les ' + capped.length + ' premi\u00e8res fiches ont \u00e9t\u00e9 imprim\u00e9es.'); }, 800);
+    }
+  }
   function toggleFichePin(id) {
     var list = loadFiches();
     var changed = false;
@@ -3006,6 +3043,8 @@
       renderRevisions();
     });
     var ficheSortEl = $('fiche-sort');
+    var printFichesBtn = $('btn-print-fiches');
+    if (printFichesBtn) printFichesBtn.addEventListener('click', printAllFiches);
     if (ficheSortEl) ficheSortEl.addEventListener('click', function (e) {
       var chip = e.target.closest('[data-fiche-sort]');
       if (!chip) return;
