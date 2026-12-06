@@ -11,6 +11,14 @@
   "theme_color": "#0b0b12",
   "shortcuts": [
     {
+      "name": "📚 Mes fiches",
+      "url": "./#/revisions"
+    },
+    {
+      "name": "🎬 Mes exposés",
+      "url": "./#/studio"
+    },
+    {
       "name": "Réglages",
       "url": "./#/settings"
     },
