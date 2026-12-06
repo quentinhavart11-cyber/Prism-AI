@@ -3654,25 +3654,84 @@
     } catch (eX) { return ''; }
   }
 
+  function isGameCreation(code) {
+    return /<canvas|\bgame\b|score|niveau|game\s*over|rejouer/i.test(String(code || ''));
+  }
+
+  var creationThumbCode = {};
+
+  function fillCreationThumb(el) {
+    var cid = el.getAttribute('data-thumb-cid');
+    var code = cid ? creationThumbCode[cid] : '';
+    if (!code) return;
+    el.removeAttribute('data-thumb-cid');
+    var frame = document.createElement('iframe');
+    frame.className = 'creation-thumb-frame';
+    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.setAttribute('title', 'Aper\u00e7u de la cr\u00e9ation');
+    frame.setAttribute('scrolling', 'no');
+    frame.setAttribute('tabindex', '-1');
+    frame.setAttribute('aria-hidden', 'true');
+    el.appendChild(frame);
+    frame.srcdoc = code;
+  }
+
+  function setupCreationThumbs(grid) {
+    var thumbs = grid.querySelectorAll('.creation-thumb[data-thumb-cid]');
+    if (!thumbs.length) return;
+    if (!('IntersectionObserver' in window)) {
+      for (var i = 0; i < thumbs.length; i++) fillCreationThumb(thumbs[i]);
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      for (var j = 0; j < entries.length; j++) {
+        if (entries[j].isIntersecting) {
+          fillCreationThumb(entries[j].target);
+          io.unobserve(entries[j].target);
+        }
+      }
+    }, { rootMargin: '160px' });
+    for (var k = 0; k < thumbs.length; k++) io.observe(thumbs[k]);
+  }
+
   function renderCreations() {
     var grid = $('creations-grid');
     if (!grid) return;
-    var list = loadCreations().slice().reverse();
+    var searchEl = $('creations-search');
+    var filter = searchEl ? String(searchEl.value || '').trim().toLowerCase() : '';
+    var all = loadCreations().slice().reverse();
+    var list = all;
+    if (filter) {
+      list = all.filter(function (c) {
+        return String(c.name || '').toLowerCase().indexOf(filter) !== -1;
+      });
+    }
     var stats = $('creations-count');
-    if (stats) stats.textContent = list.length + (list.length > 1 ? ' créations' : ' création');
+    if (stats) {
+      var games = 0;
+      for (var g = 0; g < all.length; g++) { if (isGameCreation(all[g].code)) games++; }
+      var sites = all.length - games;
+      var label = all.length + (all.length > 1 ? ' cr\u00e9ations' : ' cr\u00e9ation');
+      if (games > 0) label += ' \u00b7 ' + games + (games > 1 ? ' jeux' : ' jeu');
+      if (sites > 0) label += ' \u00b7 ' + sites + (sites > 1 ? ' sites' : ' site');
+      stats.textContent = label;
+    }
     var empty = $('creations-empty');
     if (empty) empty.classList.toggle('hidden', list.length > 0);
+    var nothing = $('creations-noresult');
+    if (nothing) nothing.classList.toggle('hidden', !(filter && list.length === 0));
     var html = '';
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
       var kb = Math.max(1, Math.round(c.code.length / 1024));
-      var isGame = /<canvas|\bgame\b|score|niveau|game\s*over|rejouer/i.test(c.code);
+      var isGame = isGameCreation(c.code);
       var crType = isGame ? '\ud83c\udfae Jeu' : '\ud83c\udf10 Site';
+      creationThumbCode[c.id] = c.code;
       html += '<div class="creation-card" data-cid="' + c.id + '">' +
-        '<div class="creation-ico" aria-hidden="true">\u25c8</div>' +
-        '<div class="creation-meta"><strong>' + H.escapeHtml(c.name) +
-        '<button class="cr-ren" type="button" aria-label="Renommer">\u270f\ufe0f</button></strong>' +
-        '<small>' + crType + ' \u00b7 ' + new Date(c.at).toLocaleDateString('fr-FR') + ' \u00b7 ' + kb + ' ko</small></div>' +
+        '<div class="creation-thumb" data-thumb-cid="' + c.id + '"><span class="creation-ico" aria-hidden="true">' + (isGame ? '\ud83c\udfae' : '\ud83c\udf10') + '</span></div>' +
+        '<div class="creation-meta"><span class="cr-type">' + crType + ' \u00b7 ' + new Date(c.at).toLocaleDateString('fr-FR') + ' \u00b7 ' + kb + ' ko</span>' +
+        '<strong>' + H.escapeHtml(c.name) +
+        '<button class="cr-ren" type="button" aria-label="Renommer">\u270f\ufe0f</button></strong></div>' +
         '<div class="creation-actions">' +
         '<button class="chip cr-play" type="button">\u25b6\ufe0f Ouvrir</button>' +
         '<button class="chip cr-cont" type="button">\ud83e\udde9 Am\u00e9liorer</button>' +
@@ -3681,11 +3740,14 @@
         '</div></div>';
     }
     grid.innerHTML = html;
+    setupCreationThumbs(grid);
   }
 
   function bindCreations() {
     var grid = $('creations-grid');
     if (!grid) return;
+    var searchEl = $('creations-search');
+    if (searchEl) searchEl.addEventListener('input', renderCreations);
     grid.addEventListener('click', function (event) {
       var card = event.target.closest('.creation-card');
       if (!card) return;

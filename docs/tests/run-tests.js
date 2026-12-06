@@ -2283,8 +2283,32 @@ test('v150 : PDF depuis l apercu de code + resserage bas de conversation + bouto
   assert.ok(css.includes('flex-wrap: wrap'), 'code-head : les boutons restent alignes sur petit ecran');
   assert.ok(css.includes('.bubble--assistant:last-child { padding-bottom: 9px; }'), 'moins d espace vide sous la derniere reponse');
   assert.ok(css.includes('#view-chat .delivery-bar { margin-top: 3px; }'), 'barre Site detecte resserree contre la conversation');
-  assert.ok(html.includes('?v=150') && html.includes('>v150</span>'), 'index passe en v150');
-  assert.ok(sw.includes('prism-ai-v150'), 'cache SW passe en v150');
+  assert.ok(html.includes('?v=151') && html.includes('>v151</span>'), 'index passe en v151');
+  assert.ok(sw.includes('prism-ai-v151'), 'cache SW passe en v151');
+});
+
+test('v151 : galerie creations refondue - apercu reel, recherche, actions hierarchisees', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(html.includes('id="creations-search"'), 'champ de recherche dans la galerie de creations');
+  assert.ok(app.includes("searchEl.addEventListener('input', renderCreations)"), 'la recherche filtre la galerie en direct');
+  assert.ok(html.includes('id="creations-noresult"'), 'message clair quand aucune creation ne correspond');
+  assert.ok(app.includes('function isGameCreation'), 'detection jeu/site factorisee');
+  assert.ok(app.includes('data-thumb-cid'), 'carte avec miniature');
+  assert.ok(app.includes("frame.setAttribute('sandbox', 'allow-scripts')"), 'miniature iframe sandbosee');
+  assert.ok(app.includes('function setupCreationThumbs') && app.includes('IntersectionObserver'), 'miniatures chargees en differe quand visibles');
+  assert.ok(css.includes('.creation-thumb-frame'), 'style de la miniature');
+  assert.ok(css.includes('#creations-search'), 'style du champ de recherche de la galerie');
+  assert.ok(css.includes('.cr-type'), 'badge de type jeu/site sur chaque carte');
+  assert.ok(css.includes('.cr-del { margin-left: auto'), 'bouton supprimer decale a droite, actions separees');
+  assert.ok(app.indexOf('cr-cont') > app.indexOf('cr-play'), 'action principale Ouvrir en premier');
+  assert.ok(app.includes('.cr-play') && app.includes("closest('.cr-del')"), 'actions ouvrir/supprimer branchees');
+  assert.ok(app.includes("' jeux' : ' jeu'") || app.includes("jeux"), 'compteur jeux/sites dans le badge');
+  assert.ok(html.includes('?v=151') && html.includes('>v151</span>'), 'index passe en v151');
+  assert.ok(sw.includes('prism-ai-v151'), 'cache SW passe en v151');
 });
 
 console.log('\n========================================');
