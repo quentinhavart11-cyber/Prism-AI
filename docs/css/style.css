@@ -3534,3 +3534,24 @@ body.chat-active .message-list {
   min-height: 36px;
 }
 .older-btn:active { transform: scale(0.97); }
+
+/* ---------- v149 : fiches - recherche, epinglage ---------- */
+.fiche-mini-pin {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 13px;
+  opacity: 0.35;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.fiche-mini-pin--on {
+  opacity: 1;
+  background: rgba(255, 209, 102, 0.14);
+  border-color: rgba(255, 209, 102, 0.4);
+}
+#fiche-search { margin-bottom: 10px; }

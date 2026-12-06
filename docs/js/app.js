@@ -2413,6 +2413,7 @@
     return '<button class="fiche-mini" type="button" data-fiche-open="' + f.id + '">' +
       '<span class="fiche-mini-topic">' + H.escapeHtml(f.topic) + '</span>' +
       '<span class="fiche-mini-meta">' + H.escapeHtml(f.level) + ' \u00b7 ' + ficheDateLabel(f) + '</span>' +
+      '<span class="fiche-mini-pin' + (f.pinned ? ' fiche-mini-pin--on' : '') + '" data-fiche-pin="' + f.id + '" role="button" aria-label="' + (f.pinned ? 'D\u00e9pingler cette fiche' : '\u00c9pingler cette fiche') + '">\ud83d\udccc</span>' +
       '<span class="fiche-mini-del" data-fiche-del="' + f.id + '" role="button" aria-label="Supprimer cette fiche">\u2715</span>' +
       '</button>';
   }
@@ -2440,7 +2441,31 @@
       grid.innerHTML = '<div class="creations-empty"><p><strong>Aucune fiche pour le moment.</strong><br>Choisis un niveau, \u00e9cris un chapitre, puis g\u00e9n\u00e8re ta premi\u00e8re fiche.</p></div>';
       return;
     }
+    var searchEl = $('fiche-search');
+    var query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    if (query) {
+      list = list.filter(function (f) {
+        return (String(f.topic || '') + ' ' + String(f.content || '')).toLowerCase().indexOf(query) !== -1;
+      });
+    }
+    if (!list.length) {
+      grid.innerHTML = '<div class="creations-empty"><p><strong>Aucune fiche ne correspond \u00e0 ta recherche.</strong><br>Essaie un autre mot.</p></div>';
+      return;
+    }
+    list = list.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
     grid.innerHTML = list.map(ficheMiniHtml).join('');
+  }
+  function toggleFichePin(id) {
+    var list = loadFiches();
+    var changed = false;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { list[i].pinned = !list[i].pinned; changed = true; break; }
+    }
+    if (!changed) return;
+    saveFiches(list);
+    renderRevisions();
+    var f = ficheById(id);
+    if (f && f.pinned) toast('\ud83d\udccc Fiche \u00e9pingl\u00e9e en haut.');
   }
   function copyFicheText(text) {
     var ok = function () { toast('Fiche copi\u00e9e \u2014 colle-la o\u00f9 tu veux.'); };
@@ -2488,6 +2513,8 @@
         if (f) copyFicheText(f.topic + '\n\n' + f.content);
         return;
       }
+      var pinBtn = e.target.closest('[data-fiche-pin]');
+      if (pinBtn) { toggleFichePin(pinBtn.getAttribute('data-fiche-pin')); return; }
       var mdBtn = e.target.closest('[data-fiche-md]');
       if (mdBtn) { downloadFicheMd(mdBtn.getAttribute('data-fiche-md')); return; }
       var trainBtn = e.target.closest('[data-fiche-train]');
@@ -2664,6 +2691,9 @@
     bindFicheCard($('fiches-list'));
     var trainingAsk = $('btn-training-ask');
     if (trainingAsk) trainingAsk.addEventListener('click', askTrainingQuestion);
+    bindTrainingVoice();
+    var ficheSearchEl = $('fiche-search');
+    if (ficheSearchEl) ficheSearchEl.addEventListener('input', renderRevisions);
     var trainingCheck = $('btn-training-check');
     if (trainingCheck) trainingCheck.addEventListener('click', checkTrainingAnswer);
     $('btn-back').addEventListener('click', function () { location.hash = ''; });
@@ -3957,6 +3987,8 @@
     var check = $('btn-training-check');
     if (ans) { ans.classList.remove('hidden'); ans.value = ''; }
     if (check) check.classList.remove('hidden');
+    var voiceBtn = $('btn-training-voice');
+    if (voiceBtn && (window.SpeechRecognition || window.webkitSpeechRecognition)) voiceBtn.classList.remove('hidden');
   }
 
   async function checkTrainingAnswer() {
@@ -4023,6 +4055,43 @@
       voiceSetButton('listening');
       toast('\U0001F3A4 Mode vocal : parle, Prism r\u00e9pond \u00e0 voix haute. Retouche le casque pour arr\u00eater.');
       startVoiceListening();
+    });
+  }
+
+  function bindTrainingVoice() {
+    var btn = $('btn-training-voice');
+    var ans = $('training-answer');
+    if (!btn || !ans) return;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+    var recognition = null;
+    var active = false;
+    btn.addEventListener('click', function () {
+      if (active) { try { recognition.stop(); } catch (eStopV) {} return; }
+      recognition = new SR();
+      recognition.lang = 'fr-FR';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      var base = ans.value;
+      recognition.onresult = function (event) {
+        var transcript = '';
+        for (var i = 0; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+        ans.value = (base ? base + ' ' : '') + transcript;
+      };
+      recognition.onend = function () { active = false; btn.classList.remove('voice-active'); };
+      recognition.onerror = function (event) {
+        active = false; btn.classList.remove('voice-active');
+        var why = event && event.error ? event.error : '';
+        if (why === 'not-allowed' || why === 'service-not-allowed') toast('\ud83c\udf99\ufe0f Micro bloqu\u00e9 : autorise le microphone pour dicter.');
+        else if (why === 'no-speech') toast('\ud83c\udf99\ufe0f Je n\u2019ai rien entendu \u2014 r\u00e9essaie.');
+        else toast('Dict\u00e9e indisponible \u2014 \u00e9cris ta r\u00e9ponse.');
+      };
+      try {
+        recognition.start();
+        active = true;
+        btn.classList.add('voice-active');
+        toast('\ud83c\udf99\ufe0f R\u00e9ponds \u00e0 voix haute\u2026');
+      } catch (eStartV) { toast('Dict\u00e9e indisponible.'); }
     });
   }
 
