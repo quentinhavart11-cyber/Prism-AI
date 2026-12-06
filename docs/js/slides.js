@@ -156,7 +156,7 @@
     return XML_DECL +
       '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Prism">' +
       '<a:themeElements>' +
-      '<a:clrScheme name="Prism"><a:dk1><a:srgbClr val="1B1526"/></a:dk1><a:lt1><a:srgbClr val="FDFBFF"/></a:lt1><a:dk2><a:srgbClr val="3A2A4D"/></a:dk2><a:lt2><a:srgbClr val="EFE9FA"/></a:lt2><a:accent1><a:srgbClr val="FF5E7E"/></a:accent1><a:accent2><a:srgbClr val="FF9F43"/></a:accent2><a:accent3><a:srgbClr val="B06CFF"/></a:accent3><a:accent4><a:srgbClr val="22D3EE"/></a:accent4><a:accent5><a:srgbClr val="4CC9F0"/></a:accent5><a:accent6><a:srgbClr val="FFD166"/></a:accent6><a:hlink><a:srgbClr val="4CC9F0"/></a:hlink><a:folHlink><a:srgbClr val="B06CFF"/></a:folHlink></a:clrScheme>' +
+      '<a:clrScheme name="Prism"><a:dk1><a:srgbClr val="1C2430"/></a:dk1><a:lt1><a:srgbClr val="FDFCF9"/></a:lt1><a:dk2><a:srgbClr val="3D4A5C"/></a:dk2><a:lt2><a:srgbClr val="EFEDE6"/></a:lt2><a:accent1><a:srgbClr val="1F4E79"/></a:accent1><a:accent2><a:srgbClr val="2E6DA4"/></a:accent2><a:accent3><a:srgbClr val="64748B"/></a:accent3><a:accent4><a:srgbClr val="94A3B8"/></a:accent4><a:accent5><a:srgbClr val="475569"/></a:accent5><a:accent6><a:srgbClr val="B45309"/></a:accent6><a:hlink><a:srgbClr val="1F4E79"/></a:hlink><a:folHlink><a:srgbClr val="64748B"/></a:folHlink></a:clrScheme>' +
       '<a:fontScheme name="Prism"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
       '<a:fmtScheme name="Prism">' +
       '<a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>' +
@@ -317,30 +317,32 @@
       dotsHtml += '<span class="s-dot' + (i === 0 ? ' s-dot-on' : '') + '" data-go="' + i + '"></span>';
     }
     return '<!DOCTYPE html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-      '<title>' + esc(deck.title || 'Exposé') + '</title><style>' +
+      '<title>' + esc(deck.title || 'Expos\u00e9') + '</title><style>' +
       '*{margin:0;padding:0;box-sizing:border-box}' +
-      'body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 120% at 20% 0%,#241a3f 0%,#120b18 55%,#0a0612 100%);color:#f5f1ff;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}' +
+      'body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#e9e7e1;color:#1c2430;font-family:"Helvetica Neue",Arial,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}' +
       '.s-stage{width:min(920px,94vw)}' +
-      '.s-slide{display:none;animation:sIn .4s ease both;padding:8px 4px}' +
+      '.s-slide{display:none;animation:sIn .35s ease both;background:#fdfcf9;border:1px solid #ddd9cf;border-radius:6px;padding:clamp(24px,5vw,56px);min-height:min(58vh,430px);box-shadow:0 24px 60px rgba(28,36,48,.16)}' +
       '.s-slide.s-on{display:block}' +
-      '@keyframes sIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}' +
-      '.s-slide h2{font-size:clamp(24px,5vw,42px);margin:0 0 18px;background:linear-gradient(90deg,#ffd166,#ff5e7e 55%,#b06cff);-webkit-background-clip:text;background-clip:text;color:transparent}' +
-      '.s-slide ul{list-style:none}' +
-      '.s-slide li{font-size:clamp(15px,2.6vw,21px);line-height:1.5;padding:9px 14px;margin:7px 0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px}' +
-      '.s-notes{margin-top:14px;font-size:13.5px;color:#c9bfe4;font-style:italic;background:rgba(255,209,102,.08);border-left:3px solid #ffd166;border-radius:8px;padding:8px 12px}' +
-      '.s-bar{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px}' +
-      '.s-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;width:46px;height:46px;border-radius:50%;font-size:20px;cursor:pointer}' +
+      '@keyframes sIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}' +
+      '.s-slide h2{font-family:Georgia,"Times New Roman",serif;font-size:clamp(24px,4.6vw,38px);line-height:1.22;margin:0 0 6px;color:#1c2430}' +
+      '.s-slide h2::after{content:"";display:block;width:56px;height:3px;background:#1f4e79;margin-top:14px}' +
+      '.s-slide ul{list-style:none;margin-top:clamp(14px,3vw,26px)}' +
+      '.s-slide li{position:relative;font-size:clamp(15px,2.4vw,20px);line-height:1.55;padding:6px 0 6px 26px;color:#2a3444}' +
+      '.s-slide li::before{content:"";position:absolute;left:2px;top:.85em;width:12px;height:2px;background:#1f4e79}' +
+      '.s-notes{margin-top:18px;padding-top:12px;border-top:1px solid #e4e1d8;font-size:13.5px;line-height:1.5;color:#6a7280;font-style:italic}' +
+      '.s-bar{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:20px}' +
+      '.s-btn{background:#fdfcf9;border:1px solid #c9c5ba;color:#1c2430;width:44px;height:44px;border-radius:50%;font-size:18px;cursor:pointer}' +
       '.s-btn:active{transform:scale(.94)}' +
-      '.s-count{font-size:14px;color:#c9bfe4;min-width:52px;text-align:center}' +
-      '.s-dots{display:flex;gap:6px;justify-content:center;margin-top:14px}' +
-      '.s-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);cursor:pointer}' +
-      '.s-dot-on{background:#ffd166}' +
-      '.s-foot{text-align:center;margin-top:10px;font-size:11.5px;color:#8f83ad}' +
-      '@media print{body{background:#fff;color:#111;overflow:visible;display:block}.s-slide{display:block!important;page-break-after:always;padding:24px}.s-slide li{background:#f6f4fb;border-color:#ddd}.s-bar,.s-dots,.s-foot{display:none}}' +
+      '.s-count{font-size:13px;color:#6a7280;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}' +
+      '.s-dots{display:flex;gap:7px;justify-content:center;margin-top:12px}' +
+      '.s-dot{width:7px;height:7px;border-radius:50%;background:#c9c5ba;cursor:pointer}' +
+      '.s-dot-on{background:#1f4e79}' +
+      '.s-foot{text-align:center;margin-top:12px;font-size:11.5px;color:#8b8d95}' +
+      '@media print{body{background:#fff;display:block}.s-slide{display:block!important;page-break-after:always;box-shadow:none;margin-bottom:12px}.s-bar,.s-dots,.s-foot{display:none}}' +
       '</style></head><body><div class="s-stage">' + slidesHtml +
-      '<div class="s-bar"><button class="s-btn" id="s-prev" aria-label="Précédent">&#8592;</button><span class="s-count" id="s-count">1/' + deck.slides.length + '</span><button class="s-btn" id="s-next" aria-label="Suivant">&#8594;</button></div>' +
+      '<div class="s-bar"><button class="s-btn" id="s-prev" aria-label="Pr\u00e9c\u00e9dent">&#8592;</button><span class="s-count" id="s-count">1/' + deck.slides.length + '</span><button class="s-btn" id="s-next" aria-label="Suivant">&#8594;</button></div>' +
       '<div class="s-dots">' + dotsHtml + '</div>' +
-      '<div class="s-foot">' + esc(deck.title || 'Exposé') + ' · créé avec Prism AI · touches &#8592; &#8594; ou balayage</div>' +
+      '<div class="s-foot">' + esc(deck.title || 'Expos\u00e9') + ' \u00b7 touches &#8592; &#8594; ou balayage</div>' +
       '</div><script>(function(){var i=0;var ss=document.querySelectorAll(".s-slide");var ds=document.querySelectorAll(".s-dot");var c=document.getElementById("s-count");function go(n){i=Math.max(0,Math.min(n,ss.length-1));for(var k=0;k<ss.length;k++)ss[k].classList.toggle("s-on",k===i);for(var d=0;d<ds.length;d++)ds[d].classList.toggle("s-dot-on",d===i);c.textContent=(i+1)+"/"+ss.length}document.getElementById("s-prev").onclick=function(){go(i-1)};document.getElementById("s-next").onclick=function(){go(i+1)};for(var d=0;d<ds.length;d++)ds[d].onclick=function(){go(+this.getAttribute("data-go"))};document.addEventListener("keydown",function(e){if(e.key==="ArrowRight"||e.key===" ")go(i+1);if(e.key==="ArrowLeft")go(i-1)});var x0=null;document.addEventListener("touchstart",function(e){x0=e.touches[0].clientX},{passive:true});document.addEventListener("touchend",function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;if(dx<-40)go(i+1);if(dx>40)go(i-1);x0=null},{passive:true})})();<\/script></body></html>';
   }
 
