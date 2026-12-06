@@ -2283,8 +2283,8 @@ test('v150 : PDF depuis l apercu de code + resserage bas de conversation + bouto
   assert.ok(css.includes('flex-wrap: wrap'), 'code-head : les boutons restent alignes sur petit ecran');
   assert.ok(css.includes('.bubble--assistant:last-child { padding-bottom: 9px; }'), 'moins d espace vide sous la derniere reponse');
   assert.ok(css.includes('#view-chat .delivery-bar { margin-top: 3px; }'), 'barre Site detecte resserree contre la conversation');
-  assert.ok(html.includes('?v=156') && html.includes('>v156</span>'), 'index passe en v156');
-  assert.ok(sw.includes('prism-ai-v156'), 'cache SW passe en v156');
+  assert.ok(html.includes('?v=157') && html.includes('>v157</span>'), 'index passe en v157');
+  assert.ok(sw.includes('prism-ai-v157'), 'cache SW passe en v157');
 });
 
 test('v151 : galerie creations refondue - apercu reel, recherche, actions hierarchisees', () => {
@@ -2307,8 +2307,8 @@ test('v151 : galerie creations refondue - apercu reel, recherche, actions hierar
   assert.ok(app.indexOf('cr-cont') > app.indexOf('cr-play'), 'action principale Ouvrir en premier');
   assert.ok(app.includes('.cr-play') && app.includes("closest('.cr-del')"), 'actions ouvrir/supprimer branchees');
   assert.ok(app.includes("' jeux' : ' jeu'") || app.includes("jeux"), 'compteur jeux/sites dans le badge');
-  assert.ok(html.includes('?v=156') && html.includes('>v156</span>'), 'index passe en v156');
-  assert.ok(sw.includes('prism-ai-v156'), 'cache SW passe en v156');
+  assert.ok(html.includes('?v=157') && html.includes('>v157</span>'), 'index passe en v157');
+  assert.ok(sw.includes('prism-ai-v157'), 'cache SW passe en v157');
 });
 
 test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes', () => {
@@ -2324,8 +2324,8 @@ test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes
   assert.ok(css.includes('-webkit-line-clamp: 2'), 'titre de creation sur 2 lignes, plus de coupe brutale');
   assert.ok(css.includes('.creation-actions .cr-play { flex: 1'), 'bouton Ouvrir pleinement cliquable');
   assert.ok(css.includes('body.reduce-motion .creation-thumb::after'), 'shimmer desactive si animations reduites');
-  assert.ok(html.includes('?v=156') && html.includes('>v156</span>'), 'index en v156');
-  assert.ok(sw.includes('prism-ai-v156'), 'cache SW en v156');
+  assert.ok(html.includes('?v=157') && html.includes('>v157</span>'), 'index en v157');
+  assert.ok(sw.includes('prism-ai-v157'), 'cache SW en v157');
 });
 
 test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
@@ -2344,8 +2344,8 @@ test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
   assert.ok(app.includes('thumb-chrome'), 'miniature avec barre de fenetre');
   assert.ok(css.includes('.thumb-chrome'), 'style barre de fenetre de la miniature');
   assert.ok(css.includes('.weather-chip'), 'style de la pastille meteo');
-  assert.ok(html.includes('?v=156') && html.includes('>v156</span>'), 'index en v156');
-  assert.ok(sw.includes('prism-ai-v156'), 'cache SW en v156');
+  assert.ok(html.includes('?v=157') && html.includes('>v157</span>'), 'index en v157');
+  assert.ok(sw.includes('prism-ai-v157'), 'cache SW en v157');
 });
 
 test('v154 : apercu plein ecran - la barre d onglets ne chevauche plus', () => {
@@ -2359,8 +2359,8 @@ test('v154 : apercu plein ecran - la barre d onglets ne chevauche plus', () => {
   assert.ok(css.includes('.code-preview-overlay { z-index: 1500; }'), 'apercu au-dessus de tous les overlays');
   assert.ok(css.includes('body.preview-open .tabbar'), 'barre d onglets masquee pendant l apercu');
   assert.ok(css.includes('body.preview-open .topbar'), 'barre du haut masquee pendant l apercu');
-  assert.ok(html.includes('?v=156') && html.includes('>v156</span>'), 'index en v156');
-  assert.ok(sw.includes('prism-ai-v156'), 'cache SW en v156');
+  assert.ok(html.includes('?v=157') && html.includes('>v157</span>'), 'index en v157');
+  assert.ok(sw.includes('prism-ai-v157'), 'cache SW en v157');
 });
 
 test('v155 : filet de securite global - aucune erreur silencieuse', () => {
@@ -2402,8 +2402,8 @@ test('v155 : versions coh\u00e9rentes partout', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!html.includes('?v=154'), 'aucune reference v154 restante dans index');
   assert.ok(!sw.includes('v154'), 'aucune reference v154 restante dans le SW');
-  assert.ok(html.includes('?v=156') && html.includes('>v156</span>'), 'index en v156');
-  assert.ok(sw.includes('prism-ai-v156'), 'cache SW en v156');
+  assert.ok(html.includes('?v=157') && html.includes('>v157</span>'), 'index en v157');
+  assert.ok(sw.includes('prism-ai-v157'), 'cache SW en v157');
 });
 
 test('v156 : categories de fiches - detection auto + filtres + tri', () => {
@@ -2438,8 +2438,8 @@ test('v156 : versions coherentes partout', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!html.includes('?v=155'), 'aucune reference v155 restante dans index');
   assert.ok(!sw.includes('v155'), 'aucune reference v155 restante dans le SW');
-  assert.ok(html.includes('?v=156') && html.includes('>v156</span>'), 'index en v156');
-  assert.ok(sw.includes('prism-ai-v156'), 'cache SW en v156');
+  assert.ok(html.includes('?v=157') && html.includes('>v157</span>'), 'index en v157');
+  assert.ok(sw.includes('prism-ai-v157'), 'cache SW en v157');
 });
 
 test('v156 : approfondir une fiche + stats globales d entrainement', () => {
@@ -2471,6 +2471,34 @@ test('v156 : guide a jour + imprimer toutes les fiches', () => {
   assert.ok(html.includes('btn-print-fiches'), 'bouton Tout imprimer dans la vue Fiches');
   assert.ok(app.includes('function printAllFiches'), 'impression de toutes les fiches');
   assert.ok(app.includes("$('btn-print-fiches')"), 'branchement du bouton Tout imprimer');
+});
+
+test('v156 : quiz de 5 questions + export .md de toutes les fiches', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(app.includes('function startTrainingQuiz'), 'lancement du quiz de 5');
+  assert.ok(app.includes("training.quiz = { total: 5, done: 0, ok: 0 }"), 'etat du quiz initialise');
+  assert.ok(app.includes('training.quiz = null;'), 'quiz reinitialise quand on change de fiche');
+  assert.ok(app.includes('training-quiz-done'), 'bilan final du quiz affiche');
+  assert.ok(app.includes('training-quiz-progress'), 'progression du quiz affichee');
+  assert.ok(html.includes('btn-training-quiz'), 'bouton Quiz de 5 dans le panneau entrainement');
+  assert.ok(app.includes('function exportAllFichesMd'), 'export .md de toutes les fiches');
+  assert.ok(html.includes('btn-export-fiches-md'), 'bouton Tout en .md dans la vue Fiches');
+  assert.ok(css.includes('.training-quiz-done'), 'style du bilan de quiz');
+});
+
+test('v157 : edition du contenu des fiches', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(app.includes('function editFiche'), 'ouverture de la fiche en edition');
+  assert.ok(app.includes('function saveFicheEdit'), 'enregistrement du contenu modifie');
+  assert.ok(app.includes('data-fiche-edit='), 'bouton Modifier sur la carte de fiche');
+  assert.ok(app.includes('data-fiche-edit-cancel='), 'annulation sans perte');
+  assert.ok(app.includes("La fiche ne peut pas \u00eatre vide") || app.includes('ne peut pas'), 'contenu vide refuse');
+  assert.ok(css.includes('.fiche-edit-area'), 'style de la zone d edition');
 });
 
 console.log('\n========================================');

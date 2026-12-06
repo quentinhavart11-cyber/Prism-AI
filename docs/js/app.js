@@ -2606,6 +2606,7 @@
       '<div class="fiche-card-actions">' +
       '<button class="chip" type="button" data-fiche-copy="' + f.id + '">📋 Copier la fiche</button>' +
       '<button class="chip" type="button" data-fiche-rename="' + f.id + '">✏️ Renommer</button>' +
+      '<button class="chip" type="button" data-fiche-edit="' + f.id + '">📝 Modifier</button>' +
       '<button class="chip" type="button" data-fiche-md="' + f.id + '" aria-label="Exporter cette fiche en fichier .md">⬇️ Exporter (.md)</button>' +
       '<button class="chip" type="button" data-fiche-share="' + f.id + '" aria-label="Partager cette fiche">\U0001F4E4 Partager</button>' +
       '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
@@ -2671,6 +2672,43 @@
       return (b.createdAt || 0) - (a.createdAt || 0);
     });
     grid.innerHTML = list.map(ficheMiniHtml).join('');
+  }
+  function editFiche(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    var result = $('fiche-result');
+    if (!result) return;
+    result.classList.remove('hidden');
+    result.innerHTML = '<article class="fiche-card" data-fiche-id="' + f.id + '">' +
+      '<div class="fiche-card-head"><h3 class="fiche-card-title">' + H.escapeHtml(f.topic) + '</h3>' +
+      '<span class="fiche-level-tag">' + H.escapeHtml(f.level) + '</span></div>' +
+      '<textarea class="fiche-edit-area" id="fiche-edit-area" rows="14" aria-label="Contenu de la fiche"></textarea>' +
+      '<div class="fiche-card-actions">' +
+      '<button class="chip" type="button" data-fiche-edit-save="' + f.id + '">💾 Enregistrer</button>' +
+      '<button class="chip" type="button" data-fiche-edit-cancel="' + f.id + '">✖️ Annuler</button>' +
+      '</div></article>';
+    var ta = $('fiche-edit-area');
+    if (ta) ta.value = f.content;
+    try { result.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScroll) {}
+  }
+  function saveFicheEdit(id) {
+    var ta = $('fiche-edit-area');
+    var content = ta ? ta.value.trim() : '';
+    if (!content) { toast('⚠️ La fiche ne peut pas être vide.'); return; }
+    var list = loadFiches();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { list[i].content = content; list[i].updatedAt = Date.now(); break; }
+    }
+    saveFiches(list);
+    renderRevisions();
+    var result = $('fiche-result');
+    if (result) {
+      var updated = ficheById(id);
+      result.classList.remove('hidden');
+      result.innerHTML = ficheCardHtml(updated);
+    }
+    buzz(8);
+    toast('💾 Fiche mise à jour.');
   }
   function renameFiche(id) {
     var f = ficheById(id);
@@ -2810,6 +2848,12 @@
       if (deepenBtn) { deepenFiche(deepenBtn.getAttribute('data-fiche-deepen')); return; }
       var renameBtn = e.target.closest('[data-fiche-rename]');
       if (renameBtn) { renameFiche(renameBtn.getAttribute('data-fiche-rename')); return; }
+      var editBtn = e.target.closest('[data-fiche-edit]');
+      if (editBtn) { editFiche(editBtn.getAttribute('data-fiche-edit')); return; }
+      var editSave = e.target.closest('[data-fiche-edit-save]');
+      if (editSave) { saveFicheEdit(editSave.getAttribute('data-fiche-edit-save')); return; }
+      var editCancel = e.target.closest('[data-fiche-edit-cancel]');
+      if (editCancel) { openFiche(editCancel.getAttribute('data-fiche-edit-cancel')); return; }
       var printBtn = e.target.closest('[data-fiche-print]');
       if (printBtn) { printFiche(printBtn.getAttribute('data-fiche-print')); return; }
       if (openBtn) openFiche(openBtn.getAttribute('data-fiche-open'));
@@ -3030,6 +3074,10 @@
     bindFicheCard($('fiches-list'));
     var trainingAsk = $('btn-training-ask');
     if (trainingAsk) trainingAsk.addEventListener('click', askTrainingQuestion);
+    var trainingQuizBtn = $('btn-training-quiz');
+    if (trainingQuizBtn) trainingQuizBtn.addEventListener('click', startTrainingQuiz);
+    var exportFichesMdBtn = $('btn-export-fiches-md');
+    if (exportFichesMdBtn) exportFichesMdBtn.addEventListener('click', exportAllFichesMd);
     var trainingReplay = $('btn-training-replay');
     if (trainingReplay) trainingReplay.addEventListener('click', speakTrainingQuestion);
     bindTrainingVoice();
@@ -4290,7 +4338,7 @@
     } catch (ePrintC) { cleanupConv(); toast('Impression indisponible ici.'); }
   }
 
-  var training = { fiche: null, question: '', busy: false };
+  var training = { fiche: null, question: '', busy: false, quiz: null };
 
   function speakTrainingQuestion() {
     try {
@@ -4436,6 +4484,7 @@
     if (!f) return;
     training.fiche = f;
     training.question = '';
+    training.quiz = null;
     var panel = $('training-panel');
     if (!panel) return;
     panel.classList.remove('hidden');
@@ -4451,6 +4500,39 @@
     if (check) check.classList.add('hidden');
     try { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScroll) {}
     askTrainingQuestion();
+  }
+
+  function startTrainingQuiz() {
+    var f = training.fiche;
+    if (!f) { toast('Ouvre d’abord une fiche puis lance le quiz.'); return; }
+    if (training.busy) return;
+    training.quiz = { total: 5, done: 0, ok: 0 };
+    var sub = $('training-sub');
+    if (sub) sub.textContent = '🏁 Quiz de 5 questions sur « ' + f.topic + ' » — réponds à chaque question, le bilan arrive à la fin.';
+    askTrainingQuestion();
+  }
+
+  function exportAllFichesMd() {
+    var list = loadFiches();
+    if (!list.length) { toast('Génère d’abord une fiche à exporter.'); return; }
+    try {
+      var md = '# Mes fiches de révision — Prism AI\n\n';
+      for (var i = 0; i < list.length; i++) {
+        md += '---\n\n' + ficheMarkdown(list[i]) + '\n';
+      }
+      var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      var d = new Date();
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      a.download = 'prism-fiches-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.md';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast('✅ ' + list.length + ' fiche' + (list.length > 1 ? 's' : '') + ' exportée' + (list.length > 1 ? 's' : '') + ' en .md !');
+    } catch (eExp) { toast('⚠️ Export impossible — réessaie.'); }
   }
 
   async function askTrainingQuestion() {
@@ -4544,6 +4626,23 @@
     saveTrainingScore(f.id, verdict);
     updateTrainingStreak();
     if (fb) fb.innerHTML = prismRaysHtml(out, false) + trainingStatsLine(f.id);
+    if (training.quiz) {
+      var quiz = training.quiz;
+      quiz.done++;
+      if (verdict === 'ok') quiz.ok++;
+      if (quiz.done >= quiz.total) {
+        var finalScore = quiz.ok;
+        var praise = finalScore >= 4 ? 'Excellent ! 🏆' : (finalScore >= 2 ? 'Bien joué ! 👍' : 'Continue, ça rentre ! 💪');
+        if (fb) fb.innerHTML += '<div class="training-quiz-done">🏁 Quiz terminé : <strong>' + finalScore + '/' + quiz.total + '</strong> correctes — ' + praise + '</div>';
+        training.quiz = null;
+        var sub = $('training-sub');
+        if (sub) sub.textContent = 'Quiz terminé — relance « Poser une question » ou un nouveau quiz quand tu veux.';
+        toast('🏁 Quiz terminé : ' + finalScore + '/' + quiz.total + '.');
+      } else {
+        if (fb) fb.innerHTML += '<div class="training-quiz-progress">🏁 Question ' + (quiz.done + 1) + ' sur ' + quiz.total + '</div>';
+        setTimeout(function () { askTrainingQuestion(); }, 2500);
+      }
+    }
   }
 
   function bindVoiceMode() {
