@@ -2883,6 +2883,8 @@ test('v177 : photos fiables - barre visible, filtre robuste, retry sans relancer
   assert.ok(app.includes('data-fiche-photo-del') && app.includes('btn-fiche-photos-go'), 'photos retirables une par une et relance possible');
   assert.ok(app.split('pickImageFiles(files, 999').length - 1 === 2, 'meme filtre robuste pour le chat et les exposes');
   assert.ok(app.includes('.heic|heif') || app.includes('heic'), 'photos sans type MIME acceptees (galerie Android)');
+  assert.ok(html.split('id="stats-line"').length - 1 === 1 && html.includes('id="stats-detail"'), 'cartes stats distinctes (pas d id duplique)');
+  assert.ok(app.includes("$('stats-detail')"), 'carte Mes stats remplie par les reglages');
   assert.ok(html.includes('?v=177') && html.includes('>v177</span>'), 'index en v177');
   assert.ok(sw.includes('prism-ai-v177'), 'cache SW en v177');
   assert.ok(!html.includes('v=176') && !sw.includes('v176'), 'plus aucune reference v176');
