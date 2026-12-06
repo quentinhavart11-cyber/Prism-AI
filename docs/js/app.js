@@ -3208,6 +3208,18 @@
         toast('Tout est effacé. Nouveau départ 🌟');
       });
     }
+    var dataExportBtn = $('btn-data-export');
+    if (dataExportBtn) dataExportBtn.addEventListener('click', function () { buzz(8); exportAllDataFile(); });
+    var dataImportBtn = $('btn-data-import');
+    var dataImportInput = $('data-import-input');
+    if (dataImportBtn && dataImportInput) {
+      dataImportBtn.addEventListener('click', function () { dataImportInput.click(); });
+      dataImportInput.addEventListener('change', function () {
+        var f = dataImportInput.files && dataImportInput.files[0];
+        dataImportInput.value = '';
+        importAllDataFile(f);
+      });
+    }
     var updateBtn = $('btn-update-app');
     if (updateBtn) {
       updateBtn.addEventListener('click', function () {
@@ -3775,6 +3787,59 @@
   }
   function ficheMarkdown(f) {
     return '# Fiche : ' + f.topic + '\nNiveau : ' + f.level + '\nCréée le ' + ficheDateLabel(f) + ' avec Prism AI\n\n---\n\n' + f.content + '\n';
+  }
+  function exportAllDataFile() {
+    try {
+      var data = S.exportAll();
+      data.fiches = loadFiches();
+      data.trainingScores = loadTrainingScores();
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      var d = new Date();
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      a.download = 'prism-sauvegarde-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast('✅ Sauvegarde téléchargée — garde le fichier précieusement.');
+    } catch (eExp) { toast('⚠️ Sauvegarde impossible — réessaie.'); }
+  }
+  function importAllDataFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data = null;
+      try { data = JSON.parse(String(reader.result || '')); } catch (eParse) { data = null; }
+      if (!data || data.format !== 'prism-backup') { toast('⚠️ Ce fichier n’est pas une sauvegarde Prism.'); return; }
+      if (!confirm('Ajouter les conversations de cette sauvegarde à cet appareil ?')) return;
+      var res = null;
+      try { res = S.importAll(data); } catch (eImp) { res = null; }
+      if (!res || !res.ok) { toast('⚠️ Restauration impossible — fichier invalide.'); return; }
+      try {
+        if (Array.isArray(data.fiches) && data.fiches.length) {
+          var existing = loadFiches();
+          var known = {};
+          for (var i = 0; i < existing.length; i++) known[existing[i].id] = true;
+          for (var j = 0; j < data.fiches.length; j++) {
+            var f = data.fiches[j];
+            if (f && f.id && f.topic && f.content && !known[f.id]) existing.push(f);
+          }
+          saveFiches(existing);
+          renderRevisions();
+        }
+        if (Array.isArray(data.trainingScores) && data.trainingScores.length) {
+          var merged = loadTrainingScores().concat(data.trainingScores.filter(function (s) { return s && s.ficheId && s.verdict; }));
+          localStorage.setItem(TRAINING_SCORES_KEY, JSON.stringify(merged.slice(-200)));
+        }
+      } catch (eMerge) { /* ignore */ }
+      renderConversations();
+      toast('✅ ' + res.added + ' conversation' + (res.added > 1 ? 's' : '') + ' restaurée' + (res.added > 1 ? 's' : '') + ' !');
+    };
+    reader.onerror = function () { toast('⚠️ Lecture du fichier impossible.'); };
+    try { reader.readAsText(file); } catch (eRead) { toast('⚠️ Lecture du fichier impossible.'); }
   }
   function downloadFicheMd(id) {
     var f = ficheById(id);
