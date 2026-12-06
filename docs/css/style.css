@@ -3802,6 +3802,13 @@ body.preview-open .scroll-down { visibility: hidden; }
 
 /* ---------- v158 : suppression annulable ---------- */
 .undo-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(430px, calc(100vw - 24px));
+  z-index: 1600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
   display: flex;
   align-items: center;
   justify-content: space-between;

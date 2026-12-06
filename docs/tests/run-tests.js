@@ -1374,7 +1374,7 @@ test('v99 : ergonomie intuitive (astuces, confirmation, guide clair)', () => {
   assert.ok(app.includes('COACH_TIPS') && app.includes('showCoachTip') && app.includes('hideCoachTip'), 'logique d astuces branchee');
   assert.ok(app.includes('prism_coach_tips_v1'), 'memoire des astuces versionnee');
   assert.ok(css.includes('.coach-tip') && css.includes('coachIn'), 'style de l astuce present');
-  assert.ok(app.includes('Supprimer cette conversation ?'), 'confirmation avant suppression de conversation');
+  assert.ok(app.includes('Conversation supprim\\u00e9e.') && app.includes('S.restoreConversation'), 'annulation apres suppression de conversation');
   assert.ok(html.includes('>Installer</span>'), 'onglet Installer libelle clair');
   assert.ok(html.indexOf('Le plus simple') !== -1 && html.indexOf('Nouveaut\u00e9s') !== -1 && html.indexOf('Le plus simple') < html.indexOf('Nouveaut\u00e9s'), 'guide : le plus simple avant les nouveautes');
   assert.ok(app.includes('prism_tutorial_done_v2'), 'tutoriel rafraichi');
@@ -2283,8 +2283,8 @@ test('v150 : PDF depuis l apercu de code + resserage bas de conversation + bouto
   assert.ok(css.includes('flex-wrap: wrap'), 'code-head : les boutons restent alignes sur petit ecran');
   assert.ok(css.includes('.bubble--assistant:last-child { padding-bottom: 9px; }'), 'moins d espace vide sous la derniere reponse');
   assert.ok(css.includes('#view-chat .delivery-bar { margin-top: 3px; }'), 'barre Site detecte resserree contre la conversation');
-  assert.ok(html.includes('?v=158') && html.includes('>v158</span>'), 'index passe en v158');
-  assert.ok(sw.includes('prism-ai-v158'), 'cache SW passe en v158');
+  assert.ok(html.includes('?v=159') && html.includes('>v159</span>'), 'index passe en v158');
+  assert.ok(sw.includes('prism-ai-v159'), 'cache SW passe en v158');
 });
 
 test('v151 : galerie creations refondue - apercu reel, recherche, actions hierarchisees', () => {
@@ -2307,8 +2307,8 @@ test('v151 : galerie creations refondue - apercu reel, recherche, actions hierar
   assert.ok(app.indexOf('cr-cont') > app.indexOf('cr-play'), 'action principale Ouvrir en premier');
   assert.ok(app.includes('.cr-play') && app.includes("closest('.cr-del')"), 'actions ouvrir/supprimer branchees');
   assert.ok(app.includes("' jeux' : ' jeu'") || app.includes("jeux"), 'compteur jeux/sites dans le badge');
-  assert.ok(html.includes('?v=158') && html.includes('>v158</span>'), 'index passe en v158');
-  assert.ok(sw.includes('prism-ai-v158'), 'cache SW passe en v158');
+  assert.ok(html.includes('?v=159') && html.includes('>v159</span>'), 'index passe en v158');
+  assert.ok(sw.includes('prism-ai-v159'), 'cache SW passe en v158');
 });
 
 test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes', () => {
@@ -2324,8 +2324,8 @@ test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes
   assert.ok(css.includes('-webkit-line-clamp: 2'), 'titre de creation sur 2 lignes, plus de coupe brutale');
   assert.ok(css.includes('.creation-actions .cr-play { flex: 1'), 'bouton Ouvrir pleinement cliquable');
   assert.ok(css.includes('body.reduce-motion .creation-thumb::after'), 'shimmer desactive si animations reduites');
-  assert.ok(html.includes('?v=158') && html.includes('>v158</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v158'), 'cache SW en v158');
+  assert.ok(html.includes('?v=159') && html.includes('>v159</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v159'), 'cache SW en v158');
 });
 
 test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
@@ -2344,8 +2344,8 @@ test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
   assert.ok(app.includes('thumb-chrome'), 'miniature avec barre de fenetre');
   assert.ok(css.includes('.thumb-chrome'), 'style barre de fenetre de la miniature');
   assert.ok(css.includes('.weather-chip'), 'style de la pastille meteo');
-  assert.ok(html.includes('?v=158') && html.includes('>v158</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v158'), 'cache SW en v158');
+  assert.ok(html.includes('?v=159') && html.includes('>v159</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v159'), 'cache SW en v158');
 });
 
 test('v154 : apercu plein ecran - la barre d onglets ne chevauche plus', () => {
@@ -2359,8 +2359,8 @@ test('v154 : apercu plein ecran - la barre d onglets ne chevauche plus', () => {
   assert.ok(css.includes('.code-preview-overlay { z-index: 1500; }'), 'apercu au-dessus de tous les overlays');
   assert.ok(css.includes('body.preview-open .tabbar'), 'barre d onglets masquee pendant l apercu');
   assert.ok(css.includes('body.preview-open .topbar'), 'barre du haut masquee pendant l apercu');
-  assert.ok(html.includes('?v=158') && html.includes('>v158</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v158'), 'cache SW en v158');
+  assert.ok(html.includes('?v=159') && html.includes('>v159</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v159'), 'cache SW en v158');
 });
 
 test('v155 : filet de securite global - aucune erreur silencieuse', () => {
@@ -2402,8 +2402,8 @@ test('v155 : versions coh\u00e9rentes partout', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!html.includes('?v=154'), 'aucune reference v154 restante dans index');
   assert.ok(!sw.includes('v154'), 'aucune reference v154 restante dans le SW');
-  assert.ok(html.includes('?v=158') && html.includes('>v158</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v158'), 'cache SW en v158');
+  assert.ok(html.includes('?v=159') && html.includes('>v159</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v159'), 'cache SW en v158');
 });
 
 test('v156 : categories de fiches - detection auto + filtres + tri', () => {
@@ -2438,8 +2438,8 @@ test('v156 : versions coherentes partout', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!html.includes('?v=155'), 'aucune reference v155 restante dans index');
   assert.ok(!sw.includes('v155'), 'aucune reference v155 restante dans le SW');
-  assert.ok(html.includes('?v=158') && html.includes('>v158</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v158'), 'cache SW en v158');
+  assert.ok(html.includes('?v=159') && html.includes('>v159</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v159'), 'cache SW en v158');
 });
 
 test('v156 : approfondir une fiche + stats globales d entrainement', () => {
@@ -2479,7 +2479,7 @@ test('v156 : quiz de 5 questions + export .md de toutes les fiches', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   assert.ok(app.includes('function startTrainingQuiz'), 'lancement du quiz de 5');
-  assert.ok(app.includes("training.quiz = { total: 5, done: 0, ok: 0 }"), 'etat du quiz initialise');
+  assert.ok(app.includes("training.quiz = { total: total, done: 0, ok: 0 }"), 'etat du quiz initialise');
   assert.ok(app.includes('training.quiz = null;'), 'quiz reinitialise quand on change de fiche');
   assert.ok(app.includes('training-quiz-done'), 'bilan final du quiz affiche');
   assert.ok(app.includes('training-quiz-progress'), 'progression du quiz affichee');
@@ -2529,6 +2529,26 @@ test('v158 : scanner mon cours + plan de revision + code de niveau superieur', (
   assert.ok(free.includes("CODE_MODEL_CHAIN = ['openai-large', 'qwen-coder', 'openai']"), 'meilleur modele en premier pour le code');
   assert.ok(app.includes('LIVRABLE FINI'), 'directives livrable fini pour le code');
   assert.ok(app.includes('localStorage'), 'meilleur score demande dans les directives');
+});
+
+test('v159 : annulation universelle + quiz au choix + stats par matiere', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const store = fs.readFileSync(path.join(__dirname, '..', 'js', 'store.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(!app.includes("window.confirm('Supprimer cette conversation"), 'plus de confirmation pour supprimer une conversation');
+  assert.ok(store.includes('function restoreConversation') && store.includes('restoreConversation: restoreConversation'), 'retablissement de conversation dans le store');
+  assert.ok(app.includes('S.restoreConversation(conv, msgs)'), 'annulation de la suppression de conversation');
+  assert.ok(app.includes('function runUndo') && app.includes("undoBtn.addEventListener('click', runUndo)"), 'bouton annuler universel');
+  assert.ok(css.includes('z-index: 1600'), 'barre annuler en snack fixe au-dessus de tout');
+  assert.ok(app.includes('function startTrainingQuiz(len)'), 'quiz a longueur variable');
+  assert.ok(html.includes('btn-training-quiz-10') && html.includes('btn-training-quiz-15'), 'quiz de 10 et 15 questions');
+  assert.ok(app.includes('ficheCatsStats'), 'stats par matiere');
+  assert.ok(html.includes('?v=159') && html.includes('>v159</span>'), 'index passe en v159');
+  assert.ok(sw.includes('prism-ai-v159'), 'cache SW passe en v159');
+  assert.ok(!app.includes('\\U0001F5D1'), 'sequence d emoji invalide supprimee');
 });
 
 console.log('\n========================================');

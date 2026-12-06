@@ -2316,7 +2316,7 @@
           ' \u00b7 <strong>' + st.words.toLocaleString('fr-FR') + '</strong> mots \u00e9chang\u00e9s' +
           ' \u00b7 <strong>' + ficheCount + '</strong> fiche' + (ficheCount > 1 ? 's' : '') +
           ' \u00b7 <strong>' + trainCount + '</strong> entrainement' + (trainCount > 1 ? 's' : '') +
-          ' \u00b7 s\u00e9rie en cours : <strong>' + st.streak + ' jour' + (st.streak > 1 ? 's' : '') + '</strong> \ud83d\udd25';
+          ' \u00b7 s\u00e9rie en cours : <strong>' + st.streak + ' jour' + (st.streak > 1 ? 's' : '') + '</strong> \ud83d\udd25' + ficheCatsStats();
       }
     } catch (eStats) { /* ignore */ }
     var keyInput = $('api-key-input');
@@ -2557,6 +2557,23 @@
     if (id === 'autre') return '\ud83d\udcd1 Autre';
     for (var i = 0; i < FICHE_CATS.length; i++) { if (FICHE_CATS[i].id === id) return FICHE_CATS[i].label; }
     return '\ud83d\udcd1 Autre';
+  }
+  function ficheCatsStats() {
+    try {
+      var list = loadFiches();
+      if (!list.length) return '';
+      var counts = {};
+      for (var i = 0; i < list.length; i++) {
+        var cid = ficheCat(list[i]);
+        counts[cid] = (counts[cid] || 0) + 1;
+      }
+      var parts = [];
+      for (var k = 0; k < FICHE_CATS.length && parts.length < 2; k++) {
+        if (counts[FICHE_CATS[k].id]) parts.push(FICHE_CATS[k].label + ' ' + counts[FICHE_CATS[k].id]);
+      }
+      if (!parts.length) return '';
+      return ' \u00b7 ' + parts.join(' \u00b7 ');
+    } catch (eCats) { return ''; }
   }
   var FICHE_SYSTEM = 'Tu es un professeur exp\u00e9riment\u00e9 qui pr\u00e9pare des fiches de r\u00e9vision ultra-efficaces. R\u00e9ponds en Markdown avec EXACTEMENT ces sections, dans cet ordre : "## 🎯 L\'essentiel en 5 points" (5 puces tr\u00e8s courtes) ; "## 📖 D\u00e9finitions cl\u00e9s" (terme en gras + d\u00e9finition courte) ; "## 🧠 M\u00e9thode et raisonnement" (\u00e9tapes num\u00e9rot\u00e9es) ; "## 💡 Astuces pour m\u00e9moriser" ; "## \u2753 Quiz express" (5 questions, chacune suivie de sa r\u00e9ponse) ; "## \u26A0\uFE0F Pi\u00e8ges \u00e0 \u00e9viter". Phrases courtes, termes importants en gras, aucune introduction ni conclusion, vocabulaire adapt\u00e9 au niveau demand\u00e9, maximum 450 mots.';
 
@@ -2925,6 +2942,7 @@
     try { result.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScroll) {}
   }
   var lastDeletedFiche = null;
+  var undoAction = null;
   var undoTimer = null;
   function deleteFiche(id) {
     var list = loadFiches();
@@ -2945,14 +2963,15 @@
       result.innerHTML = '';
     }
     renderRevisions();
-    showUndoBar('\U0001F5D1\ufe0f Fiche supprim\u00e9e.');
+    showUndoBar('\ud83d\uddd1\ufe0f Fiche supprim\u00e9e.');
   }
-  function showUndoBar(message) {
+  function showUndoBar(message, action) {
     var bar = $('undo-bar');
     if (!bar) { toast(message); return; }
     var msg = $('undo-msg');
     if (msg) msg.textContent = message;
     bar.classList.remove('hidden');
+    undoAction = typeof action === 'function' ? action : null;
     clearTimeout(undoTimer);
     undoTimer = setTimeout(hideUndoBar, 6000);
   }
@@ -2960,6 +2979,7 @@
     var bar = $('undo-bar');
     if (bar) bar.classList.add('hidden');
     lastDeletedFiche = null;
+    undoAction = null;
   }
   function undoDeleteFiche() {
     if (!lastDeletedFiche) { hideUndoBar(); return; }
@@ -2971,6 +2991,10 @@
     hideUndoBar();
     buzz(8);
     toast('\u2705 Fiche r\u00e9tablie.');
+  }
+  function runUndo() {
+    if (typeof undoAction === 'function') { var fn = undoAction; undoAction = null; fn(); return; }
+    undoDeleteFiche();
   }
   function bindFicheCard(root) {
     if (!root || root.dataset.ficheBound === '1') return;
@@ -3226,7 +3250,11 @@
     var trainingAsk = $('btn-training-ask');
     if (trainingAsk) trainingAsk.addEventListener('click', askTrainingQuestion);
     var trainingQuizBtn = $('btn-training-quiz');
-    if (trainingQuizBtn) trainingQuizBtn.addEventListener('click', startTrainingQuiz);
+    if (trainingQuizBtn) trainingQuizBtn.addEventListener('click', function () { startTrainingQuiz(5); });
+    var trainingQuiz10Btn = $('btn-training-quiz-10');
+    if (trainingQuiz10Btn) trainingQuiz10Btn.addEventListener('click', function () { startTrainingQuiz(10); });
+    var trainingQuiz15Btn = $('btn-training-quiz-15');
+    if (trainingQuiz15Btn) trainingQuiz15Btn.addEventListener('click', function () { startTrainingQuiz(15); });
     var exportFichesMdBtn = $('btn-export-fiches-md');
     if (exportFichesMdBtn) exportFichesMdBtn.addEventListener('click', exportAllFichesMd);
     var trainingReplay = $('btn-training-replay');
@@ -3255,7 +3283,7 @@
     var planBtn = $('btn-revision-plan');
     if (planBtn) planBtn.addEventListener('click', buildRevisionPlan);
     var undoBtn = $('btn-undo-fiche');
-    if (undoBtn) undoBtn.addEventListener('click', undoDeleteFiche);
+    if (undoBtn) undoBtn.addEventListener('click', runUndo);
     var printFichesBtn = $('btn-print-fiches');
     if (printFichesBtn) printFichesBtn.addEventListener('click', printAllFiches);
     if (ficheSortEl) ficheSortEl.addEventListener('click', function (e) {
@@ -3462,10 +3490,17 @@
       if (del) {
         event.stopPropagation();
         var idToDelete = del.getAttribute('data-del-id');
-        if (!window.confirm('Supprimer cette conversation ? Cette action est définitive.')) return;
+        var conv = S.getConversation(idToDelete);
+        var msgs = S.loadMessages(idToDelete);
+        if (!conv) return;
         S.deleteConversation(idToDelete);
         renderConversations();
-        toast('Conversation supprimée.');
+        showUndoBar('\ud83d\udd31 Conversation supprim\u00e9e.', function () {
+          S.restoreConversation(conv, msgs);
+          renderConversations();
+          buzz(8);
+          toast('\u2705 Conversation r\u00e9tablie.');
+        });
         return;
       }
       var dup = event.target.closest('.conv-dup');
@@ -4667,13 +4702,14 @@
     askTrainingQuestion();
   }
 
-  function startTrainingQuiz() {
+  function startTrainingQuiz(len) {
     var f = training.fiche;
     if (!f) { toast('Ouvre d’abord une fiche puis lance le quiz.'); return; }
     if (training.busy) return;
-    training.quiz = { total: 5, done: 0, ok: 0 };
+    var total = (len === 10 || len === 15) ? len : 5;
+    training.quiz = { total: total, done: 0, ok: 0 };
     var sub = $('training-sub');
-    if (sub) sub.textContent = '🏁 Quiz de 5 questions sur « ' + f.topic + ' » — réponds à chaque question, le bilan arrive à la fin.';
+    if (sub) sub.textContent = '🏁 Quiz de ' + total + ' questions sur « ' + f.topic + ' » — réponds à chaque question, le bilan arrive à la fin.';
     askTrainingQuestion();
   }
 

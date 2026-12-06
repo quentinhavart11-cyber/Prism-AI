@@ -369,6 +369,14 @@
     storageRemove(KEYS.messages + id);
   }
 
+  function restoreConversation(conv, msgs) {
+    if (!conv || !conv.id) return;
+    var list = loadConversations();
+    for (var i = 0; i < list.length; i++) { if (list[i].id === conv.id) return; }
+    list.unshift(conv);
+    saveConversations(list);
+    saveMessages(conv.id, Array.isArray(msgs) ? msgs : []);
+  }
   function loadMessages(conversationId) {
     var list = readJson(KEYS.messages + conversationId, []);
     return Array.isArray(list) ? list : [];
@@ -584,6 +592,7 @@
     togglePin: togglePin,
     duplicateConversation: duplicateConversation,
     deleteConversation: deleteConversation,
+    restoreConversation: restoreConversation,
     loadMessages: loadMessages,
     saveMessages: saveMessages,
     personaById: personaById,
