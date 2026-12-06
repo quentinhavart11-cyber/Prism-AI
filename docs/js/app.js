@@ -3667,13 +3667,15 @@
     el.removeAttribute('data-thumb-cid');
     var frame = document.createElement('iframe');
     frame.className = 'creation-thumb-frame';
-    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     frame.setAttribute('title', 'Aper\u00e7u de la cr\u00e9ation');
     frame.setAttribute('scrolling', 'no');
     frame.setAttribute('tabindex', '-1');
     frame.setAttribute('aria-hidden', 'true');
+    frame.addEventListener('load', function () { el.classList.add('thumb-loaded'); });
     el.appendChild(frame);
     frame.srcdoc = code;
+    setTimeout(function () { if (document.body.contains(el)) el.classList.add('thumb-loaded'); }, 2500);
   }
 
   function setupCreationThumbs(grid) {
