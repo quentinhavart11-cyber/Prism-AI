@@ -3960,3 +3960,9 @@ body.preview-open .scroll-down { visibility: hidden; }
 /* ---------- v169 : photos multiples dans les fiches ---------- */
 .fiche-photo-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .fiche-photo-row .chip { flex: 1 1 auto; text-align: center; }
+
+/* ---------- v171 : notes orales a part + pictos de diapositives ---------- */
+.expose-ico { margin-right: 10px; font-size: 0.9em; }
+.expose-oral { margin-top: 14px; border-top: 1px solid #e4e1d8; padding-top: 10px; }
+.expose-oral-head { font-size: 11.5px; font-weight: 700; color: #1f4e79; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.expose-oral p { margin: 0; font-size: 13px; line-height: 1.55; color: #6a7280; font-style: italic; }
