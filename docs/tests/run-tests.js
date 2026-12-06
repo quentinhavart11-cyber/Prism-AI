@@ -2442,6 +2442,16 @@ test('v156 : versions coherentes partout', () => {
   assert.ok(sw.includes('prism-ai-v156'), 'cache SW en v156');
 });
 
+test('v156 : approfondir une fiche + stats globales d entrainement', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('function deepenFiche'), 'fonction approfondir la fiche');
+  assert.ok(app.includes('data-fiche-deepen'), 'bouton Approfondir sur la carte de fiche');
+  assert.ok(app.includes('ficheDeepenBusy'), 'protection anti double-clic sur enrichir');
+  assert.ok(app.includes('updatedAt = Date.now()'), 'date de mise a jour enregistree');
+  assert.ok(app.includes("arr[i].verdict === 'ok') ok++"), 'taux de reussite calcule');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

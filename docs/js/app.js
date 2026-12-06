@@ -2599,6 +2599,7 @@
       '<button class="chip" type="button" data-fiche-md="' + f.id + '" aria-label="Exporter cette fiche en fichier .md">⬇️ Exporter (.md)</button>' +
       '<button class="chip" type="button" data-fiche-share="' + f.id + '" aria-label="Partager cette fiche">\U0001F4E4 Partager</button>' +
       '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
+      '<button class="chip" type="button" data-fiche-deepen="' + f.id + '">🧠 Approfondir</button>' +
       '<button class="chip" type="button" data-fiche-print="' + f.id + '">🖨️ Imprimer / PDF</button>' +
       '<button class="chip" type="button" data-fiche-del="' + f.id + '">🗑️ Supprimer</button>' +
       '</div></article>';
@@ -2737,6 +2738,8 @@
       if (mdBtn) { downloadFicheMd(mdBtn.getAttribute('data-fiche-md')); return; }
       var trainBtn = e.target.closest('[data-fiche-train]');
       if (trainBtn) { startTraining(trainBtn.getAttribute('data-fiche-train')); return; }
+      var deepenBtn = e.target.closest('[data-fiche-deepen]');
+      if (deepenBtn) { deepenFiche(deepenBtn.getAttribute('data-fiche-deepen')); return; }
       var printBtn = e.target.closest('[data-fiche-print]');
       if (printBtn) { printFiche(printBtn.getAttribute('data-fiche-print')); return; }
       if (openBtn) openFiche(openBtn.getAttribute('data-fiche-open'));
@@ -2792,6 +2795,54 @@
     }
     renderRevisions();
     toast('\u2705 Fiche enregistr\u00e9e dans ta collection.');
+  }
+
+  var ficheDeepenBusy = false;
+  async function deepenFiche(id) {
+    if (ficheDeepenBusy) return;
+    var f = ficheById(id);
+    if (!f) return;
+    if (!confirm('Enrichir cette fiche ? La version actuelle sera remplacee par une version plus complete (exemples, details, corrections).')) return;
+    ficheDeepenBusy = true;
+    var status = $('fiche-status');
+    var result = $('fiche-result');
+    if (status) { status.classList.remove('hidden'); status.textContent = '\u270d\ufe0f Prism enrichit ta fiche\u2026 (15 \u00e0 60 s)'; }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: FICHE_SYSTEM },
+          { role: 'user', content: 'Voici ma fiche de r\u00e9vision sur : ' + f.topic + ' (niveau ' + f.level + ').\n\n' + f.content + '\n\nR\u00e9dige une version enrichie de cette fiche : garde la m\u00eame structure de sections, corrige les erreurs, ajoute des exemples concrets et 2 ou 3 d\u00e9tails suppl\u00e9mentaires importants.' }
+        ],
+        temperature: 0.4,
+        signal: null,
+        onDelta: function (chunk) {
+          out += chunk;
+          if (status) status.textContent = '\u270d\ufe0f Enrichissement en cours\u2026 ' + out.length + ' caract\u00e8res';
+        },
+      });
+    } catch (eDeep) {
+      ficheDeepenBusy = false;
+      if (status) status.classList.add('hidden');
+      toast('\u26a0\ufe0f Le moteur gratuit n\u2019a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
+      return;
+    }
+    ficheDeepenBusy = false;
+    if (status) status.classList.add('hidden');
+    out = String(out || '').trim();
+    if (!out || out.length < 40) { toast('\u26a0\ufe0f R\u00e9ponse trop courte \u2014 r\u00e9essaie.'); return; }
+    var list = loadFiches();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { list[i].content = out; list[i].updatedAt = Date.now(); break; }
+    }
+    saveFiches(list);
+    if (result) {
+      var updated = ficheById(id);
+      result.classList.remove('hidden');
+      result.innerHTML = ficheCardHtml(updated);
+    }
+    renderRevisions();
+    toast('\u2705 Fiche enrichie \u2014 la version pr\u00e9c\u00e9dente est remplac\u00e9e.');
   }
 
   /* ---------- Événements ---------- */
@@ -4211,9 +4262,14 @@
   function updateTrainingStreak() {
     var el = $('fiches-streak');
     if (!el) return;
+    var arr = loadTrainingScores();
     var st = trainingDayStreak();
-    el.classList.toggle('hidden', st < 1);
-    if (st >= 1) el.textContent = '\ud83d\udd25 S\u00e9rie : ' + st + ' jour' + (st > 1 ? 's' : '');
+    el.classList.toggle('hidden', !arr.length);
+    if (!arr.length) return;
+    var ok = 0;
+    for (var i = 0; i < arr.length; i++) { if (arr[i].verdict === 'ok') ok++; }
+    var pct = Math.round((ok / arr.length) * 100);
+    el.textContent = '🔥 Série : ' + st + ' j · ' + arr.length + ' rép. · ' + pct + ' %';
   }
   function trainingStatsLine(ficheId) {
     var arr = loadTrainingScores().filter(function (s) { return s.ficheId === ficheId; });
