@@ -38,6 +38,7 @@
     lastFailedText: null,
     lastPersistAt: 0,
     attachs: [],
+    renderFrom: 0,
   };
 
   /* ---------- Utilitaires ---------- */
@@ -348,6 +349,21 @@
     } catch (eDay) { return ''; }
   }
 
+  function loadOlderMessages() {
+    var list = $('message-list');
+    if (!list) return;
+    try {
+      state.olderPrevHeight = list.scrollHeight;
+      state.olderPrevTop = list.scrollTop;
+    } catch (ePrev) {
+      state.olderPrevHeight = 0;
+      state.olderPrevTop = 0;
+    }
+    state.renderFrom = Math.max(0, (state.renderFrom || 0) - 80);
+    state.olderJustLoaded = true;
+    renderMessages();
+  }
+
   function renderMessages() {
     var list = $('message-list');
     var emptyEl = $('chat-empty');
@@ -360,8 +376,13 @@
         break;
       }
     }
+    var totalMsgs = state.messages.length;
+    if (typeof state.renderFrom !== 'number' || state.renderFrom < 0 || state.renderFrom > totalMsgs) state.renderFrom = Math.max(0, totalMsgs - 80);
+    if (state.renderFrom > 0) {
+      html = '<div class="older-wrap"><button class="older-btn" type="button" data-older="1">\u2b06\ufe0f Afficher les ' + state.renderFrom + ' messages plus anciens</button></div>';
+    }
     var lastDayKey = '';
-    for (var i = 0; i < state.messages.length; i++) {
+    for (var i = state.renderFrom; i < state.messages.length; i++) {
       var m = state.messages[i];
       m._index = i;
       m._showQuick = (i === lastAssistant && !state.streaming);
@@ -380,6 +401,12 @@
       html += messageHtml(m, isStreamingMessage);
     }
     list.innerHTML = html;
+    if (state.olderJustLoaded) {
+      state.olderJustLoaded = false;
+      try { list.scrollTop = list.scrollHeight - state.olderPrevHeight + state.olderPrevTop; } catch (eAnchor) {}
+      delete state.olderPrevHeight;
+      delete state.olderPrevTop;
+    }
     if (state.streaming) {
       var streamBody = list.querySelector('.bubble--assistant:last-child .bubble-body');
       if (streamBody) streamBody.setAttribute('data-streaming', '1');
@@ -791,6 +818,7 @@
   function openChat(conversation) {
     state.activeId = conversation.id;
     state.messages = S.loadMessages(conversation.id);
+    state.renderFrom = 0;
     sealPendingToolMessage();
     state.streamingText = '';
     state.lastFailedText = null;
@@ -2078,6 +2106,7 @@
     if (lastUserIdx === -1) return;
     var text = state.messages[lastUserIdx].content.trim();
     state.messages = state.messages.slice(0, lastUserIdx + 1);
+    state.renderFrom = 0;
     buzz(8);
     await runTurn(text);
   }
@@ -2890,6 +2919,7 @@
         regenerateImages(Number(imgRegen.getAttribute('data-img-regen')), imgRegen);
         return;
       }
+      if (event.target.closest('[data-older]')) { loadOlderMessages(); return; }
       var imgZoom = event.target.closest('img.gen-image, img.msg-image');
       if (imgZoom) {
         event.preventDefault();
