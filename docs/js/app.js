@@ -543,6 +543,7 @@
   }
 
   function showView(name) {
+    stopOralSpeech();
     $('view-conversations').classList.toggle('hidden', name !== 'conversations');
     $('view-chat').classList.toggle('hidden', name !== 'chat');
     $('view-settings').classList.toggle('hidden', name !== 'settings');
@@ -2617,6 +2618,9 @@
     }
     try { window.dispatchEvent(new CustomEvent('prism-storage-full')); } catch (eWarn) {}
   }
+  var EC_LABEL = '\u00c9';
+  var SPK_LABEL = '\ud83d\udd0a';
+
   function ficheById(id) {
     var list = loadFiches();
     for (var i = 0; i < list.length; i++) { if (list[i].id === id) return list[i]; }
@@ -2649,6 +2653,7 @@
       '<button class="chip" type="button" data-fiche-edit="' + f.id + '">📝 Modifier</button>' +
       '<button class="chip" type="button" data-fiche-md="' + f.id + '" aria-label="Exporter cette fiche en fichier .md">⬇️ Exporter (.md)</button>' +
       '<button class="chip" type="button" data-fiche-share="' + f.id + '" aria-label="Partager cette fiche">📤 Partager</button>' +
+      '<button class="chip expose-speak" type="button" data-fiche-speak="' + f.id + '" aria-label="' + EC_LABEL + 'couter cette fiche">' + SPK_LABEL + ' ' + EC_LABEL + 'couter</button>' +
       '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
       '<button class="chip" type="button" data-fiche-deepen="' + f.id + '">🧠 Approfondir</button>' +
       '<button class="chip" type="button" data-fiche-print="' + f.id + '">🖨️ Imprimer / PDF</button>' +
@@ -3065,6 +3070,12 @@
       }
       var shareBtn = e.target.closest('[data-fiche-share]');
       if (shareBtn) { shareFiche(shareBtn.getAttribute('data-fiche-share')); return; }
+      var speakBtn = e.target.closest('[data-fiche-speak]');
+      if (speakBtn) {
+        var sf = ficheById(speakBtn.getAttribute('data-fiche-speak'));
+        if (sf) speakOralNotes(stripForSpeech(sf.content), speakBtn);
+        return;
+      }
       var pinBtn = e.target.closest('[data-fiche-pin]');
       if (pinBtn) { toggleFichePin(pinBtn.getAttribute('data-fiche-pin')); return; }
       var mdBtn = e.target.closest('[data-fiche-md]');
@@ -4979,9 +4990,49 @@
 
   function stepPresent(delta) {
     if (!present.deck) return;
+    stopOralSpeech();
     var n = present.deck.slides.length;
     present.idx = Math.max(0, Math.min(n - 1, present.idx + delta));
     renderPresent();
+  }
+
+  function oralDurationLabel(notes) {
+    var words = String(notes || '').trim().split(/\s+/).filter(Boolean).length;
+    if (!words) return '';
+    var sec = Math.max(20, Math.round(words / 140 * 60 / 5) * 5);
+    var min = Math.floor(sec / 60);
+    var rest = sec % 60;
+    if (min) return '\u2248 ' + min + ' min' + (rest ? ' ' + rest + ' s' : '');
+    return '\u2248 ' + sec + ' s';
+  }
+
+  var oralSpeech = { on: false };
+
+  function stopOralSpeech() {
+    oralSpeech.on = false;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (eCancel) {}
+    var live = document.querySelectorAll('.expose-speak--on');
+    for (var i = 0; i < live.length; i++) live[i].classList.remove('expose-speak--on');
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && !voiceMode.on) stopOralSpeech();
+  });
+
+  function speakOralNotes(text, btn) {
+    if (!window.speechSynthesis) { toast('\ud83d\udd0a La lecture \u00e0 voix haute n\u2019est pas disponible sur cet appareil.'); return; }
+    if (oralSpeech.on) { stopOralSpeech(); return; }
+    try { window.speechSynthesis.cancel(); } catch (eCancel) {}
+    var clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    var utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = 'fr-FR';
+    utter.rate = 1;
+    oralSpeech.on = true;
+    if (btn) btn.classList.add('expose-speak--on');
+    utter.onend = function () { stopOralSpeech(); };
+    utter.onerror = function () { stopOralSpeech(); };
+    try { window.speechSynthesis.speak(utter); } catch (eSpeak) { stopOralSpeech(); }
   }
 
   function renderPresent() {
@@ -4999,6 +5050,7 @@
       '<h4>' + (s.icon ? '<span class="expose-ico">' + H.escapeHtml(s.icon) + '</span>' : '') + H.escapeHtml(s.title || d.title) + '</h4>' +
       (bullets ? '<ul>' + bullets + '</ul>' : '') +
       '</div>' +
+      (s.notes ? '<div class="expose-present-tools"><span class="expose-time">⏱️ ' + H.escapeHtml(oralDurationLabel(s.notes)) + '</span><button class="chip expose-speak" type="button" data-pact="speak" aria-label="Écouter les notes à voix haute">🔊 Écouter</button></div>' : '') +
       '<div class="expose-nav expose-present-nav">' +
       '<button class="chip" type="button" data-pact="prev"' + (i === 0 ? ' disabled' : '') + '>◀</button>' +
       '<span class="expose-pos">' + (i + 1) + ' / ' + d.slides.length + '</span>' +
@@ -5010,6 +5062,7 @@
 
   function closePresent() {
     if (!present.open) return;
+    stopOralSpeech();
     present.open = false;
     present.deck = null;
     var ov = $('expose-present');
@@ -5029,6 +5082,7 @@
       var act = btn.getAttribute('data-pact');
       if (act === 'prev') stepPresent(-1);
       else if (act === 'next') stepPresent(1);
+      else if (act === 'speak') { var cs = present.deck && present.deck.slides ? present.deck.slides[present.idx] : null; speakOralNotes(cs ? cs.notes : '', btn); }
       else if (act === 'close') closePresent();
     });
     var tX = 0;
@@ -5098,7 +5152,7 @@
       '<h4>' + (s.icon ? '<span class="expose-ico">' + H.escapeHtml(s.icon) + '</span>' : '') + H.escapeHtml(s.title || d.title) + '</h4>' +
       (bullets ? '<ul>' + bullets + '</ul>' : '') +
       '</div>' +
-      (s.notes ? '<div class="expose-oral"><div class="expose-oral-head">🗒️ Notes pour l’oral</div><p>' + H.escapeHtml(s.notes) + '</p></div>' : '') +
+      (s.notes ? '<div class="expose-oral"><div class="expose-oral-head"><span>🗒️ Notes pour l’oral</span><span class="expose-oral-tools"><span class="expose-time">⏱️ ' + H.escapeHtml(oralDurationLabel(s.notes)) + '</span><button class="chip expose-speak" type="button" data-eact="speak" aria-label="Écouter les notes à voix haute">🔊 Écouter</button></span></div><p>' + H.escapeHtml(s.notes) + '</p></div>' : '') +
       '<div class="expose-nav">' +
       '<button class="chip" type="button" data-eact="prev"' + (i === 0 ? ' disabled' : '') + '>◀</button>' +
       '<span class="expose-pos">' + (i + 1) + ' / ' + d.slides.length + '</span>' +
@@ -5194,9 +5248,10 @@
         var act = btn.getAttribute('data-eact');
         var card = btn.closest('[data-expose-id]');
         var id = card ? card.getAttribute('data-expose-id') : exposeViewer.id;
-        if (act === 'prev') { exposeViewer.idx = Math.max(0, exposeViewer.idx - 1); renderExposeViewer(); }
-        else if (act === 'next') { exposeViewer.idx = Math.min((exposeViewer.deck ? exposeViewer.deck.slides.length : 1) - 1, exposeViewer.idx + 1); renderExposeViewer(); }
-        else if (act === 'go') { exposeViewer.idx = parseInt(btn.getAttribute('data-go'), 10) || 0; renderExposeViewer(); }
+        if (act === 'prev') { stopOralSpeech(); exposeViewer.idx = Math.max(0, exposeViewer.idx - 1); renderExposeViewer(); }
+        else if (act === 'next') { stopOralSpeech(); exposeViewer.idx = Math.min((exposeViewer.deck ? exposeViewer.deck.slides.length : 1) - 1, exposeViewer.idx + 1); renderExposeViewer(); }
+        else if (act === 'go') { stopOralSpeech(); exposeViewer.idx = parseInt(btn.getAttribute('data-go'), 10) || 0; renderExposeViewer(); }
+        else if (act === 'speak') { var os = exposeViewer.deck && exposeViewer.deck.slides ? exposeViewer.deck.slides[exposeViewer.idx] : null; speakOralNotes(os ? os.notes : '', btn); }
         else if (act === 'open') { openExposeViewer(id); }
         else if (act === 'present') { openPresent(); }
         else if (act === 'regen') { regenerateExpose(id); }
