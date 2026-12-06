@@ -4757,7 +4757,8 @@
   /* ---------- v165 : exposés & PowerPoint ---------- */
 
   var EXPOSE_KEY = 'prism-exposes';
-  var EXPOSE_SYSTEM = 'Tu prépares des exposés scolaires pour un élève. Réponds UNIQUEMENT avec un JSON valide, sans texte avant ni après et sans bloc de code. Format exact : {"title":"titre de l’exposé","slides":[{"title":"titre de la diapositive","bullets":["point court"],"notes":"ce que l’élève dira à l’oral"}]}. 4 à 6 puces courtes, précises et exactes par diapositive, un français soigné.';
+  var EXPOSE_SYSTEM = 'Tu pr\u00e9pares des expos\u00e9s scolaires complets, pr\u00e9cis et bien construits pour un \u00e9l\u00e8ve. R\u00e9ponds UNIQUEMENT avec un JSON valide, sans texte avant ni apr\u00e8s et sans bloc de code. Format exact : {"title":"titre de l\u2019expos\u00e9","slides":[{"title":"titre de la diapositive","icon":"UN SEUL \u00e9moji en lien avec le contenu","bullets":["point court"],"notes":"ce que l\u2019\u00e9l\u00e8ve dira \u00e0 l\u2019oral"}]}. ' +
+    'Exigences de fond : 5 \u00e0 6 puces par diapositive, concr\u00e8tes et informatives (dates, chiffres, noms propres, exemples pr\u00e9cis quand c\u2019est pertinent) ; notes orales RICHES de 3 \u00e0 5 phrases naturelles, pr\u00eates \u00e0 \u00eatre dites telles quelles (elles expliquent et illustrent les puces au lieu de les r\u00e9p\u00e9ter) ; un \u00e9moji diff\u00e9rent et vraiment pertinent par diapositive ; progression claire : premi\u00e8re diapositive = sujet + plan annonc\u00e9, d\u00e9veloppement organis\u00e9, derni\u00e8re = conclusion + invitation aux questions ; vocabulaire adapt\u00e9 au niveau mais riche ; un fran\u00e7ais soign\u00e9, aucune faute.';
 
   var exposeBusy = false;
   var exposeViewer = { deck: null, idx: 0, id: null };
@@ -4908,7 +4909,7 @@
     ov.innerHTML =
       '<div class="expose-present-stage">' +
       '<div class="expose-present-slide">' +
-      '<h4>' + H.escapeHtml(s.title || d.title) + '</h4>' +
+      '<h4>' + (s.icon ? '<span class="expose-ico">' + H.escapeHtml(s.icon) + '</span>' : '') + H.escapeHtml(s.title || d.title) + '</h4>' +
       (bullets ? '<ul>' + bullets + '</ul>' : '') +
       '</div>' +
       '<div class="expose-nav expose-present-nav">' +
@@ -5007,10 +5008,10 @@
     for (var k = 0; k < d.slides.length; k++) dots += '<span class="expose-dot' + (k === i ? ' expose-dot--on' : '') + '" data-eact="go" data-go="' + k + '"></span>';
     box.innerHTML =
       '<div class="expose-slide">' +
-      '<h4>' + H.escapeHtml(s.title || d.title) + '</h4>' +
+      '<h4>' + (s.icon ? '<span class="expose-ico">' + H.escapeHtml(s.icon) + '</span>' : '') + H.escapeHtml(s.title || d.title) + '</h4>' +
       (bullets ? '<ul>' + bullets + '</ul>' : '') +
-      (s.notes ? '<p class="expose-notes">' + H.escapeHtml(s.notes) + '</p>' : '') +
       '</div>' +
+      (s.notes ? '<div class="expose-oral"><div class="expose-oral-head">🗒️ Notes pour l’oral</div><p>' + H.escapeHtml(s.notes) + '</p></div>' : '') +
       '<div class="expose-nav">' +
       '<button class="chip" type="button" data-eact="prev"' + (i === 0 ? ' disabled' : '') + '>◀</button>' +
       '<span class="expose-pos">' + (i + 1) + ' / ' + d.slides.length + '</span>' +

@@ -2730,6 +2730,33 @@ test('v169 : fiches - ajouter une ou plusieurs photos depuis le telephone', () =
   assert.ok(sw.includes('prism-ai-v169'), 'cache SW en v169');
 });
 
+
+test('v171 : exposes - notes orales a part, pictos en lien, contenu plus riche', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const SL = require(path.join(__dirname, '..', 'js', 'slides.js'));
+  const parsed = SL.parseDeck('{"title":"T","slides":[{"title":"A","icon":"\u26a1","bullets":["x"],"notes":"dire ceci"}]}');
+  assert.ok(parsed.slides[0].icon === '\u26a1', 'picto lu dans le JSON de l IA');
+  const pptx = Buffer.from(SL.buildPptx(parsed));
+  const names = [];
+  for (let i = 0; i < pptx.length - 14; i++) { const s = pptx.toString('binary', i, i + 14); if (s === 'ppt/notesSlide') names.push(1); }
+  assert.ok(names.length >= 2, 'pages de notes separees dans le .pptx');
+  assert.ok(pptx.toString('binary').includes('notesMaster1.xml'), 'maitre de notes declare');
+  const deckHtml = SL.buildHtmlDeck(parsed);
+  assert.ok(deckHtml.includes('s-notes-panel') && deckHtml.includes('Notes pour l\u2019oral'), 'notes a part dans le diaporama exporte');
+  assert.ok(deckHtml.includes('s-notes-toggle'), 'bascule des notes orales');
+  assert.ok(!deckHtml.includes('class="s-notes"'), 'plus de notes collees a la diapositive');
+  assert.ok(app.includes('"icon"') && app.includes('phrases naturelles'), 'prompt expose enrichi avec pictos');
+  assert.ok(app.includes('expose-oral') && app.includes('Notes pour l\u2019oral'), 'panneau notes a part dans l apercu');
+  assert.ok(app.includes('expose-ico') , 'picto affiche dans le titre des diapositives');
+  assert.ok(css.includes('.expose-oral') && css.includes('.expose-ico'), 'styles des notes et pictos');
+  assert.ok(html.includes('?v=171') && html.includes('>v171</span>'), 'index en v171');
+  assert.ok(sw.includes('prism-ai-v171'), 'cache SW en v171');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

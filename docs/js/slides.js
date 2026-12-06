@@ -42,7 +42,9 @@
         bullets.push(String(rawBullets).trim());
       }
       var notes = String(s.notes || s.note || s.script || '').trim();
-      if (title || bullets.length) out.push({ title: title, bullets: bullets, notes: notes });
+      var icon = String(s.icon || s.icone || s.picto || '').trim();
+      if (icon.length > 4) icon = icon.slice(0, 4);
+      if (title || bullets.length) out.push({ title: title, bullets: bullets, notes: notes, icon: icon });
     }
     return out;
   }
@@ -102,6 +104,10 @@
 
   function contentTypesXml(n) {
     var overrides = '';
+    for (var ns = 1; ns <= n; ns++) {
+      overrides += '<Override PartName="/ppt/notesSlides/notesSlide' + ns + '.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>';
+    }
+    overrides += '<Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml"/>';
     for (var i = 1; i <= n; i++) {
       overrides += '<Override PartName="/ppt/slides/slide' + i + '.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>';
     }
@@ -136,6 +142,7 @@
     return XML_DECL +
       '<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" saveSubsetFonts="1">' +
       '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>' +
+      '<p:notesMasterIdLst><p:notesMasterId r:id="rId' + (n + 3) + '"/></p:notesMasterIdLst>' +
       '<p:sldIdLst>' + sldIds + '</p:sldIdLst>' +
       '<p:sldSz cx="' + SLIDE_W + '" cy="' + SLIDE_H + '"/>' +
       '<p:notesSz cx="6858000" cy="9144000"/>' +
@@ -148,6 +155,7 @@
       rels += '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide' + i + '.xml"/>';
     }
     rels += '<Relationship Id="rId' + (n + 2) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>';
+    rels += '<Relationship Id="rId' + (n + 3) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="notesMasters/notesMaster1.xml"/>';
     return XML_DECL +
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels + '</Relationships>';
   }
@@ -245,7 +253,7 @@
       '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
       '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
       '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Titre ' + (i + 1) + '"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr>' +
-      '<p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="fr-FR" dirty="0"/><a:t>' + esc(s.title || (i === 0 ? deck.title : 'Diapositive ' + (i + 1))) + '</a:t></a:r></a:p></p:txBody></p:sp>' +
+      '<p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="fr-FR" dirty="0"/><a:t>' + esc((s.icon ? s.icon + '  ' : '') + (s.title || (i === 0 ? deck.title : 'Diapositive ' + (i + 1)))) + '</a:t></a:r></a:p></p:txBody></p:sp>' +
       '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Texte ' + (i + 1) + '"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>' +
       '<p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>' + bulletsToXml(s.bullets) + '</p:txBody></p:sp>' +
       '</p:spTree></p:cSld>' +
@@ -253,10 +261,72 @@
       '</p:sld>';
   }
 
-  function slideRels() {
+  function slideRels(n) {
     return XML_DECL +
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide' + n + '.xml"/>' +
+      '</Relationships>';
+  }
+
+  function notesParagraphsXml(notes) {
+    var text = String(notes || '').trim();
+    if (!text) return '<a:p><a:endParaRPr lang="fr-FR"/></a:p>';
+    var parts = text.split(/\n+/);
+    var out = '';
+    for (var i = 0; i < parts.length; i++) {
+      var line = parts[i].trim();
+      if (!line) continue;
+      out += '<a:p><a:r><a:rPr lang="fr-FR" sz="1200" dirty="0"/><a:t>' + esc(line) + '</a:t></a:r></a:p>';
+    }
+    return out || '<a:p><a:endParaRPr lang="fr-FR"/></a:p>';
+  }
+
+  function notesSlideXml(notes) {
+    return XML_DECL +
+      '<p:notes xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">' +
+      '<p:cSld><p:spTree>' +
+      '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
+      '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Diapositive"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="fr-FR"/></a:p></p:txBody></p:sp>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>' + notesParagraphsXml(notes) + '</p:txBody></p:sp>' +
+      '</p:spTree></p:cSld>' +
+      '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>' +
+      '</p:notes>';
+  }
+
+  function notesSlideRels(n) {
+    return XML_DECL +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="../notesMasters/notesMaster1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="../slides/slide' + n + '.xml"/>' +
+      '</Relationships>';
+  }
+
+  function notesMaster1Xml() {
+    return XML_DECL +
+      '<p:notesMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">' +
+      '<p:cSld><p:spTree>' +
+      '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
+      '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Diapositive"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr><a:xfrm><a:off x="685800" y="685800"/><a:ext cx="5486400" cy="3086100"/></a:xfrm></p:spPr>' +
+      '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="fr-FR"/></a:p></p:txBody></p:sp>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr><a:xfrm><a:off x="685800" y="4114800"/><a:ext cx="5486400" cy="3600450"/></a:xfrm></p:spPr>' +
+      '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="fr-FR"/></a:p></p:txBody></p:sp>' +
+      '</p:spTree></p:cSld>' +
+      '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>' +
+      '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>' +
+      '</p:notesMaster>';
+  }
+
+  function notesMasterRels() {
+    return XML_DECL +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>' +
       '</Relationships>';
   }
 
@@ -298,8 +368,12 @@
     };
     for (var i = 1; i <= n; i++) {
       files['ppt/slides/slide' + i + '.xml'] = slideXml(deck, i - 1);
-      files['ppt/slides/_rels/slide' + i + '.xml.rels'] = slideRels();
+      files['ppt/slides/_rels/slide' + i + '.xml.rels'] = slideRels(i);
+      files['ppt/notesSlides/notesSlide' + i + '.xml'] = notesSlideXml(deck.slides[i - 1].notes);
+      files['ppt/notesSlides/_rels/notesSlide' + i + '.xml.rels'] = notesSlideRels(i);
     }
+    files['ppt/notesMasters/notesMaster1.xml'] = notesMaster1Xml();
+    files['ppt/notesMasters/_rels/notesMaster1.xml.rels'] = notesMasterRels();
     return PrismZip.zip(files);
   }
 
@@ -312,8 +386,9 @@
       var s = deck.slides[i];
       var bullets = '';
       for (var b = 0; b < s.bullets.length; b++) bullets += '<li>' + esc(s.bullets[b]) + '</li>';
-      var notes = s.notes ? '<div class="s-notes">' + esc(s.notes) + '</div>' : '';
-      slidesHtml += '<section class="s-slide' + (i === 0 ? ' s-on' : '') + '"><h2>' + esc(s.title || '') + '</h2><ul>' + bullets + '</ul>' + notes + '</section>';
+      var ico = s.icon ? '<span class="s-ico">' + esc(s.icon) + '</span>' : '';
+      slidesHtml += '<section class="s-slide' + (i === 0 ? ' s-on' : '') + '"><h2>' + ico + esc(s.title || '') + '</h2><ul>' + bullets + '</ul></section>';
+      slidesHtml += '<div class="s-notes-panel' + (i === 0 ? ' s-on' : '') + '"><div class="s-notes-head">Notes pour l\u2019oral</div>' + (s.notes ? esc(s.notes) : 'Pas de note pour cette diapositive.') + '</div>';
       dotsHtml += '<span class="s-dot' + (i === 0 ? ' s-dot-on' : '') + '" data-go="' + i + '"></span>';
     }
     return '<!DOCTYPE html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
@@ -329,7 +404,12 @@
       '.s-slide ul{list-style:none;margin-top:clamp(14px,3vw,26px)}' +
       '.s-slide li{position:relative;font-size:clamp(15px,2.4vw,20px);line-height:1.55;padding:6px 0 6px 26px;color:#2a3444}' +
       '.s-slide li::before{content:"";position:absolute;left:2px;top:.85em;width:12px;height:2px;background:#1f4e79}' +
-      '.s-notes{margin-top:18px;padding-top:12px;border-top:1px solid #e4e1d8;font-size:13.5px;line-height:1.5;color:#6a7280;font-style:italic}' +
+      '.s-ico{margin-right:12px;font-size:.85em}' +
+      '.s-notes-panel{display:none;margin-top:12px;padding:12px 16px;background:#fff;border:1px dashed #c9c5ba;border-radius:6px;font-size:13.5px;line-height:1.55;color:#6a7280;font-style:italic}' +
+      '.s-notes-panel.s-on{display:block}' +
+      'body.s-show-notes .s-notes-panel.s-on{display:block}' +
+      '.s-notes-head{font-style:normal;font-weight:700;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#1f4e79;margin-bottom:6px}' +
+      '.s-toggle{background:#fdfcf9;border:1px solid #c9c5ba;color:#6a7280;border-radius:999px;padding:7px 16px;font-size:12.5px;cursor:pointer}' +
       '.s-bar{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:20px}' +
       '.s-btn{background:#fdfcf9;border:1px solid #c9c5ba;color:#1c2430;width:44px;height:44px;border-radius:50%;font-size:18px;cursor:pointer}' +
       '.s-btn:active{transform:scale(.94)}' +
@@ -338,12 +418,13 @@
       '.s-dot{width:7px;height:7px;border-radius:50%;background:#c9c5ba;cursor:pointer}' +
       '.s-dot-on{background:#1f4e79}' +
       '.s-foot{text-align:center;margin-top:12px;font-size:11.5px;color:#8b8d95}' +
-      '@media print{body{background:#fff;display:block}.s-slide{display:block!important;page-break-after:always;box-shadow:none;margin-bottom:12px}.s-bar,.s-dots,.s-foot{display:none}}' +
+      '@media print{body{background:#fff;display:block}.s-slide{display:block!important;page-break-after:always;box-shadow:none;margin-bottom:6px}.s-bar,.s-dots,.s-foot,.s-toggle{display:none}.s-notes-panel{display:block!important;border:none;padding:0 0 18px;margin-top:0;page-break-inside:avoid}}' +
       '</style></head><body><div class="s-stage">' + slidesHtml +
       '<div class="s-bar"><button class="s-btn" id="s-prev" aria-label="Pr\u00e9c\u00e9dent">&#8592;</button><span class="s-count" id="s-count">1/' + deck.slides.length + '</span><button class="s-btn" id="s-next" aria-label="Suivant">&#8594;</button></div>' +
+      '<div style="text-align:center;margin-top:10px"><button class="s-toggle" id="s-notes-toggle" type="button">\ud83d\uddd2\uFE0F Notes pour l\u2019oral</button></div>' +
       '<div class="s-dots">' + dotsHtml + '</div>' +
       '<div class="s-foot">' + esc(deck.title || 'Expos\u00e9') + ' \u00b7 touches &#8592; &#8594; ou balayage</div>' +
-      '</div><script>(function(){var i=0;var ss=document.querySelectorAll(".s-slide");var ds=document.querySelectorAll(".s-dot");var c=document.getElementById("s-count");function go(n){i=Math.max(0,Math.min(n,ss.length-1));for(var k=0;k<ss.length;k++)ss[k].classList.toggle("s-on",k===i);for(var d=0;d<ds.length;d++)ds[d].classList.toggle("s-dot-on",d===i);c.textContent=(i+1)+"/"+ss.length}document.getElementById("s-prev").onclick=function(){go(i-1)};document.getElementById("s-next").onclick=function(){go(i+1)};for(var d=0;d<ds.length;d++)ds[d].onclick=function(){go(+this.getAttribute("data-go"))};document.addEventListener("keydown",function(e){if(e.key==="ArrowRight"||e.key===" ")go(i+1);if(e.key==="ArrowLeft")go(i-1)});var x0=null;document.addEventListener("touchstart",function(e){x0=e.touches[0].clientX},{passive:true});document.addEventListener("touchend",function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;if(dx<-40)go(i+1);if(dx>40)go(i-1);x0=null},{passive:true})})();<\/script></body></html>';
+      '</div><script>(function(){var i=0;var ss=document.querySelectorAll(".s-slide");var ds=document.querySelectorAll(".s-dot");var ps=document.querySelectorAll(".s-notes-panel");var c=document.getElementById("s-count");var tb=document.getElementById("s-notes-toggle");if(tb)tb.onclick=function(){document.body.classList.toggle("s-show-notes")};function go(n){i=Math.max(0,Math.min(n,ss.length-1));for(var k=0;k<ss.length;k++)ss[k].classList.toggle("s-on",k===i);for(var d=0;d<ds.length;d++)ds[d].classList.toggle("s-dot-on",d===i);for(var q=0;q<ps.length;q++)ps[q].classList.toggle("s-on",q===i);c.textContent=(i+1)+"/"+ss.length}document.getElementById("s-prev").onclick=function(){go(i-1)};document.getElementById("s-next").onclick=function(){go(i+1)};for(var d=0;d<ds.length;d++)ds[d].onclick=function(){go(+this.getAttribute("data-go"))};document.addEventListener("keydown",function(e){if(e.key==="ArrowRight"||e.key===" ")go(i+1);if(e.key==="ArrowLeft")go(i-1)});var x0=null;document.addEventListener("touchstart",function(e){x0=e.touches[0].clientX},{passive:true});document.addEventListener("touchend",function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;if(dx<-40)go(i+1);if(dx>40)go(i-1);x0=null},{passive:true})})();<\/script></body></html>';
   }
 
   function deckToMarkdown(deck) {
