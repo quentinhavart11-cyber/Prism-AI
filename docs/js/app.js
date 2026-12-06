@@ -763,12 +763,17 @@
     if (!chip || !data) return;
     var icon = describeWeatherCode(data.code);
     var t = Math.round(data.temp);
-    var label = icon[0] + ' ' + t + '\u00b0C \u00b7 ' + icon[1];
+    var label = icon[0] + ' ' + t + '\u00b0 \u00b7 ' + icon[1];
+    var full = label;
     if (data.min !== undefined && data.max !== undefined) {
-      label += ' \u00b7 ' + Math.round(data.min) + '\u00b0 / ' + Math.round(data.max) + '\u00b0';
+      full += ' \u00b7 ' + Math.round(data.min) + '\u00b0 / ' + Math.round(data.max) + '\u00b0';
     }
-    if (data.place) label += ' \u00b7 ' + data.place;
+    if (data.place) {
+      label += ' \u00b7 ' + data.place;
+      full += ' \u00b7 ' + data.place;
+    }
     chip.textContent = label;
+    chip.title = full;
     chip.classList.remove('hidden');
   }
 
