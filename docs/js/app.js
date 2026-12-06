@@ -368,6 +368,7 @@
     var list = $('message-list');
     var emptyEl = $('chat-empty');
     if (emptyEl) emptyEl.classList.toggle('hidden', state.messages.length > 0);
+    if (list) list.classList.toggle('is-empty', !(state.messages.length > 0));
     var html = '';
     var lastAssistant = -1;
     for (var j = state.messages.length - 1; j >= 0; j--) {

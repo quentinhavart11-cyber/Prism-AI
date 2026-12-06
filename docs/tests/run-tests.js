@@ -2622,6 +2622,16 @@ test('v164 : ton logo sans fond noir + chat vide reparable (scroll et tactile)',
   assert.ok((html.match(/<div/g) || []).length === (html.match(/<\/div>/g) || []).length, 'equilibre global des div dans index (aucun conteneur perdu)');
 });
 
+test('v164b : accueil du chat colle en haut de l ecran (liste vide effondree)', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(app.includes("list.classList.toggle('is-empty'"), 'liste de messages vide marquee is-empty');
+  assert.ok(css.includes('#view-chat .message-list.is-empty'), 'liste vide effondree : flex 0 et hauteur 0');
+  assert.ok(!css.includes('padding: 26px 10px 10px'), 'hero compact : plus de grand vide au-dessus du logo');
+  assert.ok(css.includes('padding: 14px 10px 6px'), 'hero demarre juste sous la barre du haut');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
