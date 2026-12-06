@@ -2232,6 +2232,25 @@ test('v148 : visionneuse d images, sync multi-onglets, cache de rendu, bouton de
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
 
+test('v149 : separateurs de date, export de fiches, scores d entrainement, sauvegarde .json, rendu progressif', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('function dayLabel(') && css.includes('.day-sep'), 'separateurs de date lisibles dans la conversation');
+  assert.ok(app.includes("document.title = '\\u2705 R\\u00e9ponse pr\\u00eate \\u2014 Prism AI'"), 'longlet signale la reponse prete meme en arriere-plan');
+  assert.ok(app.includes('function downloadFicheMd(') && html.includes('data-fiche-md') === false, 'export .md genere cote JS');
+  assert.ok(app.includes('data-fiche-md='), 'bouton exporter (.md) sur chaque fiche');
+  assert.ok(app.includes('function saveTrainingScore(') && app.includes('meilleure s\u00e9rie'), 'scores d entrainement enregistres avec meilleure serie');
+  assert.ok(html.includes('id="btn-data-export"') && html.includes('id="btn-data-import"'), 'sauvegarde et restauration .json dans les reglages');
+  assert.ok(app.includes('function exportAllDataFile(') && app.includes('function importAllDataFile(') && app.includes('S.exportAll()') && app.includes('S.importAll('), 'sauvegarde .json branchee sur le store existant');
+  assert.ok(app.includes('state.renderFrom') && app.includes('function loadOlderMessages('), 'conversations longues rendues par fenetres de 80 messages');
+  assert.ok(app.includes("'#message-list [data-msg-index=\"'"), 'la recherche surligne aussi les reponses de l IA');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
