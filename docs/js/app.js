@@ -2525,6 +2525,37 @@
 
   var FICHES_KEY = 'prism-fiches-v1';
   var ficheBusy = false;
+
+  var ficheCatFilter = 'all';
+  var ficheSortMode = 'recent';
+  var FICHE_CATS = [
+    { id: 'maths', label: '\ud83d\udcd0 Maths', keys: ['math', 'g\u00e9om', '\u00e9quation', 'equation', 'fraction', 'th\u00e9or', 'calcul', 'pythagore', 'trigonom', 'd\u00e9riv', 'pourcent'] },
+    { id: 'francais', label: '\ud83d\udcd6 Fran\u00e7ais', keys: ['fran\u00e7ais', 'orthographe', 'grammaire', 'conjug', 'indicatif', 'imparfait', 'verbe', 'r\u00e9daction', 'po\u00e9sie', 'litt\u00e9rat', 'dict\u00e9e'] },
+    { id: 'histoire', label: '\ud83c\udff0 Histoire-G\u00e9o', keys: ['histoire', 'guerre', 'r\u00e9volution', 'empire', 'moyen \u00e2ge', 'g\u00e9ograph', 'climat', 'population', 'r\u00e9publique', 'monarch', 'pr\u00e9histo', 'antiquit', 'roi '] },
+    { id: 'langues', label: '\ud83c\udf0d Langues', keys: ['anglais', 'allemand', 'espagnol', 'italien', 'vocabul', 'deutsch', 'english', 'wiederholung'] },
+    { id: 'sciences', label: '\ud83d\udd2c Sciences', keys: ['science', 'physique', 'chimie', 'biolog', 'svt', 'cellul', 'atome', '\u00e9nerg', 'plan\u00e8te', 'corps humain', 'g\u00e9n\u00e9t'] }
+  ];
+  function detectFicheCat(topic) {
+    var t = String(topic || '').toLowerCase();
+    for (var i = 0; i < FICHE_CATS.length; i++) {
+      var keys = FICHE_CATS[i].keys;
+      for (var j = 0; j < keys.length; j++) {
+        if (t.indexOf(keys[j]) !== -1) return FICHE_CATS[i].id;
+      }
+    }
+    return 'autre';
+  }
+  function ficheCat(f) {
+    var id = f && f.cat;
+    for (var i = 0; i < FICHE_CATS.length; i++) { if (FICHE_CATS[i].id === id) return id; }
+    return detectFicheCat(f && f.topic);
+  }
+  function ficheCatLabel(f) {
+    var id = ficheCat(f);
+    if (id === 'autre') return '\ud83d\udcd1 Autre';
+    for (var i = 0; i < FICHE_CATS.length; i++) { if (FICHE_CATS[i].id === id) return FICHE_CATS[i].label; }
+    return '\ud83d\udcd1 Autre';
+  }
   var FICHE_SYSTEM = 'Tu es un professeur exp\u00e9riment\u00e9 qui pr\u00e9pare des fiches de r\u00e9vision ultra-efficaces. R\u00e9ponds en Markdown avec EXACTEMENT ces sections, dans cet ordre : "## 🎯 L\'essentiel en 5 points" (5 puces tr\u00e8s courtes) ; "## 📖 D\u00e9finitions cl\u00e9s" (terme en gras + d\u00e9finition courte) ; "## 🧠 M\u00e9thode et raisonnement" (\u00e9tapes num\u00e9rot\u00e9es) ; "## 💡 Astuces pour m\u00e9moriser" ; "## \u2753 Quiz express" (5 questions, chacune suivie de sa r\u00e9ponse) ; "## \u26A0\uFE0F Pi\u00e8ges \u00e0 \u00e9viter". Phrases courtes, termes importants en gras, aucune introduction ni conclusion, vocabulaire adapt\u00e9 au niveau demand\u00e9, maximum 450 mots.';
 
   function loadFiches() {
@@ -2535,7 +2566,16 @@
     } catch (eLoad) { return []; }
   }
   function saveFiches(list) {
-    try { localStorage.setItem(FICHES_KEY, JSON.stringify(list.slice(0, 60))); } catch (eSave) {}
+    var safe = Array.isArray(list) ? list : [];
+    var caps = [60, 30, 12];
+    for (var i = 0; i < caps.length; i++) {
+      var slice = safe.slice(0, caps[i]);
+      try {
+        localStorage.setItem(FICHES_KEY, JSON.stringify(slice));
+        return;
+      } catch (eSave) { /* memoire pleine : on reessaie avec moins de fiches */ }
+    }
+    try { window.dispatchEvent(new CustomEvent('prism-storage-full')); } catch (eWarn) {}
   }
   function ficheById(id) {
     var list = loadFiches();
@@ -2552,7 +2592,7 @@
   function ficheMiniHtml(f) {
     return '<button class="fiche-mini" type="button" data-fiche-open="' + f.id + '">' +
       '<span class="fiche-mini-topic">' + H.escapeHtml(f.topic) + '</span>' +
-      '<span class="fiche-mini-meta">' + H.escapeHtml(f.level) + ' \u00b7 ' + ficheDateLabel(f) + '</span>' +
+      '<span class="fiche-mini-meta">' + H.escapeHtml(f.level) + ' \u00b7 ' + ficheCatLabel(f) + ' \u00b7 ' + ficheDateLabel(f) + '</span>' +
       '<span class="fiche-mini-pin' + (f.pinned ? ' fiche-mini-pin--on' : '') + '" data-fiche-pin="' + f.id + '" role="button" aria-label="' + (f.pinned ? 'D\u00e9pingler cette fiche' : '\u00c9pingler cette fiche') + '">\ud83d\udccc</span>' +
       '<span class="fiche-mini-del" data-fiche-del="' + f.id + '" role="button" aria-label="Supprimer cette fiche">\u2715</span>' +
       '</button>';
@@ -2565,22 +2605,51 @@
       '<div class="fiche-card-body">' + prismRaysHtml(f.content, false) + '</div>' +
       '<div class="fiche-card-actions">' +
       '<button class="chip" type="button" data-fiche-copy="' + f.id + '">📋 Copier la fiche</button>' +
+      '<button class="chip" type="button" data-fiche-rename="' + f.id + '">✏️ Renommer</button>' +
       '<button class="chip" type="button" data-fiche-md="' + f.id + '" aria-label="Exporter cette fiche en fichier .md">⬇️ Exporter (.md)</button>' +
       '<button class="chip" type="button" data-fiche-share="' + f.id + '" aria-label="Partager cette fiche">\U0001F4E4 Partager</button>' +
       '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
+      '<button class="chip" type="button" data-fiche-deepen="' + f.id + '">🧠 Approfondir</button>' +
       '<button class="chip" type="button" data-fiche-print="' + f.id + '">🖨️ Imprimer / PDF</button>' +
       '<button class="chip" type="button" data-fiche-del="' + f.id + '">🗑️ Supprimer</button>' +
       '</div></article>';
+  }
+  function renderFicheCats(list) {
+    var el = $('fiche-cats');
+    if (!el) return;
+    if (!list.length) { el.innerHTML = ''; el.classList.add('hidden'); return; }
+    var counts = {};
+    for (var i = 0; i < list.length; i++) {
+      var c = ficheCat(list[i]);
+      counts[c] = (counts[c] || 0) + 1;
+    }
+    var html = '<button class="chip fiche-cat' + (ficheCatFilter === 'all' ? ' fiche-cat--on' : '') + '" data-fiche-cat="all" type="button">Toutes \u00b7 ' + list.length + '</button>';
+    for (var k = 0; k < FICHE_CATS.length; k++) {
+      var cat = FICHE_CATS[k];
+      if (!counts[cat.id]) continue;
+      html += '<button class="chip fiche-cat' + (ficheCatFilter === cat.id ? ' fiche-cat--on' : '') + '" data-fiche-cat="' + cat.id + '" type="button">' + cat.label + ' \u00b7 ' + counts[cat.id] + '</button>';
+    }
+    el.innerHTML = html;
+    el.classList.remove('hidden');
   }
   function renderRevisions() {
     var list = loadFiches();
     var count = $('fiches-count');
     if (count) count.textContent = list.length === 0 ? '0 fiche' : (list.length === 1 ? '1 fiche' : list.length + ' fiches');
+    renderFicheCats(list);
+    updateTrainingStreak();
     var grid = $('fiches-list');
     if (!grid) return;
     if (!list.length) {
       grid.innerHTML = '<div class="creations-empty"><p><strong>Aucune fiche pour le moment.</strong><br>Choisis un niveau, \u00e9cris un chapitre, puis g\u00e9n\u00e8re ta premi\u00e8re fiche.</p></div>';
       return;
+    }
+    if (ficheCatFilter !== 'all') {
+      list = list.filter(function (f) { return ficheCat(f) === ficheCatFilter; });
+      if (!list.length) {
+        grid.innerHTML = '<div class="creations-empty"><p><strong>Aucune fiche dans cette mati\u00e8re.</strong><br>Choisis une autre mati\u00e8re ou g\u00e9n\u00e8re une nouvelle fiche.</p></div>';
+        return;
+      }
     }
     var searchEl = $('fiche-search');
     var query = searchEl ? searchEl.value.trim().toLowerCase() : '';
@@ -2593,8 +2662,73 @@
       grid.innerHTML = '<div class="creations-empty"><p><strong>Aucune fiche ne correspond \u00e0 ta recherche.</strong><br>Essaie un autre mot.</p></div>';
       return;
     }
-    list = list.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+    var sortAz = ficheSortMode === 'az';
+    list = list.slice().sort(function (a, b) {
+      var pa = a.pinned ? 1 : 0;
+      var pb = b.pinned ? 1 : 0;
+      if (pa !== pb) return pb - pa;
+      if (sortAz) return String(a.topic || '').localeCompare(String(b.topic || ''), 'fr');
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
     grid.innerHTML = list.map(ficheMiniHtml).join('');
+  }
+  function renameFiche(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    var name = prompt('Nouveau titre de la fiche :', f.topic);
+    if (name === null) return;
+    name = String(name).trim();
+    if (!name) { toast('⚠️ Le titre ne peut pas être vide.'); return; }
+    if (name.length > 120) name = name.slice(0, 120);
+    var list = loadFiches();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { list[i].topic = name; list[i].cat = detectFicheCat(name); break; }
+    }
+    saveFiches(list);
+    renderRevisions();
+    var result = $('fiche-result');
+    if (result && !result.classList.contains('hidden') && result.querySelector('[data-fiche-id="' + id + '"]')) {
+      result.innerHTML = ficheCardHtml(ficheById(id));
+    }
+    buzz(8);
+    toast('✏️ Fiche renommée.');
+  }
+  function printAllFiches() {
+    var list = loadFiches();
+    if (!list.length) { toast('G\u00e9n\u00e8re d\u2019abord une fiche \u00e0 imprimer.'); return; }
+    var area = $('print-area');
+    if (!area) return;
+    list = list.slice().sort(function (a, b) {
+      var pa = a.pinned ? 1 : 0;
+      var pb = b.pinned ? 1 : 0;
+      if (pa !== pb) return pb - pa;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+    var capped = list.slice(0, 20);
+    var parts = [];
+    for (var i = 0; i < capped.length; i++) {
+      var f = capped[i];
+      parts.push('<h2>' + H.escapeHtml(f.topic) + ' <small>(' + H.escapeHtml(f.level) + ' \u00b7 ' + ficheCatLabel(f) + ')</small></h2>' +
+        '<div class="print-body">' + prismRaysHtml(f.content, false) + '</div>');
+    }
+    area.innerHTML = '<h1>Mes fiches de r\u00e9vision</h1>' +
+      '<p class="print-meta">' + capped.length + ' fiche' + (capped.length > 1 ? 's' : '') + ' \u00b7 Prism AI</p>' +
+      parts.join('');
+    var body = document.body;
+    body.classList.add('printing-fiche');
+    var cleanupAll = function () {
+      body.classList.remove('printing-fiche');
+      area.innerHTML = '';
+      try { window.removeEventListener('afterprint', cleanupAll); } catch (eRm) {}
+    };
+    try { window.addEventListener('afterprint', cleanupAll); } catch (eAdd) {}
+    try {
+      window.print();
+      setTimeout(cleanupAll, 1500);
+    } catch (ePrint) { cleanupAll(); toast('Impression indisponible ici.'); }
+    if (list.length > capped.length) {
+      setTimeout(function () { toast('\u2139\ufe0f Les ' + capped.length + ' premi\u00e8res fiches ont \u00e9t\u00e9 imprim\u00e9es.'); }, 800);
+    }
   }
   function toggleFichePin(id) {
     var list = loadFiches();
@@ -2672,6 +2806,10 @@
       if (mdBtn) { downloadFicheMd(mdBtn.getAttribute('data-fiche-md')); return; }
       var trainBtn = e.target.closest('[data-fiche-train]');
       if (trainBtn) { startTraining(trainBtn.getAttribute('data-fiche-train')); return; }
+      var deepenBtn = e.target.closest('[data-fiche-deepen]');
+      if (deepenBtn) { deepenFiche(deepenBtn.getAttribute('data-fiche-deepen')); return; }
+      var renameBtn = e.target.closest('[data-fiche-rename]');
+      if (renameBtn) { renameFiche(renameBtn.getAttribute('data-fiche-rename')); return; }
       var printBtn = e.target.closest('[data-fiche-print]');
       if (printBtn) { printFiche(printBtn.getAttribute('data-fiche-print')); return; }
       if (openBtn) openFiche(openBtn.getAttribute('data-fiche-open'));
@@ -2716,7 +2854,7 @@
     if (status) status.classList.add('hidden');
     out = String(out || '').trim();
     if (!out || out.length < 40) { toast('\u26a0\uFE0F R\u00e9ponse trop courte \u2014 r\u00e9essaie.'); return; }
-    var fiche = { id: 'f' + Date.now().toString(36), topic: topic, level: level, content: out, createdAt: Date.now() };
+    var fiche = { id: 'f' + Date.now().toString(36), topic: topic, level: level, cat: detectFicheCat(topic), content: out, createdAt: Date.now() };
     var list = loadFiches();
     list.unshift(fiche);
     saveFiches(list);
@@ -2727,6 +2865,54 @@
     }
     renderRevisions();
     toast('\u2705 Fiche enregistr\u00e9e dans ta collection.');
+  }
+
+  var ficheDeepenBusy = false;
+  async function deepenFiche(id) {
+    if (ficheDeepenBusy) return;
+    var f = ficheById(id);
+    if (!f) return;
+    if (!confirm('Enrichir cette fiche ? La version actuelle sera remplacee par une version plus complete (exemples, details, corrections).')) return;
+    ficheDeepenBusy = true;
+    var status = $('fiche-status');
+    var result = $('fiche-result');
+    if (status) { status.classList.remove('hidden'); status.textContent = '\u270d\ufe0f Prism enrichit ta fiche\u2026 (15 \u00e0 60 s)'; }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: FICHE_SYSTEM },
+          { role: 'user', content: 'Voici ma fiche de r\u00e9vision sur : ' + f.topic + ' (niveau ' + f.level + ').\n\n' + f.content + '\n\nR\u00e9dige une version enrichie de cette fiche : garde la m\u00eame structure de sections, corrige les erreurs, ajoute des exemples concrets et 2 ou 3 d\u00e9tails suppl\u00e9mentaires importants.' }
+        ],
+        temperature: 0.4,
+        signal: null,
+        onDelta: function (chunk) {
+          out += chunk;
+          if (status) status.textContent = '\u270d\ufe0f Enrichissement en cours\u2026 ' + out.length + ' caract\u00e8res';
+        },
+      });
+    } catch (eDeep) {
+      ficheDeepenBusy = false;
+      if (status) status.classList.add('hidden');
+      toast('\u26a0\ufe0f Le moteur gratuit n\u2019a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
+      return;
+    }
+    ficheDeepenBusy = false;
+    if (status) status.classList.add('hidden');
+    out = String(out || '').trim();
+    if (!out || out.length < 40) { toast('\u26a0\ufe0f R\u00e9ponse trop courte \u2014 r\u00e9essaie.'); return; }
+    var list = loadFiches();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { list[i].content = out; list[i].updatedAt = Date.now(); break; }
+    }
+    saveFiches(list);
+    if (result) {
+      var updated = ficheById(id);
+      result.classList.remove('hidden');
+      result.innerHTML = ficheCardHtml(updated);
+    }
+    renderRevisions();
+    toast('\u2705 Fiche enrichie \u2014 la version pr\u00e9c\u00e9dente est remplac\u00e9e.');
   }
 
   /* ---------- Événements ---------- */
@@ -2849,6 +3035,22 @@
     bindTrainingVoice();
     var ficheSearchEl = $('fiche-search');
     if (ficheSearchEl) ficheSearchEl.addEventListener('input', renderRevisions);
+    var ficheCatsEl = $('fiche-cats');
+    if (ficheCatsEl) ficheCatsEl.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-fiche-cat]');
+      if (!chip) return;
+      ficheCatFilter = chip.getAttribute('data-fiche-cat') || 'all';
+      renderRevisions();
+    });
+    var ficheSortEl = $('fiche-sort');
+    var printFichesBtn = $('btn-print-fiches');
+    if (printFichesBtn) printFichesBtn.addEventListener('click', printAllFiches);
+    if (ficheSortEl) ficheSortEl.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-fiche-sort]');
+      if (!chip) return;
+      ficheSortMode = chip.getAttribute('data-fiche-sort') === 'az' ? 'az' : 'recent';
+      renderRevisions();
+    });
     var trainingCheck = $('btn-training-check');
     if (trainingCheck) trainingCheck.addEventListener('click', checkTrainingAnswer);
     $('btn-back').addEventListener('click', function () { location.hash = ''; });
@@ -4114,7 +4316,34 @@
       var arr = loadTrainingScores();
       arr.push({ ficheId: String(ficheId), verdict: String(verdict), ts: Date.now() });
       localStorage.setItem(TRAINING_SCORES_KEY, JSON.stringify(arr.slice(-200)));
-    } catch (eSave) { /* ignore */ }
+    } catch (eSave) {
+      try { window.dispatchEvent(new CustomEvent('prism-storage-full')); } catch (eWarn) {}
+    }
+  }
+  function trainingDayStreak() {
+    var arr = loadTrainingScores();
+    if (!arr.length) return 0;
+    var days = {};
+    for (var i = 0; i < arr.length; i++) {
+      try { days[new Date(arr[i].ts).toDateString()] = true; } catch (eD) {}
+    }
+    var streak = 0;
+    var d = new Date();
+    if (!days[d.toDateString()]) d.setDate(d.getDate() - 1);
+    while (days[d.toDateString()]) { streak++; d.setDate(d.getDate() - 1); }
+    return streak;
+  }
+  function updateTrainingStreak() {
+    var el = $('fiches-streak');
+    if (!el) return;
+    var arr = loadTrainingScores();
+    var st = trainingDayStreak();
+    el.classList.toggle('hidden', !arr.length);
+    if (!arr.length) return;
+    var ok = 0;
+    for (var i = 0; i < arr.length; i++) { if (arr[i].verdict === 'ok') ok++; }
+    var pct = Math.round((ok / arr.length) * 100);
+    el.textContent = '🔥 Série : ' + st + ' j · ' + arr.length + ' rép. · ' + pct + ' %';
   }
   function trainingStatsLine(ficheId) {
     var arr = loadTrainingScores().filter(function (s) { return s.ficheId === ficheId; });
@@ -4313,6 +4542,7 @@
     if (out.indexOf('✅') === 0) verdict = 'ok';
     else if (out.indexOf('🟡') === 0) verdict = 'near';
     saveTrainingScore(f.id, verdict);
+    updateTrainingStreak();
     if (fb) fb.innerHTML = prismRaysHtml(out, false) + trainingStatsLine(f.id);
   }
 

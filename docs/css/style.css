@@ -3764,3 +3764,13 @@ body.reduce-motion .creation-thumb::after { animation: none; }
 body.preview-open .tabbar,
 body.preview-open .topbar,
 body.preview-open .scroll-down { visibility: hidden; }
+
+/* ---------- v156 : categories + tri des fiches ---------- */
+.fiche-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.fiche-cat { padding: 8px 12px; font-size: 12px; }
+.fiche-cat--on {
+  border-color: rgba(var(--accent-rgb), 0.6);
+  color: rgb(var(--accent-rgb));
+  background: rgba(var(--accent-rgb), 0.12);
+}
+.cr-badge--streak { border-color: rgba(255, 150, 40, 0.45); color: #ff9c2e; background: rgba(255, 150, 40, 0.1); }
