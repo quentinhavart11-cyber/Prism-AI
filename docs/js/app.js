@@ -2389,6 +2389,7 @@
       '<div class="fiche-card-body">' + prismRaysHtml(f.content, false) + '</div>' +
       '<div class="fiche-card-actions">' +
       '<button class="chip" type="button" data-fiche-copy="' + f.id + '">📋 Copier la fiche</button>' +
+      '<button class="chip" type="button" data-fiche-md="' + f.id + '" aria-label="Exporter cette fiche en fichier .md">⬇️ Exporter (.md)</button>' +
       '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
       '<button class="chip" type="button" data-fiche-print="' + f.id + '">🖨️ Imprimer / PDF</button>' +
       '<button class="chip" type="button" data-fiche-del="' + f.id + '">🗑️ Supprimer</button>' +
@@ -2452,6 +2453,8 @@
         if (f) copyFicheText(f.topic + '\n\n' + f.content);
         return;
       }
+      var mdBtn = e.target.closest('[data-fiche-md]');
+      if (mdBtn) { downloadFicheMd(mdBtn.getAttribute('data-fiche-md')); return; }
       var trainBtn = e.target.closest('[data-fiche-train]');
       if (trainBtn) { startTraining(trainBtn.getAttribute('data-fiche-train')); return; }
       var printBtn = e.target.closest('[data-fiche-print]');
@@ -3742,6 +3745,54 @@
   }
 
   var training = { fiche: null, question: '', busy: false };
+  var TRAINING_SCORES_KEY = 'prism-training-scores-v1';
+  function loadTrainingScores() {
+    try {
+      var raw = localStorage.getItem(TRAINING_SCORES_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (s) { return s && typeof s.ficheId === 'string' && typeof s.verdict === 'string'; }).slice(-200);
+    } catch (eScores) { return []; }
+  }
+  function saveTrainingScore(ficheId, verdict) {
+    try {
+      var arr = loadTrainingScores();
+      arr.push({ ficheId: String(ficheId), verdict: String(verdict), ts: Date.now() });
+      localStorage.setItem(TRAINING_SCORES_KEY, JSON.stringify(arr.slice(-200)));
+    } catch (eSave) { /* ignore */ }
+  }
+  function trainingStatsLine(ficheId) {
+    var arr = loadTrainingScores().filter(function (s) { return s.ficheId === ficheId; });
+    if (!arr.length) return '';
+    var ok = 0, near = 0, ko = 0, streak = 0, best = 0;
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i].verdict === 'ok') { ok++; streak++; if (streak > best) best = streak; }
+      else { if (arr[i].verdict === 'near') near++; else ko++; if (arr[i].verdict === 'ko') streak = 0; }
+    }
+    return '<div class="training-stats">📊 Sur cette fiche : ' + ok + ' correcte' + (ok > 1 ? 's' : '') +
+      ' · ' + near + ' presque · ' + ko + ' ratée' + (ko > 1 ? 's' : '') +
+      ' — meilleure série : ' + best + ' ✓</div>';
+  }
+  function ficheMarkdown(f) {
+    return '# Fiche : ' + f.topic + '\nNiveau : ' + f.level + '\nCréée le ' + ficheDateLabel(f) + ' avec Prism AI\n\n---\n\n' + f.content + '\n';
+  }
+  function downloadFicheMd(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    try {
+      var blob = new Blob([ficheMarkdown(f)], { type: 'text/markdown;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      var slug = String(f.topic || 'fiche').toLowerCase().replace(/[^a-z0-9À-ÿ]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'fiche';
+      a.download = 'fiche-' + slug + '.md';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast('✅ Fiche exportée en .md !');
+    } catch (eMd) { copyFicheText(ficheMarkdown(f)); }
+  }
 
   function startTraining(id) {
     var f = ficheById(id);
@@ -3845,7 +3896,11 @@
       toast('⚠️ Correction vide — réessaie.');
       return;
     }
-    if (fb) fb.innerHTML = prismRaysHtml(out, false);
+    var verdict = 'ko';
+    if (out.indexOf('✅') === 0) verdict = 'ok';
+    else if (out.indexOf('🟡') === 0) verdict = 'near';
+    saveTrainingScore(f.id, verdict);
+    if (fb) fb.innerHTML = prismRaysHtml(out, false) + trainingStatsLine(f.id);
   }
 
   function bindVoiceMode() {
