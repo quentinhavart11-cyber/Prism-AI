@@ -2655,6 +2655,7 @@
       '<button class="chip" type="button" data-fiche-share="' + f.id + '" aria-label="Partager cette fiche">📤 Partager</button>' +
       '<button class="chip expose-speak" type="button" data-fiche-speak="' + f.id + '" aria-label="' + EC_LABEL + 'couter cette fiche">' + SPK_LABEL + ' ' + EC_LABEL + 'couter</button>' +
       '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
+      '<button class="chip" type="button" data-fiche-flash="' + f.id + '" aria-label="Réviser avec des flashcards">🃏 Flashcards</button>' +
       '<button class="chip" type="button" data-fiche-deepen="' + f.id + '">🧠 Approfondir</button>' +
       '<button class="chip" type="button" data-fiche-print="' + f.id + '">🖨️ Imprimer / PDF</button>' +
       '<button class="chip" type="button" data-fiche-del="' + f.id + '">🗑️ Supprimer</button>' +
@@ -3082,6 +3083,8 @@
       if (mdBtn) { downloadFicheMd(mdBtn.getAttribute('data-fiche-md')); return; }
       var trainBtn = e.target.closest('[data-fiche-train]');
       if (trainBtn) { startTraining(trainBtn.getAttribute('data-fiche-train')); return; }
+      var flashBtn = e.target.closest('[data-fiche-flash]');
+      if (flashBtn) { openFlashcards(flashBtn.getAttribute('data-fiche-flash')); return; }
       var deepenBtn = e.target.closest('[data-fiche-deepen]');
       if (deepenBtn) { deepenFiche(deepenBtn.getAttribute('data-fiche-deepen')); return; }
       var renameBtn = e.target.closest('[data-fiche-rename]');
@@ -3376,6 +3379,7 @@
     var trainingReplay = $('btn-training-replay');
     if (trainingReplay) trainingReplay.addEventListener('click', speakTrainingQuestion);
     bindTrainingVoice();
+    bindFlashcards();
     var ficheSearchEl = $('fiche-search');
     if (ficheSearchEl) ficheSearchEl.addEventListener('input', renderRevisions);
     var ficheCatsEl = $('fiche-cats');
@@ -5238,6 +5242,8 @@
       '<button class="chip" type="button" data-eact="print" aria-label="Imprimer cet expos\u00e9 en PDF">\ud83d\udda8\ufe0f Imprimer</button>' +
       '<button class="chip" type="button" data-eact="share" aria-label="Partager cet expos\u00e9">\ud83d\udce4 Partager</button>' +
       '<button class="chip" type="button" data-eact="eval" aria-label="\u00c9valuer mon oral">\ud83d\udcca \u00c9valuer</button>' +
+      '<button class="chip" type="button" data-eact="more" aria-label="Ajouter 3 diapositives">➕ Ajouter 3 diapos</button>' +
+      '<button class="chip" type="button" data-eact="evals" aria-label="Voir l historique des évaluations">📜 Historique</button>' +
       '<button class="chip" type="button" data-eact="html">🌐 Diaporama</button>' +
       '<button class="chip" type="button" data-eact="md">📄 Texte (.md)</button>' +
       '<button class="chip" type="button" data-eact="del">🗑️ Supprimer</button>' +
@@ -5335,6 +5341,8 @@
         else if (act === 'print') { printExpose(id); }
         else if (act === 'share') { shareExpose(id); }
         else if (act === 'eval') { evaluateOral(id); }
+        else if (act === 'more') { extendExpose(id); }
+        else if (act === 'evals') { showEvalHistory(id); }
         else if (act === 'regen') { regenerateExpose(id); }
         else if (act === 'pptx') { downloadExposePptx(id); }
         else if (act === 'html') { downloadExposeHtml(id); }
@@ -5570,12 +5578,212 @@
     if (!out) { toast('\u26a0\ufe0f \u00c9valuation vide \u2014 r\u00e9essaie.'); return; }
     var list = loadExposes();
     for (var i = 0; i < list.length; i++) {
-      if (list[i].id === id) list[i].lastEval = { text: out, ts: Date.now() };
+      if (list[i].id === id) {
+        if (!list[i].evals) list[i].evals = [];
+        if (list[i].lastEval && list[i].lastEval.text) list[i].evals.push(list[i].lastEval);
+        list[i].evals.push({ text: out, ts: Date.now() });
+        if (list[i].evals.length > 10) list[i].evals = list[i].evals.slice(-10);
+        list[i].lastEval = { text: out, ts: Date.now() };
+      }
     }
     saveExposes(list);
     if (status) { status.innerHTML = prismRaysHtml(out, false); status.classList.remove('hidden'); }
     renderExposeViewer();
     toast('\ud83d\udcca Oral \u00e9valu\u00e9 !');
+  }
+
+  var EXTEND_SYSTEM = 'Tu enrichis un exposé scolaire existant avec du contenu nouveau, jamais répété. Renvoie UNIQUEMENT le JSON des nouvelles diapositives, sans texte autour ni bloc de code. Format exact : {"slides":[{"title":"titre court","icon":"UN SEUL émoji en lien avec le contenu","bullets":["3 à 5 points concrets avec dates, chiffres ou noms propres"],"notes":"3 à 5 phrases naturelles, prêtes à dire à l oral"}]}';
+
+  var extendBusy = false;
+
+  async function extendExpose(id) {
+    if (extendBusy) return;
+    var e = exposeById(id);
+    if (!e || !SL.isValidDeck(e.deck)) return;
+    extendBusy = true;
+    var status = $('expose-status');
+    if (status) {
+      status.textContent = '➕ Prism écrit 3 diapos en plus…';
+      status.classList.remove('hidden');
+      if (status.scrollIntoView) status.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: EXTEND_SYSTEM },
+          { role: 'user', content: 'Voici mon exposé :\n\n' + SL.deckToMarkdown(e.deck) + '\n\nAjoute exactement 3 diapositives SUPPLÉMENTAIRES qui approfondissent le sujet (détails, exemples, dates, anecdotes, ce qui va plus loin). Ne répète rien de ce qui existe déjà.' }
+        ],
+        temperature: 0.6,
+        signal: null,
+        onDelta: function (chunk) { out += chunk; }
+      });
+    } catch (eExt) {
+      extendBusy = false;
+      if (status) status.classList.add('hidden');
+      toast('⚠️ Le moteur gratuit n\u2019a pas répondu — réessaie dans ~30 secondes.');
+      return;
+    }
+    extendBusy = false;
+    if (status) status.classList.add('hidden');
+    var parsed = SL.parseDeck(out);
+    if (!SL.isValidDeck(parsed) || !parsed.slides.length) { toast('⚠️ Ajout raté — réessaie.'); return; }
+    var added = parsed.slides.slice(0, 3);
+    var list = loadExposes();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) {
+        var slides = list[i].deck.slides;
+        var last = slides.length ? slides[slides.length - 1] : null;
+        var insertAt = (last && last.title === 'À retenir') ? slides.length - 1 : slides.length;
+        for (var k = 0; k < added.length; k++) slides.splice(insertAt + k, 0, added[k]);
+      }
+    }
+    saveExposes(list);
+    if (exposeViewer.id === id) {
+      var fresh = exposeById(id);
+      if (fresh && SL.isValidDeck(fresh.deck)) { exposeViewer.deck = fresh.deck; exposeViewer.idx = Math.max(0, fresh.deck.slides.length - 4); }
+    }
+    renderExposeViewer();
+    renderExposeList();
+    toast('✅ ' + added.length + ' nouvelles diapos ajoutées !');
+  }
+
+  var FLASH_SYSTEM = 'Tu crées des flashcards de révision à partir d une fiche. Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"cards":[{"q":"question courte et précise","a":"réponse claire en une ou deux phrases"}]} — exactement 8 cartes qui couvrent l essentiel (définitions, dates, chiffres, causes et conséquences).';
+
+  var flashBusy = false;
+  var flash = { ficheId: '', cards: [], idx: 0, back: false };
+
+  async function generateFlashcards(id) {
+    if (flashBusy) return;
+    var f = ficheById(id);
+    if (!f) return;
+    flashBusy = true;
+    var panel = $('flashcards-panel');
+    var sub = $('flashcards-sub');
+    var cardEl = $('flashcards-card');
+    if (panel) panel.classList.remove('hidden');
+    if (sub) sub.textContent = '🃏 Prism prépare tes flashcards…';
+    if (cardEl) cardEl.textContent = '⏳ Génération en cours…';
+    try { if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (eScr) {}
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: FLASH_SYSTEM },
+          { role: 'user', content: 'Matière : ' + (f.level || '') + '\nSujet : ' + f.topic + '\n\nContenu de référence :\n' + f.content + '\n\nCrée 8 flashcards questions/réponses.' }
+        ],
+        temperature: 0.4,
+        signal: null,
+        onDelta: function (chunk) { out += chunk; }
+      });
+    } catch (eFl) {
+      flashBusy = false;
+      closeFlashcards();
+      toast('⚠️ Le moteur gratuit n\u2019a pas répondu — réessaie dans ~30 secondes.');
+      return;
+    }
+    flashBusy = false;
+    var cards = null;
+    try {
+      var s = out.indexOf('{');
+      var t = out.lastIndexOf('}');
+      if (s !== -1 && t > s) cards = JSON.parse(out.slice(s, t + 1));
+    } catch (eJson) { cards = null; }
+    var clean = [];
+    if (cards && cards.cards && cards.cards.length) {
+      for (var i = 0; i < cards.cards.length && clean.length < 12; i++) {
+        var c = cards.cards[i];
+        var q = String(c && c.q ? c.q : '').trim();
+        var a = String(c && c.a ? c.a : '').trim();
+        if (q && a) clean.push({ q: q, a: a });
+      }
+    }
+    if (!clean.length) { closeFlashcards(); toast('⚠️ Flashcards ratées — réessaie.'); return; }
+    var list = loadFiches();
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].id === id) list[j].flashcards = clean;
+    }
+    saveFiches(list);
+    openFlashcardsView(id, clean);
+    toast('🃏 ' + clean.length + ' flashcards prêtes !');
+  }
+
+  function openFlashcards(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    if (f.flashcards && f.flashcards.length) { openFlashcardsView(id, f.flashcards); return; }
+    generateFlashcards(id);
+  }
+
+  function openFlashcardsView(id, cards) {
+    flash.ficheId = id;
+    flash.cards = cards || [];
+    flash.idx = 0;
+    flash.back = false;
+    var f = ficheById(id);
+    var panel = $('flashcards-panel');
+    if (panel) panel.classList.remove('hidden');
+    var sub = $('flashcards-sub');
+    if (sub) sub.textContent = '🃏 Flashcards : ' + (f ? f.topic : '') + ' — touche la carte pour voir la réponse.';
+    renderFlashcards();
+    try { if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (eScr2) {}
+  }
+
+  function renderFlashcards() {
+    var cardEl = $('flashcards-card');
+    var pos = $('flashcards-pos');
+    if (!cardEl || !flash.cards.length) return;
+    var c = flash.cards[flash.idx];
+    cardEl.className = 'flashcard' + (flash.back ? ' flashcard--back' : '');
+    cardEl.innerHTML = flash.back
+      ? '<div class="flashcard-a">' + H.escapeHtml(c.a) + '</div>'
+      : '<div class="flashcard-q">' + H.escapeHtml(c.q) + '</div>';
+    if (pos) pos.textContent = (flash.idx + 1) + ' / ' + flash.cards.length;
+  }
+
+  function closeFlashcards() {
+    flash.ficheId = '';
+    flash.cards = [];
+    flash.idx = 0;
+    flash.back = false;
+    var panel = $('flashcards-panel');
+    if (panel) panel.classList.add('hidden');
+  }
+
+  function bindFlashcards() {
+    var panel = $('flashcards-panel');
+    if (!panel || panel.getAttribute('data-flash-bound')) return;
+    panel.setAttribute('data-flash-bound', '1');
+    panel.addEventListener('click', function (ev) {
+      var prev = ev.target.closest('#btn-flash-prev');
+      if (prev) { flash.back = false; flash.idx = (flash.idx - 1 + flash.cards.length) % Math.max(1, flash.cards.length); renderFlashcards(); return; }
+      var next = ev.target.closest('#btn-flash-next');
+      if (next) { flash.back = false; flash.idx = (flash.idx + 1) % Math.max(1, flash.cards.length); renderFlashcards(); return; }
+      var close = ev.target.closest('#btn-flash-close');
+      if (close) { closeFlashcards(); return; }
+      if (ev.target.closest('.flashcard')) { flash.back = !flash.back; renderFlashcards(); }
+    });
+  }
+
+  function showEvalHistory(id) {
+    var e = exposeById(id);
+    if (!e) return;
+    var status = $('expose-status');
+    if (!status) return;
+    var evals = e.evals || (e.lastEval && e.lastEval.text ? [{ text: e.lastEval.text, ts: e.lastEval.ts }] : []);
+    if (!evals.length) {
+      status.textContent = '📜 Aucune évaluation pour le moment — appuie d\u2019abord sur 📊 Évaluer.';
+      status.classList.remove('hidden');
+      return;
+    }
+    var html = '';
+    for (var i = evals.length - 1; i >= 0; i--) {
+      var d = evals[i].ts ? new Date(evals[i].ts) : null;
+      var when = d ? d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+      html += '<div class="expose-eval-item"><div class="expose-eval-when">' + H.escapeHtml(when) + '</div>' + prismRaysHtml(String(evals[i].text || ''), false) + '</div>';
+    }
+    status.innerHTML = '<div class="expose-eval-list">' + html + '</div>';
+    status.classList.remove('hidden');
   }
 
   function exportAllFichesMd() {
