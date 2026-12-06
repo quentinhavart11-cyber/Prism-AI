@@ -3774,3 +3774,13 @@ body.preview-open .scroll-down { visibility: hidden; }
   background: rgba(var(--accent-rgb), 0.12);
 }
 .cr-badge--streak { border-color: rgba(255, 150, 40, 0.45); color: #ff9c2e; background: rgba(255, 150, 40, 0.1); }
+.training-quiz-progress { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: center; }
+.training-quiz-done {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
+  background: rgba(var(--accent-rgb), 0.08);
+  font-size: 14px;
+  text-align: center;
+}

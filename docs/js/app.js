@@ -3030,6 +3030,10 @@
     bindFicheCard($('fiches-list'));
     var trainingAsk = $('btn-training-ask');
     if (trainingAsk) trainingAsk.addEventListener('click', askTrainingQuestion);
+    var trainingQuizBtn = $('btn-training-quiz');
+    if (trainingQuizBtn) trainingQuizBtn.addEventListener('click', startTrainingQuiz);
+    var exportFichesMdBtn = $('btn-export-fiches-md');
+    if (exportFichesMdBtn) exportFichesMdBtn.addEventListener('click', exportAllFichesMd);
     var trainingReplay = $('btn-training-replay');
     if (trainingReplay) trainingReplay.addEventListener('click', speakTrainingQuestion);
     bindTrainingVoice();
@@ -4290,7 +4294,7 @@
     } catch (ePrintC) { cleanupConv(); toast('Impression indisponible ici.'); }
   }
 
-  var training = { fiche: null, question: '', busy: false };
+  var training = { fiche: null, question: '', busy: false, quiz: null };
 
   function speakTrainingQuestion() {
     try {
@@ -4436,6 +4440,7 @@
     if (!f) return;
     training.fiche = f;
     training.question = '';
+    training.quiz = null;
     var panel = $('training-panel');
     if (!panel) return;
     panel.classList.remove('hidden');
@@ -4451,6 +4456,39 @@
     if (check) check.classList.add('hidden');
     try { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScroll) {}
     askTrainingQuestion();
+  }
+
+  function startTrainingQuiz() {
+    var f = training.fiche;
+    if (!f) { toast('Ouvre d’abord une fiche puis lance le quiz.'); return; }
+    if (training.busy) return;
+    training.quiz = { total: 5, done: 0, ok: 0 };
+    var sub = $('training-sub');
+    if (sub) sub.textContent = '🏁 Quiz de 5 questions sur « ' + f.topic + ' » — réponds à chaque question, le bilan arrive à la fin.';
+    askTrainingQuestion();
+  }
+
+  function exportAllFichesMd() {
+    var list = loadFiches();
+    if (!list.length) { toast('Génère d’abord une fiche à exporter.'); return; }
+    try {
+      var md = '# Mes fiches de révision — Prism AI\n\n';
+      for (var i = 0; i < list.length; i++) {
+        md += '---\n\n' + ficheMarkdown(list[i]) + '\n';
+      }
+      var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      var d = new Date();
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      a.download = 'prism-fiches-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.md';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast('✅ ' + list.length + ' fiche' + (list.length > 1 ? 's' : '') + ' exportée' + (list.length > 1 ? 's' : '') + ' en .md !');
+    } catch (eExp) { toast('⚠️ Export impossible — réessaie.'); }
   }
 
   async function askTrainingQuestion() {
@@ -4544,6 +4582,23 @@
     saveTrainingScore(f.id, verdict);
     updateTrainingStreak();
     if (fb) fb.innerHTML = prismRaysHtml(out, false) + trainingStatsLine(f.id);
+    if (training.quiz) {
+      var quiz = training.quiz;
+      quiz.done++;
+      if (verdict === 'ok') quiz.ok++;
+      if (quiz.done >= quiz.total) {
+        var finalScore = quiz.ok;
+        var praise = finalScore >= 4 ? 'Excellent ! 🏆' : (finalScore >= 2 ? 'Bien joué ! 👍' : 'Continue, ça rentre ! 💪');
+        if (fb) fb.innerHTML += '<div class="training-quiz-done">🏁 Quiz terminé : <strong>' + finalScore + '/' + quiz.total + '</strong> correctes — ' + praise + '</div>';
+        training.quiz = null;
+        var sub = $('training-sub');
+        if (sub) sub.textContent = 'Quiz terminé — relance « Poser une question » ou un nouveau quiz quand tu veux.';
+        toast('🏁 Quiz terminé : ' + finalScore + '/' + quiz.total + '.');
+      } else {
+        if (fb) fb.innerHTML += '<div class="training-quiz-progress">🏁 Question ' + (quiz.done + 1) + ' sur ' + quiz.total + '</div>';
+        setTimeout(function () { askTrainingQuestion(); }, 2500);
+      }
+    }
   }
 
   function bindVoiceMode() {

@@ -2473,6 +2473,22 @@ test('v156 : guide a jour + imprimer toutes les fiches', () => {
   assert.ok(app.includes("$('btn-print-fiches')"), 'branchement du bouton Tout imprimer');
 });
 
+test('v156 : quiz de 5 questions + export .md de toutes les fiches', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(app.includes('function startTrainingQuiz'), 'lancement du quiz de 5');
+  assert.ok(app.includes("training.quiz = { total: 5, done: 0, ok: 0 }"), 'etat du quiz initialise');
+  assert.ok(app.includes('training.quiz = null;'), 'quiz reinitialise quand on change de fiche');
+  assert.ok(app.includes('training-quiz-done'), 'bilan final du quiz affiche');
+  assert.ok(app.includes('training-quiz-progress'), 'progression du quiz affichee');
+  assert.ok(html.includes('btn-training-quiz'), 'bouton Quiz de 5 dans le panneau entrainement');
+  assert.ok(app.includes('function exportAllFichesMd'), 'export .md de toutes les fiches');
+  assert.ok(html.includes('btn-export-fiches-md'), 'bouton Tout en .md dans la vue Fiches');
+  assert.ok(css.includes('.training-quiz-done'), 'style du bilan de quiz');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
