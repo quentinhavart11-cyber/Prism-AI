@@ -2399,7 +2399,7 @@
       fontChips.innerHTML = fontHtml;
     }
 
-    var statsEl = $('stats-line');
+    var statsEl = $('stats-detail');
     if (statsEl) {
       var stats = S.getStats();
       statsEl.textContent = stats.conversations + ' conversation' + (stats.conversations > 1 ? 's' : '') +
