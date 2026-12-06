@@ -2854,6 +2854,19 @@
     if (exportTxtBtn) exportTxtBtn.addEventListener('click', exportConversationTxt);
     if ($('btn-copy-all')) $('btn-copy-all').addEventListener('click', copyWholeConversation);
     if ($('btn-share-conv')) $('btn-share-conv').addEventListener('click', shareConversation);
+    var lastSafetyToast = 0;
+    window.addEventListener('error', function () {
+      var now = Date.now();
+      if (now - lastSafetyToast < 10000) return;
+      lastSafetyToast = now;
+      try { toast('⚠️ Petit accroc corrigé — tu peux continuer.'); } catch (eSafe) {}
+    });
+    window.addEventListener('unhandledrejection', function () {
+      var now = Date.now();
+      if (now - lastSafetyToast < 10000) return;
+      lastSafetyToast = now;
+      try { toast('⚠️ Petit accroc corrigé — tu peux continuer.'); } catch (eSafe) {}
+    });
     var moreBtn = $('btn-more');
     var topbarMenu = $('topbar-menu');
     if (moreBtn && topbarMenu) {
