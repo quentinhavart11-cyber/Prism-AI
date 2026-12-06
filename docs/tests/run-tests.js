@@ -2619,6 +2619,7 @@ test('v164 : ton logo sans fond noir + chat vide reparable (scroll et tactile)',
   const closes = (seg.match(/<\/div>/g) || []).length;
   assert.ok(opens > closes, 'chat-empty ne se ferme plus trop tot (structure DOM reparee)');
   assert.ok(/hero-prism"[\s\S]{0,200}?<\/div>\n\s*<h2 class="hero-title"/.test(html), 'hero-prism ferme proprement avant le titre');
+  assert.ok((html.match(/<div/g) || []).length === (html.match(/<\/div>/g) || []).length, 'equilibre global des div dans index (aucun conteneur perdu)');
 });
 
 console.log('\n========================================');
