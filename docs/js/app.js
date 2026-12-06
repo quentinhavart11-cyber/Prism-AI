@@ -2843,6 +2843,8 @@
     bindFicheCard($('fiches-list'));
     var trainingAsk = $('btn-training-ask');
     if (trainingAsk) trainingAsk.addEventListener('click', askTrainingQuestion);
+    var trainingReplay = $('btn-training-replay');
+    if (trainingReplay) trainingReplay.addEventListener('click', speakTrainingQuestion);
     bindTrainingVoice();
     var ficheSearchEl = $('fiche-search');
     if (ficheSearchEl) ficheSearchEl.addEventListener('input', renderRevisions);
@@ -4052,6 +4054,17 @@
   }
 
   var training = { fiche: null, question: '', busy: false };
+
+  function speakTrainingQuestion() {
+    try {
+      if (!window.speechSynthesis || !training.question) return;
+      window.speechSynthesis.cancel();
+      var utter = new SpeechSynthesisUtterance(training.question);
+      utter.lang = 'fr-FR';
+      utter.rate = 1;
+      window.speechSynthesis.speak(utter);
+    } catch (eSpeakQ) {}
+  }
   var TRAINING_SCORES_KEY = 'prism-training-scores-v1';
   function loadTrainingScores() {
     try {
@@ -4212,6 +4225,9 @@
       return;
     }
     if (q) q.textContent = '❓ ' + training.question;
+    speakTrainingQuestion();
+    var replayBtn = $('btn-training-replay');
+    if (replayBtn) replayBtn.classList.remove('hidden');
     var ans = $('training-answer');
     var check = $('btn-training-check');
     if (ans) { ans.classList.remove('hidden'); ans.value = ''; }
