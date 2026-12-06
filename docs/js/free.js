@@ -12,7 +12,7 @@
   var HOST = 'https://text.pollinations.ai';
   var MODEL = 'openai';
   var MODEL_CHAIN = ['openai', 'openai-fast', 'openai'];
-  var CODE_MODEL_CHAIN = ['qwen-coder', 'openai-large', 'openai'];
+  var CODE_MODEL_CHAIN = ['openai-large', 'qwen-coder', 'openai'];
   var KNOWLEDGE_MODEL_CHAIN = ['openai-large', 'openai', 'openai-fast'];
   var FAST_MODEL_CHAIN = ['openai-fast', 'openai', 'openai-fast'];
   function chainModel(i) { return MODEL_CHAIN[Math.max(0, Math.min(i, MODEL_CHAIN.length - 1))] || MODEL; }

@@ -1075,6 +1075,7 @@
     'états de jeu clairs (menu / jeu / pause / game-over), contrôles tactiles (joystick virtuel ou boutons) ET clavier, gestion du redimensionnement, sons courts via WebAudio (aucun fichier externe). ' +
     '(3) ROBUSTESSE : aucune variable non d\u00e9clar\u00e9e, aucune ressource distante, aucune erreur au d\u00e9marrage ; le jeu doit marcher du premier coup, m\u00eame hors ligne. ' +
     '(4) AUTO-CONTR\u00d4LE : avant de livrer, relis tout ton code comme un ex\u00e9cuteur strict \u2014 v\u00e9rifie que chaque variable est d\u00e9clar\u00e9e, chaque fonction appel\u00e9e existe, chaque balise est ferm\u00e9e, et corrige avant d\'envoyer. ' +
+    '(5) LIVRABLE FINI : \u00ab use strict \u00bb en JS, z\u00e9ro erreur à la console, jouable 2 minutes sans bug bloquant, meilleur score sauvegard\u00e9 (localStorage), difficult\u00e9 progressive bien dos\u00e9e, effets de juice (particules, flash, secousse d\u2019\u00e9cran) et \u00e9cran titre soign\u00e9. ' +
     'Mets tout le code dans un seul bloc de code ferm\u00e9 avec le langage, puis explique en 2 phrases maximum APR\u00c8S le bloc.';
 
   var GAME_DIRECTIVES = ' NIVEAU JEU (qualit\u00e9 maximale exig\u00e9e, digne d\'une vraie app) : gameplay complet et \u00c9QUILIBR\u00c9 d\u00e8s la premi\u00e8re seconde \u2014 ' +
@@ -2525,6 +2526,7 @@
 
   var FICHES_KEY = 'prism-fiches-v1';
   var ficheBusy = false;
+  var planBusy = false;
 
   var ficheCatFilter = 'all';
   var ficheSortMode = 'recent';
@@ -2673,6 +2675,121 @@
     });
     grid.innerHTML = list.map(ficheMiniHtml).join('');
   }
+  var lastPlanText = '';
+  async function scanCourseToFiche(file) {
+    if (ficheBusy || !file) return;
+    var topicEl = $('fiche-topic');
+    var topic = topicEl ? topicEl.value.trim() : '';
+    var level = currentFicheLevel();
+    ficheBusy = true;
+    var btn = $('btn-fiche-generate');
+    var scanBtn = $('btn-fiche-scan');
+    if (btn) btn.disabled = true;
+    if (scanBtn) scanBtn.disabled = true;
+    var status = $('fiche-status');
+    var result = $('fiche-result');
+    if (status) { status.classList.remove('hidden'); status.textContent = '\ud83d\udcf8 Prism lit ta photo de cours\u2026 (20 \u00e0 60 s)'; }
+    if (result) { result.classList.add('hidden'); result.innerHTML = ''; }
+    var reader = new FileReader();
+    reader.onerror = function () {
+      ficheBusy = false;
+      if (btn) btn.disabled = false;
+      if (scanBtn) scanBtn.disabled = false;
+      if (status) status.classList.add('hidden');
+      toast('\u26a0\ufe0f Impossible de lire cette image.');
+    };
+    reader.onload = async function () {
+      var dataUrl = String(reader.result || '');
+      var out = '';
+      try {
+        await F.streamFree({
+          messages: [
+            { role: 'system', content: FICHE_SYSTEM },
+            { role: 'user', content: [
+              { type: 'text', text: 'Voici une photo de mon cours' + (topic ? ' sur : ' + topic : '') + '. Lis le contenu de la photo (m\u00eame manuscrit), puis cr\u00e9e une fiche de r\u00e9vision compl\u00e8te \u00e0 partir de CE contenu, en respectant exactement les sections demand\u00e9es. Niveau scolaire : ' + level + '.' },
+              { type: 'image_url', image_url: { url: dataUrl } }
+            ] }
+          ],
+          temperature: 0.3,
+          signal: null,
+          onDelta: function (chunk) {
+            out += chunk;
+            if (status) status.textContent = '\ud83d\udcf8 Lecture et r\u00e9daction\u2026 ' + out.length + ' caract\u00e8res';
+          },
+        });
+      } catch (eScan) {
+        ficheBusy = false;
+        if (btn) btn.disabled = false;
+        if (scanBtn) scanBtn.disabled = false;
+        if (status) status.classList.add('hidden');
+        toast('\u26a0\ufe0f Le moteur n\u2019a pas r\u00e9ussi \u00e0 lire la photo \u2014 r\u00e9essaie avec une photo plus nette.');
+        return;
+      }
+      ficheBusy = false;
+      if (btn) btn.disabled = false;
+      if (scanBtn) scanBtn.disabled = false;
+      if (status) status.classList.add('hidden');
+      out = String(out || '').trim();
+      if (!out || out.length < 40) { toast('\u26a0\ufe0f Photo illisible \u2014 rapproche-toi et r\u00e9essaie.'); return; }
+      if (!topic) {
+        var firstLine = out.split('\n')[0].replace(/^#+\s*/, '').replace(/[^\w\u00c0-\u017f ]/g, ' ').trim();
+        topic = firstLine.slice(0, 60) || 'Cours scann\u00e9';
+      }
+      var fiche = { id: 'f' + Date.now().toString(36), topic: topic, level: level, cat: detectFicheCat(topic), content: out, createdAt: Date.now() };
+      var list = loadFiches();
+      list.unshift(fiche);
+      saveFiches(list);
+      if (topicEl) topicEl.value = '';
+      if (result) { result.classList.remove('hidden'); result.innerHTML = ficheCardHtml(fiche); }
+      renderRevisions();
+      buzz(8);
+      toast('\ud83d\udcf8 Cours scann\u00e9 \u2014 fiche cr\u00e9\u00e9e !');
+    };
+    reader.readAsDataURL(file);
+  }
+  async function buildRevisionPlan() {
+    if (planBusy) return;
+    var list = loadFiches();
+    if (!list.length) { toast('G\u00e9n\u00e8re d\u2019abord une fiche pour avoir un plan.'); return; }
+    planBusy = true;
+    var btn = $('btn-revision-plan');
+    if (btn) btn.disabled = true;
+    var status = $('fiche-status');
+    var result = $('fiche-result');
+    if (status) { status.classList.remove('hidden'); status.textContent = '\ud83d\udcc5 Prism pr\u00e9pare ton plan de r\u00e9vision\u2026 (15 \u00e0 60 s)'; }
+    var topics = [];
+    for (var i = 0; i < list.length && topics.length < 15; i++) { topics.push(list[i].topic + ' (' + list[i].level + ')'); }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: 'Tu es un coach de r\u00e9vision. Cr\u00e9e un plan de r\u00e9vision sur 3 jours \u00e0 partir de la liste de chapitres donn\u00e9e. Format : \u00ab ## Jour 1 \u00bb, \u00ab ## Jour 2 \u00bb, \u00ab ## Jour 3 \u00bb avec sous chaque jour 2 ou 3 puces courtes (quoi r\u00e9viser, quelle fiche ouvrir, quel exercice faire). Termine par une section \u00ab ## \ud83d\udca1 Conseil du coach \u00bb de 2 phrases. R\u00e9ponds en fran\u00e7ais, sans introduction.' },
+          { role: 'user', content: 'Mes chapitres \u00e0 r\u00e9viser :\n- ' + topics.join('\n- ') }
+        ],
+        temperature: 0.5,
+        signal: null,
+        onDelta: function (chunk) { out += chunk; if (status) status.textContent = '\ud83d\udcc5 Plan en cours\u2026 ' + out.length + ' caract\u00e8res'; }
+      });
+    } catch (ePlan) {
+      planBusy = false;
+      if (btn) btn.disabled = false;
+      if (status) status.classList.add('hidden');
+      toast('\u26a0\ufe0f Le moteur gratuit n\u2019a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
+      return;
+    }
+    planBusy = false;
+    if (btn) btn.disabled = false;
+    if (status) status.classList.add('hidden');
+    out = String(out || '').trim();
+    if (!out) { toast('\u26a0\ufe0f Plan vide \u2014 r\u00e9essaie.'); return; }
+    lastPlanText = out;
+    if (result) {
+      result.classList.remove('hidden');
+      result.innerHTML = '<article class="fiche-card"><div class="fiche-card-head"><h3 class="fiche-card-title">\ud83d\udcc5 Mon plan de r\u00e9vision</h3><span class="fiche-level-tag">' + new Date().toLocaleDateString('fr-FR') + '</span></div><div class="fiche-card-body">' + prismRaysHtml(out, false) + '</div><div class="fiche-card-actions"><button class="chip" type="button" data-fiche-plan-copy="1">\ud83d\udccb Copier le plan</button></div></article>';
+      try { result.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScroll) {}
+    }
+    buzz(8);
+  }
   function editFiche(id) {
     var f = ficheById(id);
     if (!f) return;
@@ -2807,9 +2924,16 @@
     result.innerHTML = ficheCardHtml(f);
     try { result.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScroll) {}
   }
+  var lastDeletedFiche = null;
+  var undoTimer = null;
   function deleteFiche(id) {
-    if (!confirm('Supprimer cette fiche ?')) return;
-    saveFiches(loadFiches().filter(function (f) { return f.id !== id; }));
+    var list = loadFiches();
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) { idx = i; break; } }
+    if (idx === -1) return;
+    lastDeletedFiche = { fiche: list[idx], index: idx };
+    list.splice(idx, 1);
+    saveFiches(list);
     if (training.fiche && training.fiche.id === id) {
       training.fiche = null;
       var panel = $('training-panel');
@@ -2821,7 +2945,32 @@
       result.innerHTML = '';
     }
     renderRevisions();
-    toast('Fiche supprim\u00e9e.');
+    showUndoBar('\U0001F5D1\ufe0f Fiche supprim\u00e9e.');
+  }
+  function showUndoBar(message) {
+    var bar = $('undo-bar');
+    if (!bar) { toast(message); return; }
+    var msg = $('undo-msg');
+    if (msg) msg.textContent = message;
+    bar.classList.remove('hidden');
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndoBar, 6000);
+  }
+  function hideUndoBar() {
+    var bar = $('undo-bar');
+    if (bar) bar.classList.add('hidden');
+    lastDeletedFiche = null;
+  }
+  function undoDeleteFiche() {
+    if (!lastDeletedFiche) { hideUndoBar(); return; }
+    var list = loadFiches();
+    var idx = Math.min(lastDeletedFiche.index, list.length);
+    list.splice(idx, 0, lastDeletedFiche.fiche);
+    saveFiches(list);
+    renderRevisions();
+    hideUndoBar();
+    buzz(8);
+    toast('\u2705 Fiche r\u00e9tablie.');
   }
   function bindFicheCard(root) {
     if (!root || root.dataset.ficheBound === '1') return;
@@ -2848,6 +2997,8 @@
       if (deepenBtn) { deepenFiche(deepenBtn.getAttribute('data-fiche-deepen')); return; }
       var renameBtn = e.target.closest('[data-fiche-rename]');
       if (renameBtn) { renameFiche(renameBtn.getAttribute('data-fiche-rename')); return; }
+      var planCopy = e.target.closest('[data-fiche-plan-copy]');
+      if (planCopy) { copyFicheText(lastPlanText || ''); return; }
       var editBtn = e.target.closest('[data-fiche-edit]');
       if (editBtn) { editFiche(editBtn.getAttribute('data-fiche-edit')); return; }
       var editSave = e.target.closest('[data-fiche-edit-save]');
@@ -3091,6 +3242,20 @@
       renderRevisions();
     });
     var ficheSortEl = $('fiche-sort');
+    var ficheScanBtn = $('btn-fiche-scan');
+    var ficheScanInput = $('fiche-scan-input');
+    if (ficheScanBtn && ficheScanInput) {
+      ficheScanBtn.addEventListener('click', function () { ficheScanInput.click(); });
+      ficheScanInput.addEventListener('change', function () {
+        var file = ficheScanInput.files && ficheScanInput.files[0];
+        ficheScanInput.value = '';
+        if (file) scanCourseToFiche(file);
+      });
+    }
+    var planBtn = $('btn-revision-plan');
+    if (planBtn) planBtn.addEventListener('click', buildRevisionPlan);
+    var undoBtn = $('btn-undo-fiche');
+    if (undoBtn) undoBtn.addEventListener('click', undoDeleteFiche);
     var printFichesBtn = $('btn-print-fiches');
     if (printFichesBtn) printFichesBtn.addEventListener('click', printAllFiches);
     if (ficheSortEl) ficheSortEl.addEventListener('click', function (e) {
@@ -4577,6 +4742,7 @@
     var ans = $('training-answer');
     var check = $('btn-training-check');
     if (ans) { ans.classList.remove('hidden'); ans.value = ''; }
+    try { ans.focus(); } catch (eFocus) {}
     if (check) check.classList.remove('hidden');
     var voiceBtn = $('btn-training-voice');
     if (voiceBtn && (window.SpeechRecognition || window.webkitSpeechRecognition)) voiceBtn.classList.remove('hidden');
