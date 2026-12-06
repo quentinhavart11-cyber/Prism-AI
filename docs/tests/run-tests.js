@@ -2224,7 +2224,7 @@ test('v148 : visionneuse d images, sync multi-onglets, cache de rendu, bouton de
   assert.ok(app.includes("event.target.closest('img.gen-image, img.msg-image')"), 'toucher une image loupe au lieu de telecharger brutalement');
   assert.ok(app.includes('function downloadImage(') && app.includes('downloadImage(dl.getAttribute('), 'telechargement centralise depuis la visionneuse');
   assert.ok(app.includes("window.addEventListener('storage'"), 'les changements d un autre onglet sont suivis (sync multi-onglets)');
-  assert.ok(app.includes("document.title = streaming ?"), 'titre de longlet montre que Prism redige');
+  assert.ok(app.includes("document.title = '\u270d Prism r\u00e9dige\u2026'"), 'titre de longlet montre que Prism redige');
   assert.ok(app.includes('message._bodyHtml') && app.includes('message._bodyKey'), 'cache de rendu des bulles (conversations longues fluides)');
   assert.ok(html.includes('id="btn-update-app"'), 'bouton Mettre a jour Prism dans les reglages');
   assert.ok(app.includes("$('btn-update-app')"), 'bouton de mise a jour branche');
