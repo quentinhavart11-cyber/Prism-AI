@@ -5220,6 +5220,8 @@
       '</div>' +
       (s.notes ? '<div class="expose-oral"><div class="expose-oral-head"><span>🗒️ Notes pour l’oral</span><span class="expose-oral-tools"><span class="expose-time">⏱️ ' + H.escapeHtml(oralDurationLabel(s.notes)) + '</span><button class="chip expose-speak" type="button" data-eact="speak" aria-label="Écouter les notes à voix haute">🔊 Écouter</button></span></div><p>' + H.escapeHtml(s.notes) + '</p></div>' : '') +
       (oralTotalSeconds(d) ? '<div class="expose-total">⏱️ Oral : ' + H.escapeHtml(oralTotalLabel(d)) + '</div>' : '') +
+      exposeEvalLine(exposeViewer.id) +
+      trainingStatsLine('expo-' + exposeViewer.id) +
       '<div class="expose-nav">' +
       '<button class="chip" type="button" data-eact="prev"' + (i === 0 ? ' disabled' : '') + '>◀</button>' +
       '<span class="expose-pos">' + (i + 1) + ' / ' + d.slides.length + '</span>' +
@@ -5235,6 +5237,7 @@
       '<button class="chip" type="button" data-eact="fiche" aria-label="Transformer cet expos\u00e9 en fiche de r\u00e9vision">\ud83d\udcda En faire une fiche</button>' +
       '<button class="chip" type="button" data-eact="print" aria-label="Imprimer cet expos\u00e9 en PDF">\ud83d\udda8\ufe0f Imprimer</button>' +
       '<button class="chip" type="button" data-eact="share" aria-label="Partager cet expos\u00e9">\ud83d\udce4 Partager</button>' +
+      '<button class="chip" type="button" data-eact="eval" aria-label="\u00c9valuer mon oral">\ud83d\udcca \u00c9valuer</button>' +
       '<button class="chip" type="button" data-eact="html">🌐 Diaporama</button>' +
       '<button class="chip" type="button" data-eact="md">📄 Texte (.md)</button>' +
       '<button class="chip" type="button" data-eact="del">🗑️ Supprimer</button>' +
@@ -5331,6 +5334,7 @@
         else if (act === 'fiche') { exposeToFiche(id); }
         else if (act === 'print') { printExpose(id); }
         else if (act === 'share') { shareExpose(id); }
+        else if (act === 'eval') { evaluateOral(id); }
         else if (act === 'regen') { regenerateExpose(id); }
         else if (act === 'pptx') { downloadExposePptx(id); }
         else if (act === 'html') { downloadExposeHtml(id); }
@@ -5395,7 +5399,7 @@
   function startExposeTraining(id) {
     var e = exposeById(id);
     if (!e || !SL.isValidDeck(e.deck)) return;
-    training.fiche = { topic: e.subject, level: e.level || 'College', content: SL.deckToMarkdown(e.deck) };
+    training.fiche = { id: 'expo-' + id, topic: e.subject, level: e.level || 'College', content: SL.deckToMarkdown(e.deck) };
     training.question = '';
     training.quiz = null;
     var panel = $('training-panel');
@@ -5520,6 +5524,58 @@
       window.print();
       setTimeout(cleanup, 1500);
     } catch (ePrint) { cleanup(); toast('Impression indisponible ici.'); }
+  }
+
+  var EVAL_SYSTEM = 'Tu es un professeur bienveillant qui \u00e9value l\u2019oral d\u2019un \u00e9l\u00e8ve \u00e0 partir de son expos\u00e9. R\u00e9ponds en fran\u00e7ais simple, sans titres Markdown, au format exact : NOTE : X/20, puis POINTS FORTS : une phrase, puis \u00c0 AM\u00c9LIORER : 3 conseils courts num\u00e9rot\u00e9s.';
+
+  function exposeEvalLine(id) {
+    var e = exposeById(id);
+    if (!e || !e.lastEval || !e.lastEval.text) return '';
+    var first = String(e.lastEval.text).split('\n')[0].replace(/\s+/g, ' ').trim().slice(0, 80);
+    return '<div class="expose-total">\ud83d\udcca ' + H.escapeHtml(first) + '</div>';
+  }
+
+  var evalBusy = false;
+
+  async function evaluateOral(id) {
+    if (evalBusy) return;
+    var e = exposeById(id);
+    if (!e || !SL.isValidDeck(e.deck)) return;
+    evalBusy = true;
+    var status = $('expose-status');
+    if (status) {
+      status.textContent = '\ud83d\udcca Prism \u00e9value ton oral\u2026';
+      status.classList.remove('hidden');
+      if (status.scrollIntoView) status.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: EVAL_SYSTEM },
+          { role: 'user', content: 'Voici mon expos\u00e9 (diapositives et notes orales) :\n\n' + SL.deckToMarkdown(e.deck) + '\n\n\u00c9value cet oral comme un professeur.' }
+        ],
+        temperature: 0.4,
+        signal: null,
+        onDelta: function (chunk) { out += chunk; }
+      });
+    } catch (eEval) {
+      evalBusy = false;
+      if (status) status.classList.add('hidden');
+      toast('\u26a0\ufe0f Le moteur gratuit n\u2019a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
+      return;
+    }
+    evalBusy = false;
+    out = String(out || '').trim();
+    if (!out) { toast('\u26a0\ufe0f \u00c9valuation vide \u2014 r\u00e9essaie.'); return; }
+    var list = loadExposes();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) list[i].lastEval = { text: out, ts: Date.now() };
+    }
+    saveExposes(list);
+    if (status) { status.innerHTML = prismRaysHtml(out, false); status.classList.remove('hidden'); }
+    renderExposeViewer();
+    toast('\ud83d\udcca Oral \u00e9valu\u00e9 !');
   }
 
   function exportAllFichesMd() {
