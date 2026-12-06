@@ -38,6 +38,7 @@
     lastFailedText: null,
     lastPersistAt: 0,
     attachs: [],
+    renderFrom: 0,
   };
 
   /* ---------- Utilitaires ---------- */
@@ -335,6 +336,34 @@
       actions + quick + '</div>';
   }
 
+  function dayLabel(ts) {
+    try {
+      var d = new Date(ts);
+      var today = new Date();
+      var yest = new Date(Date.now() - 86400000);
+      var same = function (a, b) { return a.getDate() === b.getDate() && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear(); };
+      if (same(d, today)) return 'Aujourd\u2019hui';
+      if (same(d, yest)) return 'Hier';
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+    } catch (eDay) { return ''; }
+  }
+
+  function loadOlderMessages() {
+    var list = $('message-list');
+    if (!list) return;
+    try {
+      state.olderPrevHeight = list.scrollHeight;
+      state.olderPrevTop = list.scrollTop;
+    } catch (ePrev) {
+      state.olderPrevHeight = 0;
+      state.olderPrevTop = 0;
+    }
+    state.renderFrom = Math.max(0, (state.renderFrom || 0) - 80);
+    state.olderJustLoaded = true;
+    renderMessages();
+  }
+
   function renderMessages() {
     var list = $('message-list');
     var emptyEl = $('chat-empty');
@@ -347,14 +376,37 @@
         break;
       }
     }
-    for (var i = 0; i < state.messages.length; i++) {
+    var totalMsgs = state.messages.length;
+    if (typeof state.renderFrom !== 'number' || state.renderFrom < 0 || state.renderFrom > totalMsgs) state.renderFrom = Math.max(0, totalMsgs - 80);
+    if (state.renderFrom > 0) {
+      html = '<div class="older-wrap"><button class="older-btn" type="button" data-older="1">\u2b06\ufe0f Afficher les ' + state.renderFrom + ' messages plus anciens</button></div>';
+    }
+    var lastDayKey = '';
+    for (var i = state.renderFrom; i < state.messages.length; i++) {
       var m = state.messages[i];
       m._index = i;
       m._showQuick = (i === lastAssistant && !state.streaming);
       var isStreamingMessage = state.streaming && i === state.messages.length - 1 && m.role === 'assistant';
+      var dayKey = '';
+      if (m.createdAt) {
+        try {
+          var dm = new Date(m.createdAt);
+          dayKey = dm.getFullYear() + '-' + dm.getMonth() + '-' + dm.getDate();
+        } catch (eDayKey) { dayKey = ''; }
+        if (dayKey && dayKey !== lastDayKey) {
+          html += '<div class="day-sep" role="separator"><span>' + H.escapeHtml(dayLabel(m.createdAt)) + '</span></div>';
+          lastDayKey = dayKey;
+        }
+      }
       html += messageHtml(m, isStreamingMessage);
     }
     list.innerHTML = html;
+    if (state.olderJustLoaded) {
+      state.olderJustLoaded = false;
+      try { list.scrollTop = list.scrollHeight - state.olderPrevHeight + state.olderPrevTop; } catch (eAnchor) {}
+      delete state.olderPrevHeight;
+      delete state.olderPrevTop;
+    }
     if (state.streaming) {
       var streamBody = list.querySelector('.bubble--assistant:last-child .bubble-body');
       if (streamBody) streamBody.setAttribute('data-streaming', '1');
@@ -606,7 +658,13 @@
   }
 
   function flashMessage(msgIndex) {
-    var bubble = document.querySelector('#message-list .bubble[data-msg-index="' + msgIndex + '"]');
+    var sel = '#message-list [data-msg-index="' + msgIndex + '"]';
+    var bubble = document.querySelector(sel);
+    if (!bubble && typeof state.renderFrom === 'number' && msgIndex < state.renderFrom) {
+      state.renderFrom = Math.max(0, msgIndex);
+      renderMessages();
+      bubble = document.querySelector(sel);
+    }
     if (!bubble) return;
     try { bubble.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { bubble.scrollIntoView(); }
     bubble.classList.remove('msg-hit');
@@ -766,6 +824,7 @@
   function openChat(conversation) {
     state.activeId = conversation.id;
     state.messages = S.loadMessages(conversation.id);
+    state.renderFrom = 0;
     sealPendingToolMessage();
     state.streamingText = '';
     state.lastFailedText = null;
@@ -870,7 +929,15 @@
 
   function setStreamingUi(streaming) {
     state.streaming = streaming;
-    try { document.title = streaming ? '\u270d Prism r\u00e9dige\u2026' : 'Prism AI'; } catch (eTitle) { /* ignore */ }
+    try {
+      if (streaming) {
+        document.title = '\u270d Prism r\u00e9dige\u2026';
+      } else if (document.hidden) {
+        document.title = '\u2705 R\u00e9ponse pr\u00eate \u2014 Prism AI';
+      } else {
+        document.title = 'Prism AI';
+      }
+    } catch (eTitle) { /* ignore */ }
     var btn = $('btn-send');
     var input = $('message-input');
     btn.classList.toggle('send-btn--stop', streaming);
@@ -2045,6 +2112,7 @@
     if (lastUserIdx === -1) return;
     var text = state.messages[lastUserIdx].content.trim();
     state.messages = state.messages.slice(0, lastUserIdx + 1);
+    state.renderFrom = 0;
     buzz(8);
     await runTurn(text);
   }
@@ -2110,6 +2178,20 @@
 
   function renderSettings() {
     var settings = S.loadSettings();
+    try {
+      var statsLine = $('stats-line');
+      if (statsLine) {
+        var st = S.getStats();
+        var ficheCount = loadFiches().length;
+        var trainCount = loadTrainingScores().length;
+        statsLine.innerHTML = '<strong>' + st.conversations + '</strong> conversation' + (st.conversations > 1 ? 's' : '') +
+          ' \u00b7 <strong>' + st.messages + '</strong> message' + (st.messages > 1 ? 's' : '') +
+          ' \u00b7 <strong>' + st.words.toLocaleString('fr-FR') + '</strong> mots \u00e9chang\u00e9s' +
+          ' \u00b7 <strong>' + ficheCount + '</strong> fiche' + (ficheCount > 1 ? 's' : '') +
+          ' \u00b7 <strong>' + trainCount + '</strong> entrainement' + (trainCount > 1 ? 's' : '') +
+          ' \u00b7 s\u00e9rie en cours : <strong>' + st.streak + ' jour' + (st.streak > 1 ? 's' : '') + '</strong> \ud83d\udd25';
+      }
+    } catch (eStats) { /* ignore */ }
     var keyInput = $('api-key-input');
     keyInput.value = settings.apiKey;
     updateKeyStatus(settings.apiKey.trim().length > 0);
@@ -2345,6 +2427,7 @@
     return '<button class="fiche-mini" type="button" data-fiche-open="' + f.id + '">' +
       '<span class="fiche-mini-topic">' + H.escapeHtml(f.topic) + '</span>' +
       '<span class="fiche-mini-meta">' + H.escapeHtml(f.level) + ' \u00b7 ' + ficheDateLabel(f) + '</span>' +
+      '<span class="fiche-mini-pin' + (f.pinned ? ' fiche-mini-pin--on' : '') + '" data-fiche-pin="' + f.id + '" role="button" aria-label="' + (f.pinned ? 'D\u00e9pingler cette fiche' : '\u00c9pingler cette fiche') + '">\ud83d\udccc</span>' +
       '<span class="fiche-mini-del" data-fiche-del="' + f.id + '" role="button" aria-label="Supprimer cette fiche">\u2715</span>' +
       '</button>';
   }
@@ -2356,6 +2439,8 @@
       '<div class="fiche-card-body">' + prismRaysHtml(f.content, false) + '</div>' +
       '<div class="fiche-card-actions">' +
       '<button class="chip" type="button" data-fiche-copy="' + f.id + '">📋 Copier la fiche</button>' +
+      '<button class="chip" type="button" data-fiche-md="' + f.id + '" aria-label="Exporter cette fiche en fichier .md">⬇️ Exporter (.md)</button>' +
+      '<button class="chip" type="button" data-fiche-share="' + f.id + '" aria-label="Partager cette fiche">\U0001F4E4 Partager</button>' +
       '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
       '<button class="chip" type="button" data-fiche-print="' + f.id + '">🖨️ Imprimer / PDF</button>' +
       '<button class="chip" type="button" data-fiche-del="' + f.id + '">🗑️ Supprimer</button>' +
@@ -2371,7 +2456,41 @@
       grid.innerHTML = '<div class="creations-empty"><p><strong>Aucune fiche pour le moment.</strong><br>Choisis un niveau, \u00e9cris un chapitre, puis g\u00e9n\u00e8re ta premi\u00e8re fiche.</p></div>';
       return;
     }
+    var searchEl = $('fiche-search');
+    var query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    if (query) {
+      list = list.filter(function (f) {
+        return (String(f.topic || '') + ' ' + String(f.content || '')).toLowerCase().indexOf(query) !== -1;
+      });
+    }
+    if (!list.length) {
+      grid.innerHTML = '<div class="creations-empty"><p><strong>Aucune fiche ne correspond \u00e0 ta recherche.</strong><br>Essaie un autre mot.</p></div>';
+      return;
+    }
+    list = list.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
     grid.innerHTML = list.map(ficheMiniHtml).join('');
+  }
+  function toggleFichePin(id) {
+    var list = loadFiches();
+    var changed = false;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { list[i].pinned = !list[i].pinned; changed = true; break; }
+    }
+    if (!changed) return;
+    saveFiches(list);
+    renderRevisions();
+    var f = ficheById(id);
+    if (f && f.pinned) toast('\ud83d\udccc Fiche \u00e9pingl\u00e9e en haut.');
+  }
+  function shareFiche(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    var payload = { title: 'Fiche : ' + f.topic, text: ficheMarkdown(f) };
+    if (navigator.share) {
+      navigator.share(payload).then(function () {}, function () { /* annule */ });
+      return;
+    }
+    copyFicheText(payload.text);
   }
   function copyFicheText(text) {
     var ok = function () { toast('Fiche copi\u00e9e \u2014 colle-la o\u00f9 tu veux.'); };
@@ -2419,6 +2538,12 @@
         if (f) copyFicheText(f.topic + '\n\n' + f.content);
         return;
       }
+      var shareBtn = e.target.closest('[data-fiche-share]');
+      if (shareBtn) { shareFiche(shareBtn.getAttribute('data-fiche-share')); return; }
+      var pinBtn = e.target.closest('[data-fiche-pin]');
+      if (pinBtn) { toggleFichePin(pinBtn.getAttribute('data-fiche-pin')); return; }
+      var mdBtn = e.target.closest('[data-fiche-md]');
+      if (mdBtn) { downloadFicheMd(mdBtn.getAttribute('data-fiche-md')); return; }
       var trainBtn = e.target.closest('[data-fiche-train]');
       if (trainBtn) { startTraining(trainBtn.getAttribute('data-fiche-train')); return; }
       var printBtn = e.target.closest('[data-fiche-print]');
@@ -2593,6 +2718,9 @@
     bindFicheCard($('fiches-list'));
     var trainingAsk = $('btn-training-ask');
     if (trainingAsk) trainingAsk.addEventListener('click', askTrainingQuestion);
+    bindTrainingVoice();
+    var ficheSearchEl = $('fiche-search');
+    if (ficheSearchEl) ficheSearchEl.addEventListener('input', renderRevisions);
     var trainingCheck = $('btn-training-check');
     if (trainingCheck) trainingCheck.addEventListener('click', checkTrainingAnswer);
     $('btn-back').addEventListener('click', function () { location.hash = ''; });
@@ -2663,6 +2791,7 @@
     });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) return;
+      try { if (!state.streaming) document.title = 'Prism AI'; } catch (eTitleSync) { /* ignore */ }
       if (state.streaming) {
         requestWakeLock();
         updateStreamingBubble();
@@ -2853,6 +2982,7 @@
         regenerateImages(Number(imgRegen.getAttribute('data-img-regen')), imgRegen);
         return;
       }
+      if (event.target.closest('[data-older]')) { loadOlderMessages(); return; }
       var imgZoom = event.target.closest('img.gen-image, img.msg-image');
       if (imgZoom) {
         event.preventDefault();
@@ -3169,6 +3299,18 @@
         renderConversations();
         location.hash = '';
         toast('Tout est effacé. Nouveau départ 🌟');
+      });
+    }
+    var dataExportBtn = $('btn-data-export');
+    if (dataExportBtn) dataExportBtn.addEventListener('click', function () { buzz(8); exportAllDataFile(); });
+    var dataImportBtn = $('btn-data-import');
+    var dataImportInput = $('data-import-input');
+    if (dataImportBtn && dataImportInput) {
+      dataImportBtn.addEventListener('click', function () { dataImportInput.click(); });
+      dataImportInput.addEventListener('change', function () {
+        var f = dataImportInput.files && dataImportInput.files[0];
+        dataImportInput.value = '';
+        importAllDataFile(f);
       });
     }
     var updateBtn = $('btn-update-app');
@@ -3708,6 +3850,107 @@
   }
 
   var training = { fiche: null, question: '', busy: false };
+  var TRAINING_SCORES_KEY = 'prism-training-scores-v1';
+  function loadTrainingScores() {
+    try {
+      var raw = localStorage.getItem(TRAINING_SCORES_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (s) { return s && typeof s.ficheId === 'string' && typeof s.verdict === 'string'; }).slice(-200);
+    } catch (eScores) { return []; }
+  }
+  function saveTrainingScore(ficheId, verdict) {
+    try {
+      var arr = loadTrainingScores();
+      arr.push({ ficheId: String(ficheId), verdict: String(verdict), ts: Date.now() });
+      localStorage.setItem(TRAINING_SCORES_KEY, JSON.stringify(arr.slice(-200)));
+    } catch (eSave) { /* ignore */ }
+  }
+  function trainingStatsLine(ficheId) {
+    var arr = loadTrainingScores().filter(function (s) { return s.ficheId === ficheId; });
+    if (!arr.length) return '';
+    var ok = 0, near = 0, ko = 0, streak = 0, best = 0;
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i].verdict === 'ok') { ok++; streak++; if (streak > best) best = streak; }
+      else { if (arr[i].verdict === 'near') near++; else ko++; if (arr[i].verdict === 'ko') streak = 0; }
+    }
+    return '<div class="training-stats">📊 Sur cette fiche : ' + ok + ' correcte' + (ok > 1 ? 's' : '') +
+      ' · ' + near + ' presque · ' + ko + ' ratée' + (ko > 1 ? 's' : '') +
+      ' — meilleure série : ' + best + ' ✓</div>';
+  }
+  function ficheMarkdown(f) {
+    return '# Fiche : ' + f.topic + '\nNiveau : ' + f.level + '\nCréée le ' + ficheDateLabel(f) + ' avec Prism AI\n\n---\n\n' + f.content + '\n';
+  }
+  function exportAllDataFile() {
+    try {
+      var data = S.exportAll();
+      data.fiches = loadFiches();
+      data.trainingScores = loadTrainingScores();
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      var d = new Date();
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      a.download = 'prism-sauvegarde-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast('✅ Sauvegarde téléchargée — garde le fichier précieusement.');
+    } catch (eExp) { toast('⚠️ Sauvegarde impossible — réessaie.'); }
+  }
+  function importAllDataFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data = null;
+      try { data = JSON.parse(String(reader.result || '')); } catch (eParse) { data = null; }
+      if (!data || data.format !== 'prism-backup') { toast('⚠️ Ce fichier n’est pas une sauvegarde Prism.'); return; }
+      if (!confirm('Ajouter les conversations de cette sauvegarde à cet appareil ?')) return;
+      var res = null;
+      try { res = S.importAll(data); } catch (eImp) { res = null; }
+      if (!res || !res.ok) { toast('⚠️ Restauration impossible — fichier invalide.'); return; }
+      try {
+        if (Array.isArray(data.fiches) && data.fiches.length) {
+          var existing = loadFiches();
+          var known = {};
+          for (var i = 0; i < existing.length; i++) known[existing[i].id] = true;
+          for (var j = 0; j < data.fiches.length; j++) {
+            var f = data.fiches[j];
+            if (f && f.id && f.topic && f.content && !known[f.id]) existing.push(f);
+          }
+          saveFiches(existing);
+          renderRevisions();
+        }
+        if (Array.isArray(data.trainingScores) && data.trainingScores.length) {
+          var merged = loadTrainingScores().concat(data.trainingScores.filter(function (s) { return s && s.ficheId && s.verdict; }));
+          localStorage.setItem(TRAINING_SCORES_KEY, JSON.stringify(merged.slice(-200)));
+        }
+      } catch (eMerge) { /* ignore */ }
+      renderConversations();
+      toast('✅ ' + res.added + ' conversation' + (res.added > 1 ? 's' : '') + ' restaurée' + (res.added > 1 ? 's' : '') + ' !');
+    };
+    reader.onerror = function () { toast('⚠️ Lecture du fichier impossible.'); };
+    try { reader.readAsText(file); } catch (eRead) { toast('⚠️ Lecture du fichier impossible.'); }
+  }
+  function downloadFicheMd(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    try {
+      var blob = new Blob([ficheMarkdown(f)], { type: 'text/markdown;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      var slug = String(f.topic || 'fiche').toLowerCase().replace(/[^a-z0-9À-ÿ]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'fiche';
+      a.download = 'fiche-' + slug + '.md';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast('✅ Fiche exportée en .md !');
+    } catch (eMd) { copyFicheText(ficheMarkdown(f)); }
+  }
 
   function startTraining(id) {
     var f = ficheById(id);
@@ -3771,6 +4014,8 @@
     var check = $('btn-training-check');
     if (ans) { ans.classList.remove('hidden'); ans.value = ''; }
     if (check) check.classList.remove('hidden');
+    var voiceBtn = $('btn-training-voice');
+    if (voiceBtn && (window.SpeechRecognition || window.webkitSpeechRecognition)) voiceBtn.classList.remove('hidden');
   }
 
   async function checkTrainingAnswer() {
@@ -3811,7 +4056,11 @@
       toast('⚠️ Correction vide — réessaie.');
       return;
     }
-    if (fb) fb.innerHTML = prismRaysHtml(out, false);
+    var verdict = 'ko';
+    if (out.indexOf('✅') === 0) verdict = 'ok';
+    else if (out.indexOf('🟡') === 0) verdict = 'near';
+    saveTrainingScore(f.id, verdict);
+    if (fb) fb.innerHTML = prismRaysHtml(out, false) + trainingStatsLine(f.id);
   }
 
   function bindVoiceMode() {
@@ -3833,6 +4082,43 @@
       voiceSetButton('listening');
       toast('\U0001F3A4 Mode vocal : parle, Prism r\u00e9pond \u00e0 voix haute. Retouche le casque pour arr\u00eater.');
       startVoiceListening();
+    });
+  }
+
+  function bindTrainingVoice() {
+    var btn = $('btn-training-voice');
+    var ans = $('training-answer');
+    if (!btn || !ans) return;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+    var recognition = null;
+    var active = false;
+    btn.addEventListener('click', function () {
+      if (active) { try { recognition.stop(); } catch (eStopV) {} return; }
+      recognition = new SR();
+      recognition.lang = 'fr-FR';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      var base = ans.value;
+      recognition.onresult = function (event) {
+        var transcript = '';
+        for (var i = 0; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+        ans.value = (base ? base + ' ' : '') + transcript;
+      };
+      recognition.onend = function () { active = false; btn.classList.remove('voice-active'); };
+      recognition.onerror = function (event) {
+        active = false; btn.classList.remove('voice-active');
+        var why = event && event.error ? event.error : '';
+        if (why === 'not-allowed' || why === 'service-not-allowed') toast('\ud83c\udf99\ufe0f Micro bloqu\u00e9 : autorise le microphone pour dicter.');
+        else if (why === 'no-speech') toast('\ud83c\udf99\ufe0f Je n\u2019ai rien entendu \u2014 r\u00e9essaie.');
+        else toast('Dict\u00e9e indisponible \u2014 \u00e9cris ta r\u00e9ponse.');
+      };
+      try {
+        recognition.start();
+        active = true;
+        btn.classList.add('voice-active');
+        toast('\ud83c\udf99\ufe0f R\u00e9ponds \u00e0 voix haute\u2026');
+      } catch (eStartV) { toast('Dict\u00e9e indisponible.'); }
     });
   }
 

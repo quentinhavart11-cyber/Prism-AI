@@ -2224,12 +2224,48 @@ test('v148 : visionneuse d images, sync multi-onglets, cache de rendu, bouton de
   assert.ok(app.includes("event.target.closest('img.gen-image, img.msg-image')"), 'toucher une image loupe au lieu de telecharger brutalement');
   assert.ok(app.includes('function downloadImage(') && app.includes('downloadImage(dl.getAttribute('), 'telechargement centralise depuis la visionneuse');
   assert.ok(app.includes("window.addEventListener('storage'"), 'les changements d un autre onglet sont suivis (sync multi-onglets)');
-  assert.ok(app.includes("document.title = streaming ?"), 'titre de longlet montre que Prism redige');
+  assert.ok(app.includes("document.title = '\\u270d Prism r\\u00e9dige\\u2026'"), 'titre de longlet montre que Prism redige');
   assert.ok(app.includes('message._bodyHtml') && app.includes('message._bodyKey'), 'cache de rendu des bulles (conversations longues fluides)');
   assert.ok(html.includes('id="btn-update-app"'), 'bouton Mettre a jour Prism dans les reglages');
   assert.ok(app.includes("$('btn-update-app')"), 'bouton de mise a jour branche');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v149 : separateurs de date, export de fiches, scores d entrainement, sauvegarde .json, rendu progressif', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(app.includes('function dayLabel(') && css.includes('.day-sep'), 'separateurs de date lisibles dans la conversation');
+  assert.ok(app.includes("document.title = '\\u2705 R\\u00e9ponse pr\\u00eate \\u2014 Prism AI'"), 'longlet signale la reponse prete meme en arriere-plan');
+  assert.ok(app.includes('function downloadFicheMd(') && html.includes('data-fiche-md') === false, 'export .md genere cote JS');
+  assert.ok(app.includes('data-fiche-md='), 'bouton exporter (.md) sur chaque fiche');
+  assert.ok(app.includes('function saveTrainingScore(') && app.includes('meilleure s\u00e9rie'), 'scores d entrainement enregistres avec meilleure serie');
+  assert.ok(html.includes('id="btn-data-export"') && html.includes('id="btn-data-import"'), 'sauvegarde et restauration .json dans les reglages');
+  assert.ok(app.includes('function exportAllDataFile(') && app.includes('function importAllDataFile(') && app.includes('S.exportAll()') && app.includes('S.importAll('), 'sauvegarde .json branchee sur le store existant');
+  assert.ok(app.includes('state.renderFrom') && app.includes('function loadOlderMessages('), 'conversations longues rendues par fenetres de 80 messages');
+  assert.ok(app.includes("'#message-list [data-msg-index=\"'"), 'la recherche surligne aussi les reponses de l IA');
+  assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
+  assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
+});
+
+test('v149 vague 2 : recherche de fiches, epinglage, dictee vocale d entrainement, stats, partage', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(html.includes('id="fiche-search"'), 'champ de recherche dans les fiches');
+  assert.ok(app.includes("ficheSearchEl.addEventListener('input', renderRevisions)"), 'la recherche filtre les fiches en direct');
+  assert.ok(app.includes('Aucune fiche ne correspond'), 'message clair quand aucune fiche ne correspond');
+  assert.ok(app.includes('function toggleFichePin(') && app.includes('data-fiche-pin='), 'epingle une fiche en haut de la liste');
+  assert.ok(css.includes('.fiche-mini-pin'), 'style de l epingle de fiche');
+  assert.ok(html.includes('id="btn-training-voice"'), 'bouton Dicter dans lentrainement');
+  assert.ok(app.includes('function bindTrainingVoice('), 'dictee vocale des reponses d entrainement branchee');
+  assert.ok(html.includes('id="stats-line"'), 'carte Mes stats dans les reglages');
+  assert.ok(app.includes('st.streak'), 'la serie de jours est affichee dans les stats');
+  assert.ok(app.includes('function shareFiche(') && app.includes('navigator.share'), 'partage de fiche avec repli copie');
 });
 
 console.log('\n========================================');
