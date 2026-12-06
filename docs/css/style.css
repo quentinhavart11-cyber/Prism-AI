@@ -1722,6 +1722,26 @@ body.theme-day {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
 }
+/* ---------- v149 : séparateurs de date dans la conversation ---------- */
+.day-sep {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0 4px;
+  pointer-events: none;
+}
+.day-sep span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--glow-soft, rgba(255,255,255,0.55));
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+
 /* ---------- v68 : refonte de la bulle de saisie (composer) + polish global ---------- */
 
 .composer {

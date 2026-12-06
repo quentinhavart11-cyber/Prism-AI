@@ -335,6 +335,19 @@
       actions + quick + '</div>';
   }
 
+  function dayLabel(ts) {
+    try {
+      var d = new Date(ts);
+      var today = new Date();
+      var yest = new Date(Date.now() - 86400000);
+      var same = function (a, b) { return a.getDate() === b.getDate() && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear(); };
+      if (same(d, today)) return 'Aujourd\u2019hui';
+      if (same(d, yest)) return 'Hier';
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+    } catch (eDay) { return ''; }
+  }
+
   function renderMessages() {
     var list = $('message-list');
     var emptyEl = $('chat-empty');
@@ -347,11 +360,23 @@
         break;
       }
     }
+    var lastDayKey = '';
     for (var i = 0; i < state.messages.length; i++) {
       var m = state.messages[i];
       m._index = i;
       m._showQuick = (i === lastAssistant && !state.streaming);
       var isStreamingMessage = state.streaming && i === state.messages.length - 1 && m.role === 'assistant';
+      var dayKey = '';
+      if (m.createdAt) {
+        try {
+          var dm = new Date(m.createdAt);
+          dayKey = dm.getFullYear() + '-' + dm.getMonth() + '-' + dm.getDate();
+        } catch (eDayKey) { dayKey = ''; }
+        if (dayKey && dayKey !== lastDayKey) {
+          html += '<div class="day-sep" role="separator"><span>' + H.escapeHtml(dayLabel(m.createdAt)) + '</span></div>';
+          lastDayKey = dayKey;
+        }
+      }
       html += messageHtml(m, isStreamingMessage);
     }
     list.innerHTML = html;
@@ -870,7 +895,15 @@
 
   function setStreamingUi(streaming) {
     state.streaming = streaming;
-    try { document.title = streaming ? '\u270d Prism r\u00e9dige\u2026' : 'Prism AI'; } catch (eTitle) { /* ignore */ }
+    try {
+      if (streaming) {
+        document.title = '\u270d Prism r\u00e9dige\u2026';
+      } else if (document.hidden) {
+        document.title = '\u2705 R\u00e9ponse pr\u00eate \u2014 Prism AI';
+      } else {
+        document.title = 'Prism AI';
+      }
+    } catch (eTitle) { /* ignore */ }
     var btn = $('btn-send');
     var input = $('message-input');
     btn.classList.toggle('send-btn--stop', streaming);
@@ -2663,6 +2696,7 @@
     });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) return;
+      try { if (!state.streaming) document.title = 'Prism AI'; } catch (eTitleSync) { /* ignore */ }
       if (state.streaming) {
         requestWakeLock();
         updateStreamingBubble();
