@@ -2626,6 +2626,7 @@
     var count = $('fiches-count');
     if (count) count.textContent = list.length === 0 ? '0 fiche' : (list.length === 1 ? '1 fiche' : list.length + ' fiches');
     renderFicheCats(list);
+    updateTrainingStreak();
     var grid = $('fiches-list');
     if (!grid) return;
     if (!list.length) {
@@ -4194,6 +4195,26 @@
       localStorage.setItem(TRAINING_SCORES_KEY, JSON.stringify(arr.slice(-200)));
     } catch (eSave) { /* ignore */ }
   }
+  function trainingDayStreak() {
+    var arr = loadTrainingScores();
+    if (!arr.length) return 0;
+    var days = {};
+    for (var i = 0; i < arr.length; i++) {
+      try { days[new Date(arr[i].ts).toDateString()] = true; } catch (eD) {}
+    }
+    var streak = 0;
+    var d = new Date();
+    if (!days[d.toDateString()]) d.setDate(d.getDate() - 1);
+    while (days[d.toDateString()]) { streak++; d.setDate(d.getDate() - 1); }
+    return streak;
+  }
+  function updateTrainingStreak() {
+    var el = $('fiches-streak');
+    if (!el) return;
+    var st = trainingDayStreak();
+    el.classList.toggle('hidden', st < 1);
+    if (st >= 1) el.textContent = '\ud83d\udd25 S\u00e9rie : ' + st + ' jour' + (st > 1 ? 's' : '');
+  }
   function trainingStatsLine(ficheId) {
     var arr = loadTrainingScores().filter(function (s) { return s.ficheId === ficheId; });
     if (!arr.length) return '';
@@ -4391,6 +4412,7 @@
     if (out.indexOf('✅') === 0) verdict = 'ok';
     else if (out.indexOf('🟡') === 0) verdict = 'near';
     saveTrainingScore(f.id, verdict);
+    updateTrainingStreak();
     if (fb) fb.innerHTML = prismRaysHtml(out, false) + trainingStatsLine(f.id);
   }
 

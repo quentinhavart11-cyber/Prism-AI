@@ -3773,3 +3773,4 @@ body.preview-open .scroll-down { visibility: hidden; }
   color: rgb(var(--accent-rgb));
   background: rgba(var(--accent-rgb), 0.12);
 }
+.cr-badge--streak { border-color: rgba(255, 150, 40, 0.45); color: #ff9c2e; background: rgba(255, 150, 40, 0.1); }
