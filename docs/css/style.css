@@ -3503,3 +3503,14 @@ body.chat-active .message-list {
   .topbar .chip-mode-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
+
+/* ---------- v149 : historique des scores d'entrainement ---------- */
+.training-stats {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+  font-weight: 700;
+}
