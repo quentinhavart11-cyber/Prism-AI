@@ -2178,6 +2178,20 @@
 
   function renderSettings() {
     var settings = S.loadSettings();
+    try {
+      var statsLine = $('stats-line');
+      if (statsLine) {
+        var st = S.getStats();
+        var ficheCount = loadFiches().length;
+        var trainCount = loadTrainingScores().length;
+        statsLine.innerHTML = '<strong>' + st.conversations + '</strong> conversation' + (st.conversations > 1 ? 's' : '') +
+          ' \u00b7 <strong>' + st.messages + '</strong> message' + (st.messages > 1 ? 's' : '') +
+          ' \u00b7 <strong>' + st.words.toLocaleString('fr-FR') + '</strong> mots \u00e9chang\u00e9s' +
+          ' \u00b7 <strong>' + ficheCount + '</strong> fiche' + (ficheCount > 1 ? 's' : '') +
+          ' \u00b7 <strong>' + trainCount + '</strong> entrainement' + (trainCount > 1 ? 's' : '') +
+          ' \u00b7 s\u00e9rie en cours : <strong>' + st.streak + ' jour' + (st.streak > 1 ? 's' : '') + '</strong> \ud83d\udd25';
+      }
+    } catch (eStats) { /* ignore */ }
     var keyInput = $('api-key-input');
     keyInput.value = settings.apiKey;
     updateKeyStatus(settings.apiKey.trim().length > 0);
@@ -2426,6 +2440,7 @@
       '<div class="fiche-card-actions">' +
       '<button class="chip" type="button" data-fiche-copy="' + f.id + '">📋 Copier la fiche</button>' +
       '<button class="chip" type="button" data-fiche-md="' + f.id + '" aria-label="Exporter cette fiche en fichier .md">⬇️ Exporter (.md)</button>' +
+      '<button class="chip" type="button" data-fiche-share="' + f.id + '" aria-label="Partager cette fiche">\U0001F4E4 Partager</button>' +
       '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
       '<button class="chip" type="button" data-fiche-print="' + f.id + '">🖨️ Imprimer / PDF</button>' +
       '<button class="chip" type="button" data-fiche-del="' + f.id + '">🗑️ Supprimer</button>' +
@@ -2466,6 +2481,16 @@
     renderRevisions();
     var f = ficheById(id);
     if (f && f.pinned) toast('\ud83d\udccc Fiche \u00e9pingl\u00e9e en haut.');
+  }
+  function shareFiche(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    var payload = { title: 'Fiche : ' + f.topic, text: ficheMarkdown(f) };
+    if (navigator.share) {
+      navigator.share(payload).then(function () {}, function () { /* annule */ });
+      return;
+    }
+    copyFicheText(payload.text);
   }
   function copyFicheText(text) {
     var ok = function () { toast('Fiche copi\u00e9e \u2014 colle-la o\u00f9 tu veux.'); };
@@ -2513,6 +2538,8 @@
         if (f) copyFicheText(f.topic + '\n\n' + f.content);
         return;
       }
+      var shareBtn = e.target.closest('[data-fiche-share]');
+      if (shareBtn) { shareFiche(shareBtn.getAttribute('data-fiche-share')); return; }
       var pinBtn = e.target.closest('[data-fiche-pin]');
       if (pinBtn) { toggleFichePin(pinBtn.getAttribute('data-fiche-pin')); return; }
       var mdBtn = e.target.closest('[data-fiche-md]');
