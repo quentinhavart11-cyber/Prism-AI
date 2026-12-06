@@ -1456,7 +1456,7 @@ test('v105 : mode ingenieur (plan, robustesse, auto-controle) + modeles de code 
   assert.ok(app.includes('devicePixelRatio'), 'canvas haute densite exige');
   assert.ok(app.includes('delta-time'), 'boucle delta-time exige');
   assert.ok(app.includes('un r\\u00e9sultat partiel est un \\u00e9chec'), 'exigence de completude');
-  assert.ok(free.includes("CODE_MODEL_CHAIN = ['qwen-coder', 'openai-large', 'openai']"), 'chaine de modeles code specialisee');
+  assert.ok(free.includes("CODE_MODEL_CHAIN = ['openai-large', 'qwen-coder', 'openai']"), 'chaine de modeles code : qualite maximale d abord');
   assert.ok(app.includes('codeTurn ? F.CODE_MODEL_CHAIN :'), 'selection de modeles pour les tours code');
   assert.ok(free.includes('var preferred = (params.models && params.models.length) ? params.models : MODEL_CHAIN;'), 'chaine par defaut conservee hors code');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache SW versionne');
@@ -2513,6 +2513,22 @@ test('v158 : suppression annulable + focus sur la reponse', () => {
   assert.ok(html.includes('undo-bar') && html.includes('btn-undo-fiche'), 'barre annuler dans la vue Fiches');
   assert.ok(css.includes('.undo-bar'), 'style de la barre annuler');
   assert.ok(app.includes('ans.focus()'), 'focus direct sur la reponse d entrainement');
+});
+
+test('v158 : scanner mon cours + plan de revision + code de niveau superieur', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const free = fs.readFileSync(path.join(__dirname, '..', 'js', 'free.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(app.includes('function scanCourseToFiche'), 'creation de fiche depuis une photo de cours');
+  assert.ok(app.includes("type: 'image_url'"), 'la photo est envoyee au moteur');
+  assert.ok(html.includes('btn-fiche-scan') && html.includes('fiche-scan-input'), 'bouton Scanner mon cours + selection de photo');
+  assert.ok(app.includes('function buildRevisionPlan'), 'plan de revision sur 3 jours');
+  assert.ok(html.includes('btn-revision-plan'), 'bouton Plan de revision dans la vue Fiches');
+  assert.ok(app.includes('data-fiche-plan-copy'), 'copie du plan de revision');
+  assert.ok(free.includes("CODE_MODEL_CHAIN = ['openai-large', 'qwen-coder', 'openai']"), 'meilleur modele en premier pour le code');
+  assert.ok(app.includes('LIVRABLE FINI'), 'directives livrable fini pour le code');
+  assert.ok(app.includes('localStorage'), 'meilleur score demande dans les directives');
 });
 
 console.log('\n========================================');

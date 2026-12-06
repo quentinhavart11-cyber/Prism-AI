@@ -460,6 +460,8 @@
           <button class="chip fiche-level" data-level="Lycée" type="button">Lycée</button>
         </div>
         <button class="btn-primary" id="btn-fiche-generate" type="button">✨ Générer ma fiche de révision</button>
+        <button class="chip" id="btn-fiche-scan" type="button">📸 Scanner mon cours (photo)</button>
+        <input type="file" id="fiche-scan-input" accept="image/*" capture="environment" class="hidden" aria-hidden="true" tabindex="-1">
       </div>
       <div id="fiche-status" class="fiche-status hidden" role="status" aria-live="polite"></div>
       <div id="fiche-result" class="fiche-result hidden"></div>
@@ -485,6 +487,7 @@
         <button class="chip fiche-cat" data-fiche-sort="az" type="button">🔤 A-Z</button>
         <button class="chip" id="btn-print-fiches" type="button">🖨️ Tout imprimer</button>
         <button class="chip" id="btn-export-fiches-md" type="button">⬇️ Tout en .md</button>
+        <button class="chip" id="btn-revision-plan" type="button">📅 Plan de révision</button>
       </div>
       <input type="search" id="fiche-search" class="conv-search" placeholder="Chercher dans mes fiches…" aria-label="Chercher dans mes fiches">
       <div id="fiches-list" class="creations-grid" aria-label="Mes fiches enregistrées"></div>
