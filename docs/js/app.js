@@ -2566,7 +2566,16 @@
     } catch (eLoad) { return []; }
   }
   function saveFiches(list) {
-    try { localStorage.setItem(FICHES_KEY, JSON.stringify(list.slice(0, 60))); } catch (eSave) {}
+    var safe = Array.isArray(list) ? list : [];
+    var caps = [60, 30, 12];
+    for (var i = 0; i < caps.length; i++) {
+      var slice = safe.slice(0, caps[i]);
+      try {
+        localStorage.setItem(FICHES_KEY, JSON.stringify(slice));
+        return;
+      } catch (eSave) { /* memoire pleine : on reessaie avec moins de fiches */ }
+    }
+    try { window.dispatchEvent(new CustomEvent('prism-storage-full')); } catch (eWarn) {}
   }
   function ficheById(id) {
     var list = loadFiches();
@@ -2596,6 +2605,7 @@
       '<div class="fiche-card-body">' + prismRaysHtml(f.content, false) + '</div>' +
       '<div class="fiche-card-actions">' +
       '<button class="chip" type="button" data-fiche-copy="' + f.id + '">📋 Copier la fiche</button>' +
+      '<button class="chip" type="button" data-fiche-rename="' + f.id + '">✏️ Renommer</button>' +
       '<button class="chip" type="button" data-fiche-md="' + f.id + '" aria-label="Exporter cette fiche en fichier .md">⬇️ Exporter (.md)</button>' +
       '<button class="chip" type="button" data-fiche-share="' + f.id + '" aria-label="Partager cette fiche">\U0001F4E4 Partager</button>' +
       '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
@@ -2661,6 +2671,27 @@
       return (b.createdAt || 0) - (a.createdAt || 0);
     });
     grid.innerHTML = list.map(ficheMiniHtml).join('');
+  }
+  function renameFiche(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    var name = prompt('Nouveau titre de la fiche :', f.topic);
+    if (name === null) return;
+    name = String(name).trim();
+    if (!name) { toast('⚠️ Le titre ne peut pas être vide.'); return; }
+    if (name.length > 120) name = name.slice(0, 120);
+    var list = loadFiches();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { list[i].topic = name; list[i].cat = detectFicheCat(name); break; }
+    }
+    saveFiches(list);
+    renderRevisions();
+    var result = $('fiche-result');
+    if (result && !result.classList.contains('hidden') && result.querySelector('[data-fiche-id="' + id + '"]')) {
+      result.innerHTML = ficheCardHtml(ficheById(id));
+    }
+    buzz(8);
+    toast('✏️ Fiche renommée.');
   }
   function toggleFichePin(id) {
     var list = loadFiches();
@@ -2740,6 +2771,8 @@
       if (trainBtn) { startTraining(trainBtn.getAttribute('data-fiche-train')); return; }
       var deepenBtn = e.target.closest('[data-fiche-deepen]');
       if (deepenBtn) { deepenFiche(deepenBtn.getAttribute('data-fiche-deepen')); return; }
+      var renameBtn = e.target.closest('[data-fiche-rename]');
+      if (renameBtn) { renameFiche(renameBtn.getAttribute('data-fiche-rename')); return; }
       var printBtn = e.target.closest('[data-fiche-print]');
       if (printBtn) { printFiche(printBtn.getAttribute('data-fiche-print')); return; }
       if (openBtn) openFiche(openBtn.getAttribute('data-fiche-open'));
@@ -4244,7 +4277,9 @@
       var arr = loadTrainingScores();
       arr.push({ ficheId: String(ficheId), verdict: String(verdict), ts: Date.now() });
       localStorage.setItem(TRAINING_SCORES_KEY, JSON.stringify(arr.slice(-200)));
-    } catch (eSave) { /* ignore */ }
+    } catch (eSave) {
+      try { window.dispatchEvent(new CustomEvent('prism-storage-full')); } catch (eWarn) {}
+    }
   }
   function trainingDayStreak() {
     var arr = loadTrainingScores();

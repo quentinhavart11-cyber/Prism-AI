@@ -2452,6 +2452,16 @@ test('v156 : approfondir une fiche + stats globales d entrainement', () => {
   assert.ok(app.includes("arr[i].verdict === 'ok') ok++"), 'taux de reussite calcule');
 });
 
+test('v156 : fiche renommable + sauvegarde qui previent au lieu de se taire', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(app.includes('function renameFiche'), 'fonction renommer une fiche');
+  assert.ok(app.includes('data-fiche-rename'), 'bouton Renommer sur la carte de fiche');
+  assert.ok(app.includes("cat = detectFicheCat(name)"), 'categorie recalculee apres renommage');
+  assert.ok(app.includes('caps = [60, 30, 12]'), 'elagage progressif des fiches si memoire pleine');
+  assert.ok(app.includes("new CustomEvent('prism-storage-full')"), 'alerte memoire pleine declenchee au lieu dun echec silencieux');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
