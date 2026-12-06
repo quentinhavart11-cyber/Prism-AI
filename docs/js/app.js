@@ -2714,39 +2714,61 @@
     grid.innerHTML = list.map(ficheMiniHtml).join('');
   }
   var lastPlanText = '';
-  async function scanCourseToFiche(file) {
-    if (ficheBusy || !file) return;
+  var FICHE_PHOTOS_MAX = 8;
+  async function scanCourseToFiche(fileList) {
+    if (ficheBusy) return;
+    var files = [];
+    var truncated = false;
+    if (fileList && typeof fileList.length === 'number') {
+      for (var fi = 0; fi < fileList.length; fi++) {
+        if (fileList[fi] && /^image\//.test(fileList[fi].type || '')) {
+          if (files.length < FICHE_PHOTOS_MAX) files.push(fileList[fi]);
+          else truncated = true;
+        }
+      }
+    } else if (fileList && /^image\//.test(fileList.type || '')) {
+      files = [fileList];
+    }
+    if (!files.length) return;
+    if (truncated) toast('\ud83d\udcc1 ' + FICHE_PHOTOS_MAX + ' photos maximum \u2014 les suivantes ont \u00e9t\u00e9 ignor\u00e9es.');
     var topicEl = $('fiche-topic');
     var topic = topicEl ? topicEl.value.trim() : '';
     var level = currentFicheLevel();
     ficheBusy = true;
     var btn = $('btn-fiche-generate');
     var scanBtn = $('btn-fiche-scan');
-    if (btn) btn.disabled = true;
-    if (scanBtn) scanBtn.disabled = true;
+    var pickBtn = $('btn-fiche-pick');
     var status = $('fiche-status');
     var result = $('fiche-result');
-    if (status) { status.classList.remove('hidden'); status.textContent = '\ud83d\udcf8 Prism lit ta photo de cours\u2026 (20 \u00e0 60 s)'; }
-    if (result) { result.classList.add('hidden'); result.innerHTML = ''; }
-    var reader = new FileReader();
-    reader.onerror = function () {
+    var scanCleanup = function () {
       ficheBusy = false;
       if (btn) btn.disabled = false;
       if (scanBtn) scanBtn.disabled = false;
+      if (pickBtn) pickBtn.disabled = false;
       if (status) status.classList.add('hidden');
-      toast('\u26a0\ufe0f Impossible de lire cette image.');
     };
-    reader.onload = async function () {
-      var dataUrl = String(reader.result || '');
+    if (btn) btn.disabled = true;
+    if (scanBtn) scanBtn.disabled = true;
+    if (pickBtn) pickBtn.disabled = true;
+    if (status) {
+      status.classList.remove('hidden');
+      status.textContent = '\ud83d\udcf8 Prism lit ' + (files.length > 1 ? 'tes ' + files.length + ' photos' : 'ta photo') + ' de cours\u2026 (20 \u00e0 60 s)';
+    }
+    if (result) { result.classList.add('hidden'); result.innerHTML = ''; }
+    var images = [];
+    var pending = files.length;
+    var failed = false;
+    var sendScan = async function (dataUrls) {
+      var parts = [
+        { type: 'text', text: 'Voici ' + (dataUrls.length > 1 ? dataUrls.length + ' photos' : 'une photo') + ' de mon cours' + (topic ? ' sur : ' + topic : '') + '. Lis le contenu des photos (m\u00eame manuscrit), puis cr\u00e9e une fiche de r\u00e9vision compl\u00e8te \u00e0 partir de CE contenu, en respectant exactement les sections demand\u00e9es. Niveau scolaire : ' + level + '.' }
+      ];
+      for (var pi = 0; pi < dataUrls.length; pi++) parts.push({ type: 'image_url', image_url: { url: dataUrls[pi] } });
       var out = '';
       try {
         await F.streamFree({
           messages: [
             { role: 'system', content: FICHE_SYSTEM },
-            { role: 'user', content: [
-              { type: 'text', text: 'Voici une photo de mon cours' + (topic ? ' sur : ' + topic : '') + '. Lis le contenu de la photo (m\u00eame manuscrit), puis cr\u00e9e une fiche de r\u00e9vision compl\u00e8te \u00e0 partir de CE contenu, en respectant exactement les sections demand\u00e9es. Niveau scolaire : ' + level + '.' },
-              { type: 'image_url', image_url: { url: dataUrl } }
-            ] }
+            { role: 'user', content: parts }
           ],
           temperature: 0.3,
           signal: null,
@@ -2756,17 +2778,11 @@
           },
         });
       } catch (eScan) {
-        ficheBusy = false;
-        if (btn) btn.disabled = false;
-        if (scanBtn) scanBtn.disabled = false;
-        if (status) status.classList.add('hidden');
+        scanCleanup();
         toast('\u26a0\ufe0f Le moteur n\u2019a pas r\u00e9ussi \u00e0 lire la photo \u2014 r\u00e9essaie avec une photo plus nette.');
         return;
       }
-      ficheBusy = false;
-      if (btn) btn.disabled = false;
-      if (scanBtn) scanBtn.disabled = false;
-      if (status) status.classList.add('hidden');
+      scanCleanup();
       out = String(out || '').trim();
       if (!out || out.length < 40) { toast('\u26a0\ufe0f Photo illisible \u2014 rapproche-toi et r\u00e9essaie.'); return; }
       if (!topic) {
@@ -2783,7 +2799,24 @@
       buzz(8);
       toast('\ud83d\udcf8 Cours scann\u00e9 \u2014 fiche cr\u00e9\u00e9e !');
     };
-    reader.readAsDataURL(file);
+    for (var ri = 0; ri < files.length; ri++) {
+      (function (file) {
+        var reader = new FileReader();
+        reader.onerror = function () {
+          if (failed) return;
+          failed = true;
+          scanCleanup();
+          toast('\u26a0\ufe0f Impossible de lire cette image.');
+        };
+        reader.onload = function () {
+          if (failed) return;
+          images.push(String(reader.result || ''));
+          pending--;
+          if (pending === 0) sendScan(images);
+        };
+        reader.readAsDataURL(file);
+      })(files[ri]);
+    }
   }
   async function buildRevisionPlan() {
     if (planBusy) return;
@@ -3321,6 +3354,16 @@
         var file = ficheScanInput.files && ficheScanInput.files[0];
         ficheScanInput.value = '';
         if (file) scanCourseToFiche(file);
+      });
+    }
+    var fichePickBtn = $('btn-fiche-pick');
+    var fichePickInput = $('fiche-pick-input');
+    if (fichePickBtn && fichePickInput) {
+      fichePickBtn.addEventListener('click', function () { fichePickInput.click(); });
+      fichePickInput.addEventListener('change', function () {
+        var files = fichePickInput.files;
+        fichePickInput.value = '';
+        if (files && files.length) scanCourseToFiche(files);
       });
     }
     var planBtn = $('btn-revision-plan');

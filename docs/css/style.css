@@ -3956,3 +3956,7 @@ body.preview-open .scroll-down { visibility: hidden; }
 }
 .expose-present-nav { margin-top: 18px; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .expose-present-slide { animation: none; } }
+
+/* ---------- v169 : photos multiples dans les fiches ---------- */
+.fiche-photo-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.fiche-photo-row .chip { flex: 1 1 auto; text-align: center; }
