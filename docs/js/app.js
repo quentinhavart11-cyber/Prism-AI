@@ -4797,6 +4797,8 @@
   /* ---------- v165 : exposés & PowerPoint ---------- */
 
   var EXPOSE_KEY = 'prism-exposes';
+  var SUMMARY_SYSTEM = 'Tu pr\u00e9pares la diapositive de r\u00e9vision finale d\u2019un expos\u00e9 scolaire. R\u00e9ponds UNIQUEMENT par le JSON d\u2019une seule diapositive, sans texte autour et sans bloc de code. Format exact : {"title":"\u00c0 retenir","icon":"UN SEUL \u00e9moji en lien avec le contenu","bullets":["3 \u00e0 5 points essentiels avec dates, chiffres ou noms propres"],"notes":"2 ou 3 phrases naturelles, pr\u00eates \u00e0 dire \u00e0 l\u2019oral, pour conclure"}';
+
   var EXPOSE_SYSTEM = 'Tu pr\u00e9pares des expos\u00e9s scolaires complets, pr\u00e9cis et bien construits pour un \u00e9l\u00e8ve. R\u00e9ponds UNIQUEMENT avec un JSON valide, sans texte avant ni apr\u00e8s et sans bloc de code. Format exact : {"title":"titre de l\u2019expos\u00e9","slides":[{"title":"titre de la diapositive","icon":"UN SEUL \u00e9moji en lien avec le contenu","bullets":["point court"],"notes":"ce que l\u2019\u00e9l\u00e8ve dira \u00e0 l\u2019oral"}]}. ' +
     'Exigences de fond : 5 \u00e0 6 puces par diapositive, concr\u00e8tes et informatives (dates, chiffres, noms propres, exemples pr\u00e9cis quand c\u2019est pertinent) ; notes orales RICHES de 3 \u00e0 5 phrases naturelles, pr\u00eates \u00e0 \u00eatre dites telles quelles (elles expliquent et illustrent les puces au lieu de les r\u00e9p\u00e9ter) ; un \u00e9moji diff\u00e9rent et vraiment pertinent par diapositive ; progression claire : premi\u00e8re diapositive = sujet + plan annonc\u00e9, d\u00e9veloppement organis\u00e9, derni\u00e8re = conclusion + invitation aux questions ; vocabulaire adapt\u00e9 au niveau mais riche ; un fran\u00e7ais soign\u00e9, aucune faute.';
 
@@ -5228,6 +5230,11 @@
       '<button class="chip" type="button" data-eact="pptx">⬇️ PowerPoint (.pptx)</button>' +
       '<button class="chip" type="button" data-eact="present">🖥️ Présenter</button>' +
       '<button class="chip" type="button" data-eact="regen">🔄 Régénérer</button>' +
+      '<button class="chip" type="button" data-eact="train">\ud83c\udf93 S\u2019entra\u00eener</button>' +
+      '<button class="chip" type="button" data-eact="summary">\u26a1 \u00c0 retenir</button>' +
+      '<button class="chip" type="button" data-eact="fiche" aria-label="Transformer cet expos\u00e9 en fiche de r\u00e9vision">\ud83d\udcda En faire une fiche</button>' +
+      '<button class="chip" type="button" data-eact="print" aria-label="Imprimer cet expos\u00e9 en PDF">\ud83d\udda8\ufe0f Imprimer</button>' +
+      '<button class="chip" type="button" data-eact="share" aria-label="Partager cet expos\u00e9">\ud83d\udce4 Partager</button>' +
       '<button class="chip" type="button" data-eact="html">🌐 Diaporama</button>' +
       '<button class="chip" type="button" data-eact="md">📄 Texte (.md)</button>' +
       '<button class="chip" type="button" data-eact="del">🗑️ Supprimer</button>' +
@@ -5319,6 +5326,11 @@
         else if (act === 'speak') { var os = exposeViewer.deck && exposeViewer.deck.slides ? exposeViewer.deck.slides[exposeViewer.idx] : null; speakOralNotes(os ? os.notes : '', btn); }
         else if (act === 'open') { openExposeViewer(id); }
         else if (act === 'present') { openPresent(); }
+        else if (act === 'train') { startExposeTraining(id); }
+        else if (act === 'summary') { generateSummarySlide(id); }
+        else if (act === 'fiche') { exposeToFiche(id); }
+        else if (act === 'print') { printExpose(id); }
+        else if (act === 'share') { shareExpose(id); }
         else if (act === 'regen') { regenerateExpose(id); }
         else if (act === 'pptx') { downloadExposePptx(id); }
         else if (act === 'html') { downloadExposeHtml(id); }
@@ -5380,6 +5392,136 @@
     askTrainingQuestion();
   }
 
+  function startExposeTraining(id) {
+    var e = exposeById(id);
+    if (!e || !SL.isValidDeck(e.deck)) return;
+    training.fiche = { topic: e.subject, level: e.level || 'College', content: SL.deckToMarkdown(e.deck) };
+    training.question = '';
+    training.quiz = null;
+    var panel = $('training-panel');
+    if (!panel) return;
+    panel.classList.remove('hidden');
+    var sub = $('training-sub');
+    if (sub) sub.textContent = '\ud83c\udf93\u00c0 toi de jouer : \u00ab ' + e.subject + ' \u00bb. Prism joue le jury et questionne ton expos\u00e9 \u2014 r\u00e9ponds avec tes mots, il corrige.';
+    var q = $('training-question');
+    var ans = $('training-answer');
+    var fb = $('training-feedback');
+    var check = $('btn-training-check');
+    if (q) { q.classList.add('hidden'); q.innerHTML = ''; }
+    if (ans) { ans.classList.add('hidden'); ans.value = ''; }
+    if (fb) { fb.classList.add('hidden'); fb.innerHTML = ''; }
+    if (check) check.classList.add('hidden');
+    try { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScroll) {}
+    askTrainingQuestion();
+  }
+
+  var summaryBusy = false;
+
+  async function generateSummarySlide(id) {
+    if (summaryBusy) return;
+    var e = exposeById(id);
+    if (!e || !SL.isValidDeck(e.deck)) return;
+    summaryBusy = true;
+    var status = $('expose-status');
+    if (status) {
+      status.textContent = '\u26a1 Prism pr\u00e9pare la diapo \u00ab \u00c0 retenir \u00bb\u2026';
+      status.classList.remove('hidden');
+      if (status.scrollIntoView) status.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: SUMMARY_SYSTEM },
+          { role: 'user', content: 'Voici mon expos\u00e9 :\n\n' + SL.deckToMarkdown(e.deck) + '\n\nRenvoie la diapositive \u00ab \u00c0 retenir \u00bb qui r\u00e9sume l\u2019essentiel \u00e0 conna\u00eetre par c\u0153ur.' }
+        ],
+        temperature: 0.4,
+        signal: null,
+        onDelta: function (chunk) { out += chunk; }
+      });
+    } catch (eSum) {
+      summaryBusy = false;
+      if (status) status.classList.add('hidden');
+      toast('\u26a0\ufe0f Le moteur gratuit n\u2019a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
+      return;
+    }
+    summaryBusy = false;
+    if (status) status.classList.add('hidden');
+    var parsed = SL.parseDeck(out);
+    if (!SL.isValidDeck(parsed) || !parsed.slides.length) { toast('\u26a0\ufe0f Diapo rat\u00e9e \u2014 r\u00e9essaie.'); return; }
+    var slide = parsed.slides[0];
+    var list = loadExposes();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) {
+        var slides = list[i].deck.slides;
+        if (slides.length && slides[slides.length - 1].title === '\u00c0 retenir') slides[slides.length - 1] = slide;
+        else slides.push(slide);
+      }
+    }
+    saveExposes(list);
+    if (exposeViewer.id === id) {
+      var fresh = exposeById(id);
+      if (fresh && SL.isValidDeck(fresh.deck)) { exposeViewer.deck = fresh.deck; exposeViewer.idx = fresh.deck.slides.length - 1; }
+    }
+    renderExposeViewer();
+    renderExposeList();
+    toast('\u2705 Diapo \u00ab \u00c0 retenir \u00bb ajout\u00e9e \u00e0 la fin !');
+  }
+
+  function shareExpose(id) {
+    var e = exposeById(id);
+    if (!e || !SL.isValidDeck(e.deck)) return;
+    var payload = { title: 'Expos\u00e9 : ' + e.subject, text: SL.deckToMarkdown(e.deck) };
+    if (navigator.share) {
+      navigator.share(payload).then(function () {}, function () { /* annule */ });
+      return;
+    }
+    copyFicheText(payload.text);
+  }
+
+  function exposeToFiche(id) {
+    var e = exposeById(id);
+    if (!e || !SL.isValidDeck(e.deck)) return;
+    var list = loadFiches();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].fromExpose && list[i].topic === e.subject) { toast('\ud83d\udcda La fiche de cet expos\u00e9 existe d\u00e9j\u00e0.'); return; }
+    }
+    var fiche = { id: 'f' + Date.now().toString(36), topic: e.subject, level: e.level || 'College', cat: detectFicheCat(e.subject), content: SL.deckToMarkdown(e.deck), createdAt: Date.now(), fromExpose: true };
+    list.unshift(fiche);
+    saveFiches(list);
+    toast('\ud83d\udcda Fiche cr\u00e9\u00e9e depuis l\u2019expos\u00e9 ! Retrouve-la dans Fiches.');
+  }
+
+  function printExpose(id) {
+    var e = exposeById(id);
+    if (!e || !SL.isValidDeck(e.deck)) return;
+    var area = $('print-area');
+    if (!area) return;
+    var slides = e.deck.slides;
+    var body = '';
+    for (var i = 0; i < slides.length; i++) {
+      var s = slides[i];
+      var lis = '';
+      for (var b = 0; b < s.bullets.length; b++) lis += '<li>' + H.escapeHtml(s.bullets[b]) + '</li>';
+      body += '<h2>' + (s.icon ? H.escapeHtml(s.icon) + ' ' : '') + H.escapeHtml(s.title || ('Diapo ' + (i + 1))) + '</h2><ul>' + lis + '</ul>' +
+        (s.notes ? '<p class="print-meta">\ud83d\udde3\ufe0f \u00c0 dire : ' + H.escapeHtml(s.notes) + '</p>' : '');
+    }
+    area.innerHTML = '<h1>' + H.escapeHtml(e.subject) + '</h1>' +
+      '<p class="print-meta">Expos\u00e9 \u00b7 ' + H.escapeHtml(e.level || '') + ' \u00b7 ' + slides.length + ' diapos \u00b7 Prism AI</p>' + body;
+    var bd = document.body;
+    bd.classList.add('printing-fiche');
+    var cleanup = function () {
+      bd.classList.remove('printing-fiche');
+      area.innerHTML = '';
+      try { window.removeEventListener('afterprint', cleanup); } catch (eRm) {}
+    };
+    try { window.addEventListener('afterprint', cleanup); } catch (eAdd) {}
+    try {
+      window.print();
+      setTimeout(cleanup, 1500);
+    } catch (ePrint) { cleanup(); toast('Impression indisponible ici.'); }
+  }
+
   function exportAllFichesMd() {
     var list = loadFiches();
     if (!list.length) { toast('Génère d’abord une fiche à exporter.'); return; }
@@ -5417,7 +5559,7 @@
       await F.streamFree({
         messages: [
           { role: 'system', content: 'Tu es un professeur qui entraîne un élève. Pose UNE seule question d’entraînement claire et précise sur le sujet donné, adaptée au niveau. Ne donne JAMAIS la réponse, aucun indice de correction. Réponds uniquement par la question, en français, 40 mots maximum.' },
-          { role: 'user', content: 'Sujet : ' + f.topic + '\nNiveau : ' + f.level }
+          { role: 'user', content: 'Sujet : ' + f.topic + '\nNiveau : ' + f.level + (f.content ? '\nContenu de r\u00e9f\u00e9rence :\n' + String(f.content).slice(0, 1200) : '') }
         ],
         temperature: 0.8,
         signal: null,
@@ -5468,7 +5610,7 @@
       await F.streamFree({
         messages: [
           { role: 'system', content: 'Tu es un professeur bienveillant qui corrige la réponse d’un élève. Commence par « ✅ Correct », « 🟡 Presque » ou « ❌ Incorrect », puis explique en 3 phrases maximum, puis donne la bonne réponse en une phrase. Français simple adapté au niveau, sans titres Markdown.' },
-          { role: 'user', content: 'Sujet : ' + f.topic + '\nNiveau : ' + f.level + '\nQuestion : ' + training.question + '\nRéponse de l’élève : ' + answer }
+          { role: 'user', content: 'Sujet : ' + f.topic + '\nNiveau : ' + f.level + (f.content ? '\nContenu de référence :\n' + String(f.content).slice(0, 1200) + '\n' : '') + '\nQuestion : ' + training.question + '\nRéponse de l’élève : ' + answer }
         ],
         temperature: 0.3,
         signal: null,
