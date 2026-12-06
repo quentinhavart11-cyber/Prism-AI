@@ -2251,6 +2251,23 @@ test('v149 : separateurs de date, export de fiches, scores d entrainement, sauve
   assert.ok(/Prism AI \u00b7 v\d+ \u00b7/.test(html), 'badge versionne');
 });
 
+test('v149 vague 2 : recherche de fiches, epinglage, dictee vocale d entrainement, stats, partage', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  assert.ok(html.includes('id="fiche-search"'), 'champ de recherche dans les fiches');
+  assert.ok(app.includes("ficheSearchEl.addEventListener('input', renderRevisions)"), 'la recherche filtre les fiches en direct');
+  assert.ok(app.includes('Aucune fiche ne correspond'), 'message clair quand aucune fiche ne correspond');
+  assert.ok(app.includes('function toggleFichePin(') && app.includes('data-fiche-pin='), 'epingle une fiche en haut de la liste');
+  assert.ok(css.includes('.fiche-mini-pin'), 'style de l epingle de fiche');
+  assert.ok(html.includes('id="btn-training-voice"'), 'bouton Dicter dans lentrainement');
+  assert.ok(app.includes('function bindTrainingVoice('), 'dictee vocale des reponses d entrainement branchee');
+  assert.ok(html.includes('id="stats-line"'), 'carte Mes stats dans les reglages');
+  assert.ok(app.includes('st.streak'), 'la serie de jours est affichee dans les stats');
+  assert.ok(app.includes('function shareFiche(') && app.includes('navigator.share'), 'partage de fiche avec repli copie');
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
