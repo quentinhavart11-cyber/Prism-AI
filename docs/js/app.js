@@ -13,6 +13,7 @@
   var A = window.PrismAgent;
   var L = window.PrismLocal;
   var F = window.PrismFree;
+  var SL = window.PrismSlides;
   var I = window.PrismImage;
 
   if (!P || !H || !S || !M || !R || !A || !L || !F) {
@@ -1899,7 +1900,7 @@
     if (count === Math.floor(FREE_DAILY_LIMIT * 0.8)) {
       toast('\u26A1 Il te reste ~' + (FREE_DAILY_LIMIT - count) + ' r\u00e9ponses gratuites aujourd\u2019hui (remise \u00e0 z\u00e9ro vers minuit UTC). Astuce : le mode Local dans R\u00e9glages est illimit\u00e9.');
     } else if (count >= FREE_DAILY_LIMIT) {
-      toast('\U0001F4C5 Limite du jour du moteur gratuit atteinte (100/jour). Le mode Local (R\u00e9glages) est illimit\u00e9 et marche m\u00eame sans Internet.');
+      toast('📅 Limite du jour du moteur gratuit atteinte (100/jour). Le mode Local (R\u00e9glages) est illimit\u00e9 et marche m\u00eame sans Internet.');
     }
     return count;
   }
@@ -2633,7 +2634,7 @@
       '<button class="chip" type="button" data-fiche-rename="' + f.id + '">✏️ Renommer</button>' +
       '<button class="chip" type="button" data-fiche-edit="' + f.id + '">📝 Modifier</button>' +
       '<button class="chip" type="button" data-fiche-md="' + f.id + '" aria-label="Exporter cette fiche en fichier .md">⬇️ Exporter (.md)</button>' +
-      '<button class="chip" type="button" data-fiche-share="' + f.id + '" aria-label="Partager cette fiche">\U0001F4E4 Partager</button>' +
+      '<button class="chip" type="button" data-fiche-share="' + f.id + '" aria-label="Partager cette fiche">📤 Partager</button>' +
       '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
       '<button class="chip" type="button" data-fiche-deepen="' + f.id + '">🧠 Approfondir</button>' +
       '<button class="chip" type="button" data-fiche-print="' + f.id + '">🖨️ Imprimer / PDF</button>' +
@@ -3253,6 +3254,26 @@
     });
     bindFicheCard($('fiche-result'));
     bindFicheCard($('fiches-list'));
+    var exposeGenBtn = $('btn-expose-generate');
+    if (exposeGenBtn) exposeGenBtn.addEventListener('click', generateExpose);
+    var exposeTopic = $('expose-topic');
+    if (exposeTopic) exposeTopic.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); generateExpose(); } });
+    var exposeLevels = $('expose-levels');
+    if (exposeLevels) exposeLevels.addEventListener('click', function (e) {
+      var lvBtn = e.target.closest ? e.target.closest('.fiche-level') : null;
+      if (!lvBtn) return;
+      var lvChips = exposeLevels.querySelectorAll('.fiche-level');
+      for (var lk = 0; lk < lvChips.length; lk++) lvChips[lk].classList.toggle('fiche-level--on', lvChips[lk] === lvBtn);
+    });
+    var exposeCounts = $('expose-counts');
+    if (exposeCounts) exposeCounts.addEventListener('click', function (e) {
+      var ctBtn = e.target.closest ? e.target.closest('.fiche-level') : null;
+      if (!ctBtn) return;
+      var ctChips = exposeCounts.querySelectorAll('.fiche-level');
+      for (var ck = 0; ck < ctChips.length; ck++) ctChips[ck].classList.toggle('fiche-level--on', ctChips[ck] === ctBtn);
+    });
+    bindExposeActions();
+    renderExposeList();
     var trainingAsk = $('btn-training-ask');
     if (trainingAsk) trainingAsk.addEventListener('click', askTrainingQuestion);
     var trainingQuizBtn = $('btn-training-quiz');
@@ -3433,6 +3454,13 @@
     for (var d = 0; d < demoChips.length; d++) {
       demoChips[d].addEventListener('click', function (event) {
         var chip = event.currentTarget;
+        if (chip.getAttribute('data-expose') === '1') {
+          showView('revisions');
+          var exTopic = $('expose-topic');
+          if (exTopic) exTopic.focus();
+          toast('🎤 Écris ton sujet puis « Générer mon exposé ».');
+          return;
+        }
         if (chip.getAttribute('data-attach') === '1') {
           var picker = $('attach-file');
           var apPrompt = chip.getAttribute('data-attach-prompt');
@@ -4427,7 +4455,7 @@
     try { if (voiceMode.recognition) voiceMode.recognition.stop(); } catch (eStop) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (eCancel) {}
     voiceSetButton('');
-    if (!silent) toast('\U0001F507 Mode vocal coup\u00e9.');
+    if (!silent) toast('🔇 Mode vocal coup\u00e9.');
   }
   function startVoiceListening() {
     if (!voiceMode.on || !voiceMode.recognition) return;
@@ -4478,9 +4506,9 @@
       var why = event && event.error ? event.error : '';
       if (why === 'not-allowed' || why === 'service-not-allowed') {
         stopVoiceMode(true);
-        toast('\U0001F399\uFE0F Micro bloqu\u00e9 : autorise le micro pour ce site, puis relance la conversation vocale.');
+        toast('🎙️ Micro bloqu\u00e9 : autorise le micro pour ce site, puis relance la conversation vocale.');
       } else if (why === 'network') {
-        toast('\U0001F399\uFE0F La reconnaissance vocale a besoin d\u2019Internet.');
+        toast('🎙️ La reconnaissance vocale a besoin d\u2019Internet.');
       }
     };
     recognition.onend = function () {
@@ -4667,6 +4695,224 @@
     reader.onerror = function () { toast('⚠️ Lecture du fichier impossible.'); };
     try { reader.readAsText(file); } catch (eRead) { toast('⚠️ Lecture du fichier impossible.'); }
   }
+  /* ---------- v165 : exposés & PowerPoint ---------- */
+
+  var EXPOSE_KEY = 'prism-exposes';
+  var EXPOSE_SYSTEM = 'Tu prépares des exposés scolaires pour un élève. Réponds UNIQUEMENT avec un JSON valide, sans texte avant ni après et sans bloc de code. Format exact : {"title":"titre de l’exposé","slides":[{"title":"titre de la diapositive","bullets":["point court"],"notes":"ce que l’élève dira à l’oral"}]}. 4 à 6 puces courtes, précises et exactes par diapositive, un français soigné.';
+
+  var exposeBusy = false;
+  var exposeViewer = { deck: null, idx: 0, id: null };
+
+  function loadExposes() {
+    try {
+      var raw = localStorage.getItem(EXPOSE_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (eLoad) { return []; }
+  }
+  function saveExposes(list) {
+    var safe = Array.isArray(list) ? list.slice(0, 30) : [];
+    try { localStorage.setItem(EXPOSE_KEY, JSON.stringify(safe)); } catch (eSave) {}
+  }
+  function exposeById(id) {
+    var list = loadExposes();
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) return list[i]; }
+    return null;
+  }
+  function currentExposeLevel() {
+    var on = document.querySelector('#expose-levels .fiche-level--on');
+    return on ? on.getAttribute('data-expose-level') : 'Collège';
+  }
+  function currentExposeCount() {
+    var on = document.querySelector('#expose-counts .fiche-level--on');
+    var n = on ? parseInt(on.getAttribute('data-expose-count'), 10) : 8;
+    return (n === 5 || n === 8 || n === 12) ? n : 8;
+  }
+  function exposeSlug(t) {
+    return String(t || 'expose').toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'expose';
+  }
+
+  async function generateExpose() {
+    if (exposeBusy) return;
+    if (!SL || typeof SL.parseDeck !== 'function') { toast('⚠️ Module exposé indisponible — recharge la page.'); return; }
+    var topicEl = $('expose-topic');
+    var topic = topicEl ? topicEl.value.trim() : '';
+    if (!topic) { toast('Écris d’abord le sujet de ton exposé.'); return; }
+    var level = currentExposeLevel();
+    var count = currentExposeCount();
+    exposeBusy = true;
+    var btn = $('btn-expose-generate');
+    if (btn) btn.disabled = true;
+    var status = $('expose-status');
+    if (status) { status.classList.remove('hidden'); status.textContent = '🎤 Prism prépare ton exposé de ' + count + ' diapositives… (30 à 90 s)'; }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: EXPOSE_SYSTEM },
+          { role: 'user', content: 'Crée un exposé de ' + count + ' diapositives sur : ' + topic + '. Niveau scolaire : ' + level + '. La première diapositive présente le sujet et le plan, la dernière conclut et invite la classe à poser des questions.' }
+        ],
+        temperature: 0.5,
+        signal: null,
+        onDelta: function (chunk) {
+          out += chunk;
+          if (status) status.textContent = '🎤 Rédaction des diapositives… ' + out.length + ' caractères';
+        }
+      });
+    } catch (eEx) {
+      exposeBusy = false;
+      if (btn) btn.disabled = false;
+      if (status) status.classList.add('hidden');
+      toast('⚠️ Le moteur gratuit n’a pas répondu — réessaie dans ~30 secondes.');
+      return;
+    }
+    exposeBusy = false;
+    if (btn) btn.disabled = false;
+    if (status) status.classList.add('hidden');
+    var deck = SL.parseDeck(out);
+    if (!SL.isValidDeck(deck)) { toast('⚠️ Exposé illisible — réessaie, Prism va reformuler.'); return; }
+    var entry = { id: 'e' + Date.now().toString(36), subject: topic, level: level, deck: deck, createdAt: Date.now() };
+    var list = loadExposes();
+    list.unshift(entry);
+    saveExposes(list);
+    if (topicEl) topicEl.value = '';
+    renderExposeList();
+    openExposeViewer(entry.id);
+    toast('✅ Exposé prêt — télécharge-le en .pptx !');
+  }
+
+  function openExposeViewer(id) {
+    var e = exposeById(id);
+    if (!e || !SL.isValidDeck(e.deck)) return;
+    exposeViewer = { deck: e.deck, idx: 0, id: id };
+    renderExposeViewer();
+    var box = $('expose-viewer');
+    if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function renderExposeViewer() {
+    var box = $('expose-viewer');
+    if (!box) return;
+    var d = exposeViewer.deck;
+    if (!d || !SL || !SL.isValidDeck(d)) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    var i = Math.max(0, Math.min(exposeViewer.idx, d.slides.length - 1));
+    exposeViewer.idx = i;
+    var s = d.slides[i];
+    var bullets = '';
+    for (var b = 0; b < s.bullets.length; b++) bullets += '<li>' + H.escapeHtml(s.bullets[b]) + '</li>';
+    var dots = '';
+    for (var k = 0; k < d.slides.length; k++) dots += '<span class="expose-dot' + (k === i ? ' expose-dot--on' : '') + '" data-eact="go" data-go="' + k + '"></span>';
+    box.innerHTML =
+      '<div class="expose-slide">' +
+      '<h4>' + H.escapeHtml(s.title || d.title) + '</h4>' +
+      (bullets ? '<ul>' + bullets + '</ul>' : '') +
+      (s.notes ? '<p class="expose-notes">' + H.escapeHtml(s.notes) + '</p>' : '') +
+      '</div>' +
+      '<div class="expose-nav">' +
+      '<button class="chip" type="button" data-eact="prev"' + (i === 0 ? ' disabled' : '') + '>◀</button>' +
+      '<span class="expose-pos">' + (i + 1) + ' / ' + d.slides.length + '</span>' +
+      '<button class="chip" type="button" data-eact="next"' + (i === d.slides.length - 1 ? ' disabled' : '') + '>▶</button>' +
+      '</div>' +
+      '<div class="expose-dots">' + dots + '</div>' +
+      '<div class="fiche-card-actions">' +
+      '<button class="chip" type="button" data-eact="pptx">⬇️ PowerPoint (.pptx)</button>' +
+      '<button class="chip" type="button" data-eact="html">🌐 Diaporama</button>' +
+      '<button class="chip" type="button" data-eact="md">📄 Texte (.md)</button>' +
+      '<button class="chip" type="button" data-eact="del">🗑️ Supprimer</button>' +
+      '</div>';
+    box.classList.remove('hidden');
+  }
+
+  function renderExposeList() {
+    var list = loadExposes();
+    var badge = $('exposes-count');
+    if (badge) badge.textContent = list.length + (list.length > 1 ? ' exposés' : ' exposé');
+    var box = $('exposes-list');
+    if (!box) return;
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      html += '<div class="fiche-card" data-expose-id="' + H.escapeHtml(e.id) + '">' +
+        '<strong>' + H.escapeHtml(e.subject) + '</strong>' +
+        '<small>' + ((e.deck && e.deck.slides) ? e.deck.slides.length : '?') + ' diapos · ' + H.escapeHtml(e.level || '') + '</small>' +
+        '<div class="fiche-card-actions">' +
+        '<button class="chip" type="button" data-eact="open">▶️ Ouvrir</button>' +
+        '<button class="chip" type="button" data-eact="pptx">⬇️ .pptx</button>' +
+        '<button class="chip" type="button" data-eact="del">🗑️</button>' +
+        '</div></div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function triggerDownload(blob, name, message) {
+    try {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast(message);
+    } catch (eDl) { toast('⚠️ Téléchargement impossible sur cet appareil.'); }
+  }
+
+  function downloadExposePptx(id) {
+    var e = exposeById(id);
+    if (!e || !SL || !SL.isValidDeck(e.deck)) return;
+    try {
+      var bytes = SL.buildPptx(e.deck);
+      triggerDownload(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), 'expose-' + exposeSlug(e.subject) + '.pptx', '✅ PowerPoint téléchargé — ouvre-le dans l’app !');
+    } catch (ePx) { toast('⚠️ Export .pptx impossible — réessaie.'); }
+  }
+
+  function downloadExposeHtml(id) {
+    var e = exposeById(id);
+    if (!e || !SL) return;
+    triggerDownload(new Blob([SL.buildHtmlDeck(e.deck)], { type: 'text/html;charset=utf-8' }), 'expose-' + exposeSlug(e.subject) + '.html', '✅ Diaporama téléchargé — ouvre-le et présente !');
+  }
+
+  function downloadExposeMd(id) {
+    var e = exposeById(id);
+    if (!e || !SL) return;
+    triggerDownload(new Blob([SL.deckToMarkdown(e.deck)], { type: 'text/markdown;charset=utf-8' }), 'expose-' + exposeSlug(e.subject) + '.md', '✅ Texte de l’exposé téléchargé.');
+  }
+
+  function deleteExpose(id) {
+    if (!confirm('Supprimer cet exposé ?')) return;
+    var list = loadExposes();
+    var next = [];
+    for (var i = 0; i < list.length; i++) { if (list[i].id !== id) next.push(list[i]); }
+    saveExposes(next);
+    if (exposeViewer.id === id) { exposeViewer = { deck: null, idx: 0, id: null }; }
+    renderExposeList();
+    renderExposeViewer();
+    toast('🗑️ Exposé supprimé.');
+  }
+
+  function bindExposeActions() {
+    var zones = [$('expose-viewer'), $('exposes-list')];
+    for (var z = 0; z < zones.length; z++) {
+      if (!zones[z]) continue;
+      zones[z].addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('[data-eact]') : null;
+        if (!btn) return;
+        var act = btn.getAttribute('data-eact');
+        var card = btn.closest('[data-expose-id]');
+        var id = card ? card.getAttribute('data-expose-id') : exposeViewer.id;
+        if (act === 'prev') { exposeViewer.idx = Math.max(0, exposeViewer.idx - 1); renderExposeViewer(); }
+        else if (act === 'next') { exposeViewer.idx = Math.min((exposeViewer.deck ? exposeViewer.deck.slides.length : 1) - 1, exposeViewer.idx + 1); renderExposeViewer(); }
+        else if (act === 'go') { exposeViewer.idx = parseInt(btn.getAttribute('data-go'), 10) || 0; renderExposeViewer(); }
+        else if (act === 'open') { openExposeViewer(id); }
+        else if (act === 'pptx') { downloadExposePptx(id); }
+        else if (act === 'html') { downloadExposeHtml(id); }
+        else if (act === 'md') { downloadExposeMd(id); }
+        else if (act === 'del') { deleteExpose(id); }
+      });
+    }
+  }
+
   function downloadFicheMd(id) {
     var f = ficheById(id);
     if (!f) return;
@@ -4858,7 +5104,7 @@
     if (!btn) return;
     if (!voiceSupported()) {
       btn.addEventListener('click', function () {
-        toast('\U0001F399\uFE0F Conversation vocale non disponible sur ce navigateur \u2014 essaie Chrome ou Edge.');
+        toast('🎙️ Conversation vocale non disponible sur ce navigateur \u2014 essaie Chrome ou Edge.');
       });
       return;
     }
@@ -4870,7 +5116,7 @@
       voiceMode.wantingRestart = true;
       voiceMode.recognition = createVoiceRecognition();
       voiceSetButton('listening');
-      toast('\U0001F3A4 Mode vocal : parle, Prism r\u00e9pond \u00e0 voix haute. Retouche le casque pour arr\u00eater.');
+      toast('🎤 Mode vocal : parle, Prism r\u00e9pond \u00e0 voix haute. Retouche le casque pour arr\u00eater.');
       startVoiceListening();
     });
   }

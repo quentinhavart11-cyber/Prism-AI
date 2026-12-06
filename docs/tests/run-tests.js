@@ -1358,8 +1358,8 @@ test('v98 : missions de l accueil plafonnees', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const n = (html.match(/demo-chip demo-card/g) || []).length;
-  assert.strictEqual(n, 7, 'exactement 7 cartes de mission');
-  assert.ok(html.includes('Devoirs guid\u00e9s') && html.includes('Cr\u00e9er un jeu') && html.includes('Coder &amp; d\u00e9boguer') && html.includes('Analyser une photo') && html.includes('Apprendre') && html.includes('Cr\u00e9er une image') && html.includes('Shadow Fight'), 'les 7 missions pr\u00e9sentes');
+  assert.strictEqual(n, 8, 'exactement 8 cartes de mission (7 + Creer un expose)');
+  assert.ok(html.includes('Devoirs guid\u00e9s') && html.includes('Cr\u00e9er un jeu') && html.includes('Coder &amp; d\u00e9boguer') && html.includes('Analyser une photo') && html.includes('Apprendre') && html.includes('Cr\u00e9er une image') && html.includes('Shadow Fight') && html.includes('Cr\u00e9er un expos\u00e9'), 'les 8 missions pr\u00e9sentes');
   assert.ok(!html.includes('Traduire une photo') && !html.includes('Calcul r\u00e9el'), 'anciennes cartes fusionn\u00e9es supprim\u00e9es');
   assert.ok(html.includes('data-attach-prompt'), 'carte photo garde son prompt pr\u00e9-rempli');
   assert.ok(/prism-ai-v\d+/.test(sw), 'cache versionn\u00e9');
@@ -2283,8 +2283,8 @@ test('v150 : PDF depuis l apercu de code + resserage bas de conversation + bouto
   assert.ok(css.includes('flex-wrap: wrap'), 'code-head : les boutons restent alignes sur petit ecran');
   assert.ok(css.includes('.bubble--assistant:last-child { padding-bottom: 9px; }'), 'moins d espace vide sous la derniere reponse');
   assert.ok(css.includes('#view-chat .delivery-bar { margin-top: 3px; }'), 'barre Site detecte resserree contre la conversation');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v158');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v158');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index passe en v158');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW passe en v158');
 });
 
 test('v151 : galerie creations refondue - apercu reel, recherche, actions hierarchisees', () => {
@@ -2307,8 +2307,8 @@ test('v151 : galerie creations refondue - apercu reel, recherche, actions hierar
   assert.ok(app.indexOf('cr-cont') > app.indexOf('cr-play'), 'action principale Ouvrir en premier');
   assert.ok(app.includes('.cr-play') && app.includes("closest('.cr-del')"), 'actions ouvrir/supprimer branchees');
   assert.ok(app.includes("' jeux' : ' jeu'") || app.includes("jeux"), 'compteur jeux/sites dans le badge');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v158');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v158');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index passe en v158');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW passe en v158');
 });
 
 test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes', () => {
@@ -2324,8 +2324,8 @@ test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes
   assert.ok(css.includes('-webkit-line-clamp: 2'), 'titre de creation sur 2 lignes, plus de coupe brutale');
   assert.ok(css.includes('.creation-actions .cr-play { flex: 1'), 'bouton Ouvrir pleinement cliquable');
   assert.ok(css.includes('body.reduce-motion .creation-thumb::after'), 'shimmer desactive si animations reduites');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW en v158');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW en v158');
 });
 
 test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
@@ -2344,8 +2344,8 @@ test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
   assert.ok(app.includes('thumb-chrome'), 'miniature avec barre de fenetre');
   assert.ok(css.includes('.thumb-chrome'), 'style barre de fenetre de la miniature');
   assert.ok(css.includes('.weather-chip'), 'style de la pastille meteo');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW en v158');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW en v158');
 });
 
 test('v154 : apercu plein ecran - la barre d onglets ne chevauche plus', () => {
@@ -2359,8 +2359,8 @@ test('v154 : apercu plein ecran - la barre d onglets ne chevauche plus', () => {
   assert.ok(css.includes('.code-preview-overlay { z-index: 1500; }'), 'apercu au-dessus de tous les overlays');
   assert.ok(css.includes('body.preview-open .tabbar'), 'barre d onglets masquee pendant l apercu');
   assert.ok(css.includes('body.preview-open .topbar'), 'barre du haut masquee pendant l apercu');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW en v158');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW en v158');
 });
 
 test('v155 : filet de securite global - aucune erreur silencieuse', () => {
@@ -2402,8 +2402,8 @@ test('v155 : versions coh\u00e9rentes partout', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!html.includes('?v=154'), 'aucune reference v154 restante dans index');
   assert.ok(!sw.includes('v154'), 'aucune reference v154 restante dans le SW');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW en v158');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW en v158');
 });
 
 test('v156 : categories de fiches - detection auto + filtres + tri', () => {
@@ -2438,8 +2438,8 @@ test('v156 : versions coherentes partout', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!html.includes('?v=155'), 'aucune reference v155 restante dans index');
   assert.ok(!sw.includes('v155'), 'aucune reference v155 restante dans le SW');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW en v158');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW en v158');
 });
 
 test('v156 : approfondir une fiche + stats globales d entrainement', () => {
@@ -2546,9 +2546,10 @@ test('v159 : annulation universelle + quiz au choix + stats par matiere', () => 
   assert.ok(app.includes('function startTrainingQuiz(len)'), 'quiz a longueur variable');
   assert.ok(html.includes('btn-training-quiz-10') && html.includes('btn-training-quiz-15'), 'quiz de 10 et 15 questions');
   assert.ok(app.includes('ficheCatsStats'), 'stats par matiere');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v159');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v159');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index passe en v159');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW passe en v159');
   assert.ok(!app.includes('\\U0001F5D1'), 'sequence d emoji invalide supprimee');
+  assert.ok(!app.includes('\\U0001'), 'aucune sequence emoji invalide (\\U) dans app.js');
 });
 
 test('v160 : meteo a cote de la salutation + accueil bien range', () => {
@@ -2562,8 +2563,8 @@ test('v160 : meteo a cote de la salutation + accueil bien range', () => {
   assert.ok(css.includes('.home-greet-row') && css.includes('.home-quick { width: 100%; }'), 'accueil reorganise : tuiles pleine largeur');
   assert.ok(css.includes('text-overflow: ellipsis') && css.includes('.weather-chip'), 'meteo compacte tronquee proprement');
   assert.ok(app.includes('chip.title'), 'info meteo complete au survol');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v160');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v160');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index passe en v160');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW passe en v160');
 });
 
 test('v161 : prete a publier (meta installation + annonce version publique)', () => {
@@ -2577,8 +2578,8 @@ test('v161 : prete a publier (meta installation + annonce version publique)', ()
   assert.ok(manifest.display === 'standalone' && manifest.icons.length >= 3, 'manifeste installable : standalone + icones');
   assert.ok(manifest.icons.some(function (i) { return i.purpose === 'maskable'; }), 'icone maskable presente');
   assert.ok(sw.includes('request.mode === \'navigate\''), 'repli hors-ligne pour la navigation');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v161');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v161');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index passe en v161');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW passe en v161');
 });
 
 test('v162 : logo de marque a la place des triangles simplifies', () => {
@@ -2590,8 +2591,8 @@ test('v162 : logo de marque a la place des triangles simplifies', () => {
   assert.ok(html.includes('<img class="home-prism" src="icons/logo-alpha.png"'), 'logo de marque dans le hero de l accueil');
   assert.ok(html.includes('<img src="icons/logo-alpha.png" alt="" width="72" height="72">'), 'logo de marque dans l accueil d onboarding');
   assert.ok(css.includes('object-fit: contain') && css.includes('.hero-prism img'), 'logo garde ses proportions et son animation');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v162');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v162');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index passe en v162');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW passe en v162');
 });
 
 test('v163 : P vectoriel transparent (fini le carre noir opaque)', () => {
@@ -2605,8 +2606,8 @@ test('v163 : P vectoriel transparent (fini le carre noir opaque)', () => {
   assert.ok(memo.includes('logo-alpha.png'), 'logo vectoriel branche sur memo');
   assert.ok(sw.includes('./icons/logo-alpha.png'), 'logo vectoriel dans le cache hors-ligne');
   assert.ok(!html.includes('logo.png') && !sw.includes('logo.png'), 'ancien png opaque retire de l app');
-  assert.ok(html.includes('?v=164') && html.includes('>v164</span>'), 'index passe en v163');
-  assert.ok(sw.includes('prism-ai-v164'), 'cache SW passe en v163');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index passe en v163');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW passe en v163');
 });
 
 test('v164 : ton logo sans fond noir + chat vide reparable (scroll et tactile)', () => {
@@ -2630,6 +2631,48 @@ test('v164b : accueil du chat colle en haut de l ecran (liste vide effondree)', 
   assert.ok(css.includes('#view-chat .message-list.is-empty'), 'liste vide effondree : flex 0 et hauteur 0');
   assert.ok(!css.includes('padding: 26px 10px 10px'), 'hero compact : plus de grand vide au-dessus du logo');
   assert.ok(css.includes('padding: 14px 10px 6px'), 'hero demarre juste sous la barre du haut');
+});
+
+test('v165 : exposes & PowerPoint natif (.pptx sans dependance)', () => {
+  const fs = require('fs');
+  const SL = require(path.join(__dirname, '..', 'js', 'slides.js'));
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const deck = { title: 'Test', slides: [
+    { title: 'Diapo A', bullets: ['point 1', 'point 2'], notes: 'a dire' },
+    { title: 'Diapo B', bullets: ['point 3'], notes: '' }
+  ] };
+  const bytes = Buffer.from(SL.buildPptx(deck));
+  assert.ok(bytes[0] === 0x50 && bytes[1] === 0x4B, 'le .pptx est une vraie archive ZIP (PK)');
+  const names = [];
+  for (let i = 0; i < bytes.length - 4; i++) {
+    if (bytes[i] === 0x50 && bytes[i + 1] === 0x4B && bytes[i + 2] === 0x01 && bytes[i + 3] === 0x02) {
+      const len = bytes.readUInt16LE(i + 28);
+      names.push(bytes.slice(i + 46, i + 46 + len).toString('utf8'));
+    }
+  }
+  assert.ok(names.includes('[Content_Types].xml'), 'pptx : [Content_Types].xml present');
+  assert.ok(names.includes('ppt/slides/slide2.xml'), 'pptx : les 2 diapositives sont incluses');
+  assert.ok(names.includes('ppt/slides/_rels/slide2.xml.rels'), 'pptx : relations des diapositives');
+  assert.ok(names.includes('ppt/theme/theme1.xml'), 'pptx : theme inclus');
+  assert.ok(names.includes('ppt/slideMasters/slideMaster1.xml'), 'pptx : masque de diapositives');
+  assert.ok(SL.parseDeck('```json\n{"title":"T","slides":[{"title":"S1","bullets":["a"]}]}\n```').slides.length === 1, 'parse JSON meme dans un bloc de code');
+  assert.ok(!SL.parseDeck('rien de valide ici'), 'entree invalide refusee proprement');
+  assert.ok(SL.parseDeck('## S1\n- a\n- b\n## S2\n- c').slides.length === 2, 'repli markdown si l IA sort du format');
+  assert.ok(SL.buildHtmlDeck(deck).includes('s-slide') && SL.buildHtmlDeck(deck).includes('</html>'), 'diaporama HTML autonome genere');
+  assert.ok(SL.deckToMarkdown(deck).includes('## 2.'), 'export texte du deck');
+  assert.ok(html.includes('js/slides.js?v=165'), 'module slides charge par index');
+  assert.ok(sw.includes("'./js/slides.js?v=165'"), 'slides.js pre-cache hors-ligne');
+  assert.ok(html.includes('btn-expose-generate') && html.includes('expose-topic') && html.includes('expose-counts'), 'bloc exposes present dans l onglet Fiches');
+  assert.ok(app.includes('async function generateExpose') && app.includes('function downloadExposePptx'), 'generation + export .pptx branches');
+  assert.ok(app.includes("data-expose") && app.includes("showView('revisions')"), 'puce Creer un expose ouvre l onglet revisions');
+  assert.ok(html.includes('data-expose="1"'), 'mission Creer un expose sur l accueil du chat');
+  assert.ok(app.includes("localStorage.setItem(EXPOSE_KEY") && app.includes("var EXPOSE_KEY = 'prism-exposes'"), 'exposes enregistres sur l appareil');
+  assert.ok(css.includes('.expose-slide') && css.includes('.expose-dot--on'), 'styles du diaporama integre');
+  assert.ok(html.includes('?v=165') && html.includes('>v165</span>'), 'index en v165');
+  assert.ok(sw.includes('prism-ai-v165'), 'cache SW en v165');
 });
 
 console.log('\n========================================');

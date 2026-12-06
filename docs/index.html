@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=164">
+  <link rel="stylesheet" href="css/style.css?v=165">
 </head>
 <body>
   <div class="bg-glow bg-glow--ember" aria-hidden="true"></div>
@@ -46,7 +46,7 @@
     <div class="brand" id="brand">
       <img class="brand-logo" src="icons/logo-alpha.png" alt="Logo Prism AI" width="26" height="26">
       <h1 class="brand-title" id="topbar-title">Prism AI</h1>
-      <span class="topbar-ver" id="topbar-ver" title="Version de Prism AI">v164</span>
+      <span class="topbar-ver" id="topbar-ver" title="Version de Prism AI">v165</span>
     </div>
     <button class="chip chip-ico topbar-chip hidden" id="btn-home-chat" type="button" title="Retour au menu principal" aria-label="Retour au menu principal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
     <button class="chip chip-mode topbar-chip hidden" id="btn-mode" type="button" title="Choisir un mode : Simple, Prisme, Devoirs, Code, Escouade" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L3 20h18z"/><line x1="12" y1="4" x2="12" y2="20"/></svg><span class="chip-mode-label">Prisme</span><svg class="chip-mode-caret" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
@@ -154,6 +154,7 @@
           <p class="ai-disclaimer hero-disclaimer">L'IA peut se tromper — vérifie les réponses importantes.</p>
         </div>
         <div class="demo-grid">
+          <button class="demo-chip demo-card" type="button" data-expose="1"><span class="demo-ico">🎤</span><span class="demo-txt"><strong>Créer un exposé</strong><small>Diapos + fichier PowerPoint</small></span></button>
           <button class="demo-chip demo-card demo-chip--edu" type="button" data-prompt="Mode prof : aide-moi à comprendre mon exercice sans me donner la réponse directement, guide-moi étape par étape"><span class="demo-ico">🎓</span><span class="demo-txt"><strong>Devoirs guidés</strong><small>On avance étape par étape</small></span></button>
           <button class="demo-chip demo-card" type="button" data-prompt="Image : un super-héros chevauchant un éclair violet au-dessus d’une ville futuriste, style cinématographique, très détaillé"><span class="demo-ico">🎨</span><span class="demo-txt"><strong>Créer une image</strong><small>Générée par IA, en un clic</small></span></button>
           <button class="demo-chip demo-card" type="button" data-prompt="Code-moi un jeu complet en UN SEUL fichier HTML autonome : jeu d’arcade vu de dessus avec ennemis, tirs, bonus à ramasser, écrans menu et game over avec bouton rejouer, contrôles tactiles ET clavier, graphismes soignés et animés"><span class="demo-ico">🎮</span><span class="demo-txt"><strong>Créer un jeu</strong><small>Jeu complet jouable en 1 fichier</small></span></button>
@@ -380,7 +381,7 @@
       </div>
 
       </div>
-      <p class="version-badge">Prism AI · v164 · moteur gratuit en ligne · installable (PWA) · sans clé, sans compte</p>
+      <p class="version-badge">Prism AI · v165 · moteur gratuit en ligne · installable (PWA) · sans clé, sans compte</p>
     </section>
 
     <section id="view-download" class="view hidden" aria-label="Télécharger l'application">
@@ -480,6 +481,31 @@
       </div>
       <input type="search" id="fiche-search" class="conv-search" placeholder="Chercher dans mes fiches…" aria-label="Chercher dans mes fiches">
       <div id="fiches-list" class="creations-grid" aria-label="Mes fiches enregistrées"></div>
+
+      <div class="expose-block">
+        <div class="cr-head">
+          <h3>🎤 Mes exposés &amp; PowerPoint</h3>
+          <span class="cr-badge" id="exposes-count">0 exposé</span>
+        </div>
+        <p class="cr-sub">Donne ton sujet : Prism écrit les diapositives (titres, points, notes pour parler à l’oral) et tu repars avec un vrai fichier .pptx pour PowerPoint, un diaporama à présenter partout, ou le texte. Tout reste sur ton appareil.</p>
+        <div class="fiche-form">
+          <input type="text" id="expose-topic" placeholder="Ex : Les volcans, Victor Hugo, les Jeux olympiques…" maxlength="120" autocomplete="off" spellcheck="false" aria-label="Sujet de l’exposé">
+          <div class="fiche-levels" id="expose-levels" role="group" aria-label="Niveau de l’exposé">
+            <button class="chip fiche-level" data-expose-level="Primaire" type="button">Primaire</button>
+            <button class="chip fiche-level fiche-level--on" data-expose-level="Collège" type="button">Collège</button>
+            <button class="chip fiche-level" data-expose-level="Lycée" type="button">Lycée</button>
+          </div>
+          <div class="fiche-levels" id="expose-counts" role="group" aria-label="Nombre de diapositives">
+            <button class="chip fiche-level" data-expose-count="5" type="button">5 diapos</button>
+            <button class="chip fiche-level fiche-level--on" data-expose-count="8" type="button">8 diapos</button>
+            <button class="chip fiche-level" data-expose-count="12" type="button">12 diapos</button>
+          </div>
+          <button class="btn-primary" id="btn-expose-generate" type="button">🎤 Générer mon exposé</button>
+        </div>
+        <div id="expose-status" class="fiche-status hidden" role="status" aria-live="polite"></div>
+        <div id="expose-viewer" class="expose-viewer hidden" aria-live="polite"></div>
+        <div id="exposes-list" class="creations-grid" aria-label="Mes exposés enregistrés"></div>
+      </div>
     </section>
   </main>
 
@@ -491,17 +517,18 @@
   <div id="print-area" class="print-area" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/parser.js?v=164" defer></script>
-  <script src="js/highlight.js?v=164" defer></script>
-  <script src="js/store.js?v=164" defer></script>
-  <script src="js/mistral.js?v=164" defer></script>
-  <script src="js/runner.js?v=164" defer></script>
-  <script src="js/agent.js?v=164" defer></script>
-  <script src="js/local.js?v=164" defer></script>
-  <script src="js/free.js?v=164" defer></script>
-  <script src="js/search.js?v=164" defer></script>
-  <script src="js/imagegen.js?v=164" defer></script>
-  <script src="js/zip.js?v=164" defer></script>
+  <script src="js/parser.js?v=165" defer></script>
+  <script src="js/highlight.js?v=165" defer></script>
+  <script src="js/store.js?v=165" defer></script>
+  <script src="js/mistral.js?v=165" defer></script>
+  <script src="js/runner.js?v=165" defer></script>
+  <script src="js/agent.js?v=165" defer></script>
+  <script src="js/local.js?v=165" defer></script>
+  <script src="js/free.js?v=165" defer></script>
+  <script src="js/search.js?v=165" defer></script>
+  <script src="js/imagegen.js?v=165" defer></script>
+  <script src="js/slides.js?v=165" defer></script>
+  <script src="js/zip.js?v=165" defer></script>
   <nav class="tabbar" id="tabbar" aria-label="Navigation principale">
     <button class="tab" id="tab-conv" data-nav="#" type="button"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="tab-label">Chats</span></button>
     <button class="tab tab--action" id="tab-new" data-nav="new" type="button" aria-label="Nouvelle conversation"><span class="tab-ico tab-ico--plus">＋</span><span class="tab-label">Nouveau</span></button>
@@ -523,6 +550,6 @@
       </div>
     </div>
   </div>
-  <script src="js/app.js?v=164" defer></script>
+  <script src="js/app.js?v=165" defer></script>
 </body>
 </html>

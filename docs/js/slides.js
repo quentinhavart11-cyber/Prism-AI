@@ -1,0 +1,371 @@
+/*
+ * Prism AI — générateur d'exposés et de PowerPoint natif (sans dépendance).
+ * Expose PrismSlides :
+ *   parseDeck(raw)          -> { title, slides: [{ title, bullets, notes }] } ou null
+ *   buildPptx(deck)         -> Uint8Array (.pptx valide, OOXML + PrismZip)
+ *   buildHtmlDeck(deck)     -> string (diaporama HTML autonome, tactile + clavier)
+ *   deckToMarkdown(deck)    -> string
+ *   isValidDeck(deck)       -> bool
+ */
+(function (global) {
+  'use strict';
+
+  var XML_DECL = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n';
+  var SLIDE_W = 12192000;
+  var SLIDE_H = 6858000;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+
+  function stripFences(s) {
+    return String(s || '').replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
+  }
+
+  function cleanSlides(arr) {
+    var out = [];
+    if (!Array.isArray(arr)) return out;
+    for (var i = 0; i < arr.length; i++) {
+      var s = arr[i];
+      if (!s || typeof s !== 'object') continue;
+      var title = String(s.title || s.titre || '').trim();
+      var rawBullets = s.bullets || s.points || s.contenu || [];
+      var bullets = [];
+      if (Array.isArray(rawBullets)) {
+        for (var b = 0; b < rawBullets.length; b++) {
+          var line = String(rawBullets[b] || '').trim();
+          if (line) bullets.push(line);
+        }
+      } else if (rawBullets) {
+        bullets.push(String(rawBullets).trim());
+      }
+      var notes = String(s.notes || s.note || s.script || '').trim();
+      if (title || bullets.length) out.push({ title: title, bullets: bullets, notes: notes });
+    }
+    return out;
+  }
+
+  function parseDeck(raw) {
+    var text = String(raw || '').trim();
+    var deck = null;
+    var start = text.indexOf('{');
+    var end = text.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      try {
+        var obj = JSON.parse(stripFences(text.slice(start, end + 1)));
+        var slides = cleanSlides(obj.slides || obj.diapositives || obj.diapos || []);
+        if (slides.length) {
+          deck = { title: String(obj.title || obj.titre || '').trim() || 'Exposé', slides: slides };
+        }
+      } catch (eJson) { deck = null; }
+    }
+    if (!deck) deck = parseMarkdownDeck(text);
+    return (deck && deck.slides.length) ? deck : null;
+  }
+
+  function parseMarkdownDeck(text) {
+    var lines = String(text || '').split(/\r?\n/);
+    var title = '';
+    var slides = [];
+    var cur = null;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line || /^```/.test(line)) continue;
+      var h1 = line.match(/^#\s+(.+)$/);
+      var h2 = line.match(/^#{2}\s+(.+)$/);
+      var h3 = line.match(/^#{3}\s+(.+)$/);
+      var bullet = line.match(/^[-*•]\s+(.+)$/);
+      if (h1 && !cur && !title) { title = h1[1].trim(); continue; }
+      if (h2 || h3) {
+        if (cur && (cur.title || cur.bullets.length)) slides.push(cur);
+        cur = { title: (h2 || h3)[1].trim(), bullets: [], notes: '' };
+      } else if (bullet && cur) {
+        cur.bullets.push(bullet[1].trim());
+      } else if (cur && cur.bullets.length) {
+        cur.notes += (cur.notes ? ' ' : '') + line;
+      } else if (!cur && !title) {
+        title = line.replace(/^#+\s*/, '').trim();
+      }
+    }
+    if (cur && (cur.title || cur.bullets.length)) slides.push(cur);
+    if (!slides.length) return null;
+    return { title: title || 'Exposé', slides: slides };
+  }
+
+  function isValidDeck(deck) {
+    return !!(deck && Array.isArray(deck.slides) && deck.slides.length > 0);
+  }
+
+  /* ---------- OOXML : les pièces du .pptx ---------- */
+
+  function contentTypesXml(n) {
+    var overrides = '';
+    for (var i = 1; i <= n; i++) {
+      overrides += '<Override PartName="/ppt/slides/slide' + i + '.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>';
+    }
+    return XML_DECL +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>' +
+      '<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>' +
+      '<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>' +
+      '<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' +
+      overrides +
+      '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+      '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>' +
+      '</Types>';
+  }
+
+  function relsRoot() {
+    return XML_DECL +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' +
+      '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>' +
+      '</Relationships>';
+  }
+
+  function presentationXml(n) {
+    var sldIds = '';
+    for (var i = 1; i <= n; i++) {
+      sldIds += '<p:sldId id="' + (255 + i) + '" r:id="rId' + (i + 1) + '"/>';
+    }
+    return XML_DECL +
+      '<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" saveSubsetFonts="1">' +
+      '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>' +
+      '<p:sldIdLst>' + sldIds + '</p:sldIdLst>' +
+      '<p:sldSz cx="' + SLIDE_W + '" cy="' + SLIDE_H + '"/>' +
+      '<p:notesSz cx="6858000" cy="9144000"/>' +
+      '</p:presentation>';
+  }
+
+  function presentationRels(n) {
+    var rels = '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>';
+    for (var i = 1; i <= n; i++) {
+      rels += '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide' + i + '.xml"/>';
+    }
+    rels += '<Relationship Id="rId' + (n + 2) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>';
+    return XML_DECL +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels + '</Relationships>';
+  }
+
+  function theme1Xml() {
+    return XML_DECL +
+      '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Prism">' +
+      '<a:themeElements>' +
+      '<a:clrScheme name="Prism"><a:dk1><a:srgbClr val="1B1526"/></a:dk1><a:lt1><a:srgbClr val="FDFBFF"/></a:lt1><a:dk2><a:srgbClr val="3A2A4D"/></a:dk2><a:lt2><a:srgbClr val="EFE9FA"/></a:lt2><a:accent1><a:srgbClr val="FF5E7E"/></a:accent1><a:accent2><a:srgbClr val="FF9F43"/></a:accent2><a:accent3><a:srgbClr val="B06CFF"/></a:accent3><a:accent4><a:srgbClr val="22D3EE"/></a:accent4><a:accent5><a:srgbClr val="4CC9F0"/></a:accent5><a:accent6><a:srgbClr val="FFD166"/></a:accent6><a:hlink><a:srgbClr val="4CC9F0"/></a:hlink><a:folHlink><a:srgbClr val="B06CFF"/></a:folHlink></a:clrScheme>' +
+      '<a:fontScheme name="Prism"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
+      '<a:fmtScheme name="Prism">' +
+      '<a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>' +
+      '<a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>' +
+      '<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>' +
+      '<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst>' +
+      '</a:fmtScheme>' +
+      '</a:themeElements>' +
+      '<a:objectDefaults/><a:extraClrSchemeLst/>' +
+      '</a:theme>';
+  }
+
+  function slideMaster1Xml() {
+    return XML_DECL +
+      '<p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">' +
+      '<p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>' +
+      '<p:spTree>' +
+      '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
+      '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Titre"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr><a:xfrm><a:off x="838200" y="365125"/><a:ext cx="10515600" cy="1325563"/></a:xfrm></p:spPr>' +
+      '<p:txBody><a:bodyPr anchor="ctr"/><a:lstStyle/>' +
+      '<a:p><a:pPr algn="ctr"/><a:endParaRPr lang="fr-FR"/></a:p></p:txBody></p:sp>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Texte"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr><a:xfrm><a:off x="838200" y="1825625"/><a:ext cx="10515600" cy="4351338"/></a:xfrm></p:spPr>' +
+      '<p:txBody><a:bodyPr/><a:lstStyle/>' +
+      '<a:p><a:endParaRPr lang="fr-FR"/></a:p></p:txBody></p:sp>' +
+      '</p:spTree></p:cSld>' +
+      '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>' +
+      '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>' +
+      '<p:txStyles>' +
+      '<p:titleStyle><a:lvl1pPr algn="ctr"><a:defRPr sz="4000" b="1"><a:solidFill><a:schemeClr val="dk1"/></a:solidFill><a:latin typeface="Calibri Light"/></a:defRPr></a:lvl1pPr></p:titleStyle>' +
+      '<p:bodyStyle><a:lvl1pPr marL="342900" indent="-342900"><a:buClr><a:schemeClr val="accent1"/></a:buClr><a:buFont typeface="Arial"/><a:buChar char="\u2022"/><a:defRPr sz="2000"><a:solidFill><a:schemeClr val="dk1"/></a:solidFill></a:defRPr></a:lvl1pPr><a:lvl2pPr marL="742950" indent="-285750"><a:buChar char="\u2013"/><a:defRPr sz="1800"/></a:lvl2pPr><a:lvl3pPr marL="1143000" indent="-228600"><a:buChar char="\u25AA"/><a:defRPr sz="1600"/></a:lvl3pPr><a:lvl4pPr marL="1514475" indent="-228600"><a:buChar char="\u25CF"/><a:defRPr sz="1600"/></a:lvl4pPr><a:lvl5pPr marL="1857375" indent="-228600"><a:buChar char="\u25AB"/><a:defRPr sz="1600"/></a:lvl5pPr><a:lvl6pPr marL="2200375" indent="-228600"><a:buChar char="\u00AB"/><a:defRPr sz="1600"/></a:lvl6pPr><a:lvl7pPr marL="2543375" indent="-228600"><a:buChar char="\u00BB"/><a:defRPr sz="1600"/></a:lvl7pPr><a:lvl8pPr marL="2886375" indent="-228600"><a:buChar char="\u2013"/><a:defRPr sz="1600"/></a:lvl8pPr><a:lvl9pPr marL="3229375" indent="-228600"><a:buChar char="\u2022"/><a:defRPr sz="1600"/></a:lvl9pPr></p:bodyStyle>' +
+      '<p:otherStyle><a:lvl1pPr><a:defRPr sz="1800"/></a:lvl1pPr></p:otherStyle>' +
+      '</p:txStyles>' +
+      '</p:sldMaster>';
+  }
+
+  function slideMasterRels() {
+    return XML_DECL +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>' +
+      '</Relationships>';
+  }
+
+  function slideLayout1Xml() {
+    return XML_DECL +
+      '<p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="obj" preserve="1">' +
+      '<p:cSld name="Diapositive de contenu"><p:spTree>' +
+      '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
+      '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Titre"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="fr-FR"/></a:p></p:txBody></p:sp>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Texte"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="fr-FR"/></a:p></p:txBody></p:sp>' +
+      '</p:spTree></p:cSld>' +
+      '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>' +
+      '</p:sldLayout>';
+  }
+
+  function slideLayoutRels() {
+    return XML_DECL +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>' +
+      '</Relationships>';
+  }
+
+  function bulletsToXml(bullets) {
+    var out = '';
+    if (!bullets.length) {
+      out = '<a:p><a:endParaRPr lang="fr-FR"/></a:p>';
+      return out;
+    }
+    for (var i = 0; i < bullets.length; i++) {
+      out += '<a:p><a:r><a:rPr lang="fr-FR" dirty="0"/><a:t>' + esc(bullets[i]) + '</a:t></a:r></a:p>';
+    }
+    return out;
+  }
+
+  function slideXml(deck, i) {
+    var s = deck.slides[i];
+    return XML_DECL +
+      '<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">' +
+      '<p:cSld><p:spTree>' +
+      '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
+      '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Titre ' + (i + 1) + '"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="fr-FR" dirty="0"/><a:t>' + esc(s.title || (i === 0 ? deck.title : 'Diapositive ' + (i + 1))) + '</a:t></a:r></a:p></p:txBody></p:sp>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Texte ' + (i + 1) + '"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>' + bulletsToXml(s.bullets) + '</p:txBody></p:sp>' +
+      '</p:spTree></p:cSld>' +
+      '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>' +
+      '</p:sld>';
+  }
+
+  function slideRels() {
+    return XML_DECL +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>' +
+      '</Relationships>';
+  }
+
+  function coreXml(deck) {
+    return XML_DECL +
+      '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+      '<dc:title>' + esc(deck.title || 'Exposé') + '</dc:title>' +
+      '<dc:creator>Prism AI</dc:creator>' +
+      '<cp:lastModifiedBy>Prism AI</cp:lastModifiedBy>' +
+      '<dcterms:created xsi:type="dcterms:W3CDTF">' + new Date().toISOString().replace(/\.\d+Z$/, 'Z') + '</dcterms:created>' +
+      '<dcterms:modified xsi:type="dcterms:W3CDTF">' + new Date().toISOString().replace(/\.\d+Z$/, 'Z') + '</dcterms:modified>' +
+      '</cp:coreProperties>';
+  }
+
+  function appXml(n) {
+    return XML_DECL +
+      '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">' +
+      '<Application>Prism AI</Application><Slides>' + n + '</Slides>' +
+      '<Company></Company></Properties>';
+  }
+
+  function buildPptx(deck) {
+    if (!isValidDeck(deck)) throw new Error('PrismSlides : exposé vide.');
+    var PrismZip = global.PrismZip || (typeof require !== 'undefined' ? require('./zip.js') : null);
+    if (!PrismZip || typeof PrismZip.zip !== 'function') throw new Error('PrismSlides : PrismZip indisponible.');
+    var n = deck.slides.length;
+    var files = {
+      '[Content_Types].xml': contentTypesXml(n),
+      '_rels/.rels': relsRoot(),
+      'ppt/presentation.xml': presentationXml(n),
+      'ppt/_rels/presentation.xml.rels': presentationRels(n),
+      'ppt/slideMasters/slideMaster1.xml': slideMaster1Xml(),
+      'ppt/slideMasters/_rels/slideMaster1.xml.rels': slideMasterRels(),
+      'ppt/slideLayouts/slideLayout1.xml': slideLayout1Xml(),
+      'ppt/slideLayouts/_rels/slideLayout1.xml.rels': slideLayoutRels(),
+      'ppt/theme/theme1.xml': theme1Xml(),
+      'docProps/core.xml': coreXml(deck),
+      'docProps/app.xml': appXml(n)
+    };
+    for (var i = 1; i <= n; i++) {
+      files['ppt/slides/slide' + i + '.xml'] = slideXml(deck, i - 1);
+      files['ppt/slides/_rels/slide' + i + '.xml.rels'] = slideRels();
+    }
+    return PrismZip.zip(files);
+  }
+
+  /* ---------- Diaporama HTML autonome ---------- */
+
+  function buildHtmlDeck(deck) {
+    var slidesHtml = '';
+    var dotsHtml = '';
+    for (var i = 0; i < deck.slides.length; i++) {
+      var s = deck.slides[i];
+      var bullets = '';
+      for (var b = 0; b < s.bullets.length; b++) bullets += '<li>' + esc(s.bullets[b]) + '</li>';
+      var notes = s.notes ? '<div class="s-notes">' + esc(s.notes) + '</div>' : '';
+      slidesHtml += '<section class="s-slide' + (i === 0 ? ' s-on' : '') + '"><h2>' + esc(s.title || '') + '</h2><ul>' + bullets + '</ul>' + notes + '</section>';
+      dotsHtml += '<span class="s-dot' + (i === 0 ? ' s-dot-on' : '') + '" data-go="' + i + '"></span>';
+    }
+    return '<!DOCTYPE html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+      '<title>' + esc(deck.title || 'Exposé') + '</title><style>' +
+      '*{margin:0;padding:0;box-sizing:border-box}' +
+      'body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 120% at 20% 0%,#241a3f 0%,#120b18 55%,#0a0612 100%);color:#f5f1ff;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}' +
+      '.s-stage{width:min(920px,94vw)}' +
+      '.s-slide{display:none;animation:sIn .4s ease both;padding:8px 4px}' +
+      '.s-slide.s-on{display:block}' +
+      '@keyframes sIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}' +
+      '.s-slide h2{font-size:clamp(24px,5vw,42px);margin:0 0 18px;background:linear-gradient(90deg,#ffd166,#ff5e7e 55%,#b06cff);-webkit-background-clip:text;background-clip:text;color:transparent}' +
+      '.s-slide ul{list-style:none}' +
+      '.s-slide li{font-size:clamp(15px,2.6vw,21px);line-height:1.5;padding:9px 14px;margin:7px 0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px}' +
+      '.s-notes{margin-top:14px;font-size:13.5px;color:#c9bfe4;font-style:italic;background:rgba(255,209,102,.08);border-left:3px solid #ffd166;border-radius:8px;padding:8px 12px}' +
+      '.s-bar{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px}' +
+      '.s-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;width:46px;height:46px;border-radius:50%;font-size:20px;cursor:pointer}' +
+      '.s-btn:active{transform:scale(.94)}' +
+      '.s-count{font-size:14px;color:#c9bfe4;min-width:52px;text-align:center}' +
+      '.s-dots{display:flex;gap:6px;justify-content:center;margin-top:14px}' +
+      '.s-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);cursor:pointer}' +
+      '.s-dot-on{background:#ffd166}' +
+      '.s-foot{text-align:center;margin-top:10px;font-size:11.5px;color:#8f83ad}' +
+      '@media print{body{background:#fff;color:#111;overflow:visible;display:block}.s-slide{display:block!important;page-break-after:always;padding:24px}.s-slide li{background:#f6f4fb;border-color:#ddd}.s-bar,.s-dots,.s-foot{display:none}}' +
+      '</style></head><body><div class="s-stage">' + slidesHtml +
+      '<div class="s-bar"><button class="s-btn" id="s-prev" aria-label="Précédent">&#8592;</button><span class="s-count" id="s-count">1/' + deck.slides.length + '</span><button class="s-btn" id="s-next" aria-label="Suivant">&#8594;</button></div>' +
+      '<div class="s-dots">' + dotsHtml + '</div>' +
+      '<div class="s-foot">' + esc(deck.title || 'Exposé') + ' · créé avec Prism AI · touches &#8592; &#8594; ou balayage</div>' +
+      '</div><script>(function(){var i=0;var ss=document.querySelectorAll(".s-slide");var ds=document.querySelectorAll(".s-dot");var c=document.getElementById("s-count");function go(n){i=Math.max(0,Math.min(n,ss.length-1));for(var k=0;k<ss.length;k++)ss[k].classList.toggle("s-on",k===i);for(var d=0;d<ds.length;d++)ds[d].classList.toggle("s-dot-on",d===i);c.textContent=(i+1)+"/"+ss.length}document.getElementById("s-prev").onclick=function(){go(i-1)};document.getElementById("s-next").onclick=function(){go(i+1)};for(var d=0;d<ds.length;d++)ds[d].onclick=function(){go(+this.getAttribute("data-go"))};document.addEventListener("keydown",function(e){if(e.key==="ArrowRight"||e.key===" ")go(i+1);if(e.key==="ArrowLeft")go(i-1)});var x0=null;document.addEventListener("touchstart",function(e){x0=e.touches[0].clientX},{passive:true});document.addEventListener("touchend",function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;if(dx<-40)go(i+1);if(dx>40)go(i-1);x0=null},{passive:true})})();<\/script></body></html>';
+  }
+
+  function deckToMarkdown(deck) {
+    if (!isValidDeck(deck)) return '';
+    var out = '# ' + (deck.title || 'Exposé') + '\n\n';
+    for (var i = 0; i < deck.slides.length; i++) {
+      var s = deck.slides[i];
+      out += '## ' + (i + 1) + '. ' + (s.title || 'Diapositive') + '\n';
+      for (var b = 0; b < s.bullets.length; b++) out += '- ' + s.bullets[b] + '\n';
+      if (s.notes) out += '\n> À dire : ' + s.notes + '\n';
+      out += '\n';
+    }
+    out += '---\n\nCréé avec Prism AI — https://quentinhavart11-cyber.github.io/Prism-AI/\n';
+    return out;
+  }
+
+  var api = {
+    parseDeck: parseDeck,
+    isValidDeck: isValidDeck,
+    buildPptx: buildPptx,
+    buildHtmlDeck: buildHtmlDeck,
+    deckToMarkdown: deckToMarkdown
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else global.PrismSlides = api;
+})(typeof window !== 'undefined' ? window : this);
