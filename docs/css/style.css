@@ -3754,3 +3754,9 @@ body.reduce-motion .creation-thumb::after { animation: none; }
   bottom: 0;
   margin: auto;
 }
+
+/* ---------- v154 : apercu plein ecran au-dessus de tout ---------- */
+.code-preview-overlay { z-index: 1500; }
+body.preview-open .tabbar,
+body.preview-open .topbar,
+body.preview-open .scroll-down { visibility: hidden; }

@@ -1233,6 +1233,7 @@
   function openCodePreview(code) {
     var existing = document.getElementById('code-preview-overlay');
     if (existing) existing.remove();
+    document.body.classList.add('preview-open');
     var overlay = document.createElement('div');
     overlay.id = 'code-preview-overlay';
     overlay.innerHTML = '<div class="code-preview-bar"><span>\u25b6\ufe0f Aper\u00e7u de ton code</span>' +
@@ -1254,6 +1255,7 @@
     });
     function closePreview() {
       document.removeEventListener('keydown', onPreviewKey);
+      document.body.classList.remove('preview-open');
       overlay.remove();
     }
     function onPreviewKey(event) { if (event.key === 'Escape') closePreview(); }
