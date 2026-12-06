@@ -658,7 +658,13 @@
   }
 
   function flashMessage(msgIndex) {
-    var bubble = document.querySelector('#message-list .bubble[data-msg-index="' + msgIndex + '"]');
+    var sel = '#message-list [data-msg-index="' + msgIndex + '"]';
+    var bubble = document.querySelector(sel);
+    if (!bubble && typeof state.renderFrom === 'number' && msgIndex < state.renderFrom) {
+      state.renderFrom = Math.max(0, msgIndex);
+      renderMessages();
+      bubble = document.querySelector(sel);
+    }
     if (!bubble) return;
     try { bubble.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { bubble.scrollIntoView(); }
     bubble.classList.remove('msg-hit');
