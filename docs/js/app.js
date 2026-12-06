@@ -1192,10 +1192,7 @@
   }
 
   function intakeImageFiles(files) {
-    var list = [];
-    for (var fi = 0; fi < files.length; fi++) {
-      if (String(files[fi].type || '').indexOf('image/') === 0) list.push(files[fi]);
-    }
+    var list = pickImageFiles(files, 999, '');
     if (!list.length) { toast('Choisis des images (JPG, PNG, WebP).'); return; }
     var room = Math.max(0, MAX_ATTACHMENTS - state.attachs.length);
     if (!room) { toast('15 photos maximum \u2014 retire-en une pour en ajouter.'); return; }
@@ -2721,22 +2718,80 @@
   }
   var lastPlanText = '';
   var FICHE_PHOTOS_MAX = 8;
-  async function scanCourseToFiche(fileList) {
-    if (ficheBusy) return;
-    var files = [];
-    var truncated = false;
+  function pickImageFiles(fileList, max, emptyLabel) {
+    var all = [];
+    var i, f, name;
     if (fileList && typeof fileList.length === 'number') {
-      for (var fi = 0; fi < fileList.length; fi++) {
-        if (fileList[fi] && /^image\//.test(fileList[fi].type || '')) {
-          if (files.length < FICHE_PHOTOS_MAX) files.push(fileList[fi]);
-          else truncated = true;
-        }
+      for (i = 0; i < fileList.length; i++) {
+        f = fileList[i];
+        if (!f) continue;
+        name = String(f.name || '').toLowerCase();
+        if (/^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/.test(name) || !f.type) all.push(f);
       }
-    } else if (fileList && /^image\//.test(fileList.type || '')) {
-      files = [fileList];
+      if (!all.length) {
+        for (i = 0; i < fileList.length; i++) { if (fileList[i]) all.push(fileList[i]); }
+      }
+    } else if (fileList && (/^image\//.test(fileList.type || '') || !fileList.type || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/.test(String(fileList.name || '').toLowerCase()))) {
+      all = [fileList];
     }
-    if (!files.length) return;
-    if (truncated) toast('\ud83d\udcc1 ' + FICHE_PHOTOS_MAX + ' photos maximum \u2014 les suivantes ont \u00e9t\u00e9 ignor\u00e9es.');
+    if (!all.length) {
+      if (emptyLabel) toast(emptyLabel);
+      return [];
+    }
+    return all.slice(0, max || all.length);
+  }
+
+  var ficheAttachs = [];
+
+  function renderFichePhotoStrip() {
+    var wrap = $('fiche-photos');
+    if (!wrap) return;
+    if (!ficheAttachs.length) { wrap.classList.add('hidden'); wrap.innerHTML = ''; return; }
+    var html = '';
+    for (var i = 0; i < ficheAttachs.length; i++) {
+      html += '<span class="fiche-photo-thumb"><img src="' + ficheAttachs[i] + '" alt="Photo ' + (i + 1) + '"><button class="fiche-photo-del" type="button" data-fiche-photo-del="' + i + '" aria-label="Retirer cette photo">✖</button></span>';
+    }
+    html += '<button class="chip" id="btn-fiche-photos-go" type="button">📸 Créer la fiche avec mes ' + ficheAttachs.length + ' photo' + (ficheAttachs.length > 1 ? 's' : '') + '</button>';
+    wrap.innerHTML = html;
+    wrap.classList.remove('hidden');
+  }
+
+  function removeFichePhoto(i) {
+    ficheAttachs.splice(i, 1);
+    renderFichePhotoStrip();
+  }
+
+  function intakeFichePhotos(fileList) {
+    if (ficheBusy) return;
+    var list = pickImageFiles(fileList, FICHE_PHOTOS_MAX * 2, '');
+    if (!list.length) { toast('Choisis des images (JPG, PNG, WebP).'); return; }
+    var room = Math.max(0, FICHE_PHOTOS_MAX - ficheAttachs.length);
+    if (!room) { toast(FICHE_PHOTOS_MAX + ' photos maximum — retire-en une pour en ajouter.'); return; }
+    var total = Math.min(list.length, room);
+    if (list.length > room) toast(FICHE_PHOTOS_MAX + ' photos maximum — seules les ' + room + ' premières ont été ajoutées.');
+    var added = 0;
+    var processed = 0;
+    for (var ai = 0; ai < total; ai++) {
+      (function (file) {
+        downscaleImage(file, function (dataUrl) {
+          processed++;
+          if (dataUrl) { ficheAttachs.push(dataUrl); added++; renderFichePhotoStrip(); }
+          if (processed === total) {
+            if (!added) { toast('⚠️ Impossible de lire ces images — réessaie avec d\u2019autres photos.'); return; }
+            buzz(8);
+            toast('📷 ' + added + ' photo' + (added > 1 ? 's ajoutées' : ' ajoutée') + ' — Prism lit ton cours…');
+            runFicheScan();
+          }
+        }, 1100, 0.8);
+      })(list[ai]);
+    }
+  }
+
+  function scanCourseToFiche(fileList) { intakeFichePhotos(fileList); }
+
+  async function runFicheScan() {
+    if (ficheBusy) return;
+    if (!ficheAttachs.length) { toast('Ajoute d\u2019abord une photo de ton cours.'); return; }
     var topicEl = $('fiche-topic');
     var topic = topicEl ? topicEl.value.trim() : '';
     var level = currentFicheLevel();
@@ -2758,72 +2813,53 @@
     if (pickBtn) pickBtn.disabled = true;
     if (status) {
       status.classList.remove('hidden');
-      status.textContent = '\ud83d\udcf8 Prism lit ' + (files.length > 1 ? 'tes ' + files.length + ' photos' : 'ta photo') + ' de cours\u2026 (20 \u00e0 60 s)';
+      status.textContent = '📸 Prism lit ' + (ficheAttachs.length > 1 ? 'tes ' + ficheAttachs.length + ' photos' : 'ta photo') + ' de cours… (20 à 60 s)';
     }
     if (result) { result.classList.add('hidden'); result.innerHTML = ''; }
-    var images = [];
-    var pending = files.length;
-    var failed = false;
-    var sendScan = async function (dataUrls) {
-      var parts = [
-        { type: 'text', text: 'Voici ' + (dataUrls.length > 1 ? dataUrls.length + ' photos' : 'une photo') + ' de mon cours' + (topic ? ' sur : ' + topic : '') + '. Lis le contenu des photos (m\u00eame manuscrit), puis cr\u00e9e une fiche de r\u00e9vision compl\u00e8te \u00e0 partir de CE contenu, en respectant exactement les sections demand\u00e9es. Niveau scolaire : ' + level + '.' }
-      ];
-      for (var pi = 0; pi < dataUrls.length; pi++) parts.push({ type: 'image_url', image_url: { url: dataUrls[pi] } });
-      var out = '';
-      try {
-        await F.streamFree({
-          messages: [
-            { role: 'system', content: FICHE_SYSTEM },
-            { role: 'user', content: parts }
-          ],
-          temperature: 0.3,
-          signal: null,
-          onDelta: function (chunk) {
-            out += chunk;
-            if (status) status.textContent = '\ud83d\udcf8 Lecture et r\u00e9daction\u2026 ' + out.length + ' caract\u00e8res';
-          },
-        });
-      } catch (eScan) {
-        scanCleanup();
-        toast('\u26a0\ufe0f Le moteur n\u2019a pas r\u00e9ussi \u00e0 lire la photo \u2014 r\u00e9essaie avec une photo plus nette.');
-        return;
-      }
+    var dataUrls = ficheAttachs.slice();
+    var parts = [
+      { type: 'text', text: 'Voici ' + (dataUrls.length > 1 ? dataUrls.length + ' photos' : 'une photo') + ' de mon cours' + (topic ? ' sur : ' + topic : '') + '. Lis le contenu des photos (même manuscrit), puis crée une fiche de révision complète à partir de CE contenu, en respectant exactement les sections demandées. Niveau scolaire : ' + level + '.' }
+    ];
+    for (var pi = 0; pi < dataUrls.length; pi++) parts.push({ type: 'image_url', image_url: { url: dataUrls[pi] } });
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: FICHE_SYSTEM },
+          { role: 'user', content: parts }
+        ],
+        temperature: 0.3,
+        signal: null,
+        onDelta: function (chunk) {
+          out += chunk;
+          if (status) status.textContent = '📸 Lecture et rédaction… ' + out.length + ' caractères';
+        },
+      });
+    } catch (eScan) {
       scanCleanup();
-      out = String(out || '').trim();
-      if (!out || out.length < 40) { toast('\u26a0\ufe0f Photo illisible \u2014 rapproche-toi et r\u00e9essaie.'); return; }
-      if (!topic) {
-        var firstLine = out.split('\n')[0].replace(/^#+\s*/, '').replace(/[^\w\u00c0-\u017f ]/g, ' ').trim();
-        topic = firstLine.slice(0, 60) || 'Cours scann\u00e9';
-      }
-      var fiche = { id: 'f' + Date.now().toString(36), topic: topic, level: level, cat: detectFicheCat(topic), content: out, createdAt: Date.now() };
-      var list = loadFiches();
-      list.unshift(fiche);
-      saveFiches(list);
-      if (topicEl) topicEl.value = '';
-      if (result) { result.classList.remove('hidden'); result.innerHTML = ficheCardHtml(fiche); }
-      renderRevisions();
-      buzz(8);
-      toast('\ud83d\udcf8 Cours scann\u00e9 \u2014 fiche cr\u00e9\u00e9e !');
-    };
-    for (var ri = 0; ri < files.length; ri++) {
-      (function (file) {
-        var reader = new FileReader();
-        reader.onerror = function () {
-          if (failed) return;
-          failed = true;
-          scanCleanup();
-          toast('\u26a0\ufe0f Impossible de lire cette image.');
-        };
-        reader.onload = function () {
-          if (failed) return;
-          images.push(String(reader.result || ''));
-          pending--;
-          if (pending === 0) sendScan(images);
-        };
-        reader.readAsDataURL(file);
-      })(files[ri]);
+      toast('⚠️ Le moteur n\u2019a pas réussi à lire la photo — réessaie avec une photo plus nette.');
+      return;
     }
+    scanCleanup();
+    out = String(out || '').trim();
+    if (!out || out.length < 40) { toast('⚠️ Photo illisible — rapproche-toi et réessaie.'); return; }
+    if (!topic) {
+      var firstLine = out.split('\n')[0].replace(/^#+\s*/, '').replace(/[^\w\u00c0-\u017f ]/g, ' ').trim();
+      topic = firstLine.slice(0, 60) || 'Cours scanné';
+    }
+    var fiche = { id: 'f' + Date.now().toString(36), topic: topic, level: level, cat: detectFicheCat(topic), content: out, createdAt: Date.now() };
+    var list = loadFiches();
+    list.unshift(fiche);
+    saveFiches(list);
+    if (topicEl) topicEl.value = '';
+    if (result) { result.classList.remove('hidden'); result.innerHTML = ficheCardHtml(fiche); }
+    renderRevisions();
+    ficheAttachs = [];
+    renderFichePhotoStrip();
+    buzz(8);
+    toast('📸 Cours scanné — fiche créée !');
   }
+
   async function buildRevisionPlan() {
     if (planBusy) return;
     var list = loadFiches();
@@ -3410,6 +3446,13 @@
         if (files && files.length) scanCourseToFiche(files);
       });
     }
+    var fichePhotosEl = $('fiche-photos');
+    if (fichePhotosEl) fichePhotosEl.addEventListener('click', function (e) {
+      var del = e.target.closest('[data-fiche-photo-del]');
+      if (del) { removeFichePhoto(parseInt(del.getAttribute('data-fiche-photo-del'), 10) || 0); return; }
+      var go = e.target.closest('#btn-fiche-photos-go');
+      if (go) runFicheScan();
+    });
     var planBtn = $('btn-revision-plan');
     if (planBtn) planBtn.addEventListener('click', buildRevisionPlan);
     var undoBtn = $('btn-undo-fiche');
@@ -4860,10 +4903,7 @@
   }
 
   function addExposePhotos(files) {
-    var list = [];
-    for (var fi = 0; fi < files.length; fi++) {
-      if (String(files[fi].type || '').indexOf('image/') === 0) list.push(files[fi]);
-    }
+    var list = pickImageFiles(files, 999, '');
     if (!list.length) { toast('Choisis des images (JPG, PNG, WebP).'); return; }
     var room = Math.max(0, EXPOSE_PHOTOS_MAX - exposeAttachs.length);
     if (!room) { toast(EXPOSE_PHOTOS_MAX + ' photos maximum pour un expos\u00e9.'); return; }
