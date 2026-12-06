@@ -2606,6 +2606,7 @@
       '<div class="fiche-card-actions">' +
       '<button class="chip" type="button" data-fiche-copy="' + f.id + '">📋 Copier la fiche</button>' +
       '<button class="chip" type="button" data-fiche-rename="' + f.id + '">✏️ Renommer</button>' +
+      '<button class="chip" type="button" data-fiche-edit="' + f.id + '">📝 Modifier</button>' +
       '<button class="chip" type="button" data-fiche-md="' + f.id + '" aria-label="Exporter cette fiche en fichier .md">⬇️ Exporter (.md)</button>' +
       '<button class="chip" type="button" data-fiche-share="' + f.id + '" aria-label="Partager cette fiche">\U0001F4E4 Partager</button>' +
       '<button class="chip" type="button" data-fiche-train="' + f.id + '">🎯 S’entraîner</button>' +
@@ -2671,6 +2672,43 @@
       return (b.createdAt || 0) - (a.createdAt || 0);
     });
     grid.innerHTML = list.map(ficheMiniHtml).join('');
+  }
+  function editFiche(id) {
+    var f = ficheById(id);
+    if (!f) return;
+    var result = $('fiche-result');
+    if (!result) return;
+    result.classList.remove('hidden');
+    result.innerHTML = '<article class="fiche-card" data-fiche-id="' + f.id + '">' +
+      '<div class="fiche-card-head"><h3 class="fiche-card-title">' + H.escapeHtml(f.topic) + '</h3>' +
+      '<span class="fiche-level-tag">' + H.escapeHtml(f.level) + '</span></div>' +
+      '<textarea class="fiche-edit-area" id="fiche-edit-area" rows="14" aria-label="Contenu de la fiche"></textarea>' +
+      '<div class="fiche-card-actions">' +
+      '<button class="chip" type="button" data-fiche-edit-save="' + f.id + '">💾 Enregistrer</button>' +
+      '<button class="chip" type="button" data-fiche-edit-cancel="' + f.id + '">✖️ Annuler</button>' +
+      '</div></article>';
+    var ta = $('fiche-edit-area');
+    if (ta) ta.value = f.content;
+    try { result.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScroll) {}
+  }
+  function saveFicheEdit(id) {
+    var ta = $('fiche-edit-area');
+    var content = ta ? ta.value.trim() : '';
+    if (!content) { toast('⚠️ La fiche ne peut pas être vide.'); return; }
+    var list = loadFiches();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { list[i].content = content; list[i].updatedAt = Date.now(); break; }
+    }
+    saveFiches(list);
+    renderRevisions();
+    var result = $('fiche-result');
+    if (result) {
+      var updated = ficheById(id);
+      result.classList.remove('hidden');
+      result.innerHTML = ficheCardHtml(updated);
+    }
+    buzz(8);
+    toast('💾 Fiche mise à jour.');
   }
   function renameFiche(id) {
     var f = ficheById(id);
@@ -2810,6 +2848,12 @@
       if (deepenBtn) { deepenFiche(deepenBtn.getAttribute('data-fiche-deepen')); return; }
       var renameBtn = e.target.closest('[data-fiche-rename]');
       if (renameBtn) { renameFiche(renameBtn.getAttribute('data-fiche-rename')); return; }
+      var editBtn = e.target.closest('[data-fiche-edit]');
+      if (editBtn) { editFiche(editBtn.getAttribute('data-fiche-edit')); return; }
+      var editSave = e.target.closest('[data-fiche-edit-save]');
+      if (editSave) { saveFicheEdit(editSave.getAttribute('data-fiche-edit-save')); return; }
+      var editCancel = e.target.closest('[data-fiche-edit-cancel]');
+      if (editCancel) { openFiche(editCancel.getAttribute('data-fiche-edit-cancel')); return; }
       var printBtn = e.target.closest('[data-fiche-print]');
       if (printBtn) { printFiche(printBtn.getAttribute('data-fiche-print')); return; }
       if (openBtn) openFiche(openBtn.getAttribute('data-fiche-open'));
