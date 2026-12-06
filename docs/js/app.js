@@ -3303,6 +3303,35 @@
     bindFicheCard($('fiches-list'));
     var exposeGenBtn = $('btn-expose-generate');
     if (exposeGenBtn) exposeGenBtn.addEventListener('click', generateExpose);
+    var exposeCamBtn = $('btn-expose-camera');
+    var exposeCamInput = $('expose-camera-input');
+    if (exposeCamBtn && exposeCamInput) {
+      exposeCamBtn.addEventListener('click', function () { exposeCamInput.click(); });
+      exposeCamInput.addEventListener('change', function () {
+        var f = exposeCamInput.files && exposeCamInput.files[0];
+        exposeCamInput.value = '';
+        if (f) addExposePhotos([f]);
+      });
+    }
+    var exposePickBtn = $('btn-expose-pick');
+    var exposePickInput = $('expose-pick-input');
+    if (exposePickBtn && exposePickInput) {
+      exposePickBtn.addEventListener('click', function () { exposePickInput.click(); });
+      exposePickInput.addEventListener('change', function () {
+        var files = exposePickInput.files;
+        exposePickInput.value = '';
+        if (files && files.length) addExposePhotos(files);
+      });
+    }
+    var exposeStrip = $('expose-attach-strip');
+    if (exposeStrip) {
+      exposeStrip.addEventListener('click', function (event) {
+        var btn = event.target.closest('[data-remove-expose-attach]');
+        if (!btn) return;
+        exposeAttachs.splice(Number(btn.getAttribute('data-remove-expose-attach')), 1);
+        renderExposeAttachs();
+      });
+    }
     var exposeTopic = $('expose-topic');
     if (exposeTopic) exposeTopic.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); generateExpose(); } });
     var exposeLevels = $('expose-levels');
@@ -4791,41 +4820,99 @@
     return String(t || 'expose').toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'expose';
   }
 
+  var exposeAttachs = [];
+  var EXPOSE_PHOTOS_MAX = 8;
+
+  function renderExposeAttachs() {
+    var strip = $('expose-attach-strip');
+    if (!strip) return;
+    if (!exposeAttachs.length) {
+      strip.classList.add('hidden');
+      strip.innerHTML = '';
+      return;
+    }
+    strip.classList.remove('hidden');
+    var html = '';
+    for (var i = 0; i < exposeAttachs.length; i++) {
+      html += '<div class="attach-item"><img src="' + exposeAttachs[i] + '" alt="Photo ' + (i + 1) + '">' +
+        '<button class="attach-remove" type="button" data-remove-expose-attach="' + i + '" aria-label="Retirer la photo ' + (i + 1) + '">\u2715</button></div>';
+    }
+    html += '<span class="attach-count">' + exposeAttachs.length + ' / ' + EXPOSE_PHOTOS_MAX + '</span>';
+    strip.innerHTML = html;
+  }
+
+  function addExposePhotos(files) {
+    var list = [];
+    for (var fi = 0; fi < files.length; fi++) {
+      if (String(files[fi].type || '').indexOf('image/') === 0) list.push(files[fi]);
+    }
+    if (!list.length) { toast('Choisis des images (JPG, PNG, WebP).'); return; }
+    var room = Math.max(0, EXPOSE_PHOTOS_MAX - exposeAttachs.length);
+    if (!room) { toast(EXPOSE_PHOTOS_MAX + ' photos maximum pour un expos\u00e9.'); return; }
+    var total = Math.min(list.length, room);
+    if (list.length > room) toast(EXPOSE_PHOTOS_MAX + ' photos maximum \u2014 seules les ' + room + ' premi\u00e8res ont \u00e9t\u00e9 ajout\u00e9es.');
+    var added = 0;
+    for (var ai = 0; ai < total; ai++) {
+      (function (file) {
+        downscaleImage(file, function (dataUrl) {
+          if (!dataUrl) return;
+          exposeAttachs.push(dataUrl);
+          added++;
+          renderExposeAttachs();
+          if (added === total) toast('\ud83d\udcf7 ' + added + ' photo' + (added > 1 ? 's' : '') + ' ajout\u00e9e' + (added > 1 ? 's' : '') + ' \u2014 Prism b\u00e2tira l\u2019expos\u00e9 dessus.');
+        }, 800, 0.72);
+      })(list[ai]);
+    }
+  }
+
+
   async function generateExpose() {
     if (exposeBusy) return;
     if (!SL || typeof SL.parseDeck !== 'function') { toast('⚠️ Module exposé indisponible — recharge la page.'); return; }
     var topicEl = $('expose-topic');
     var topic = topicEl ? topicEl.value.trim() : '';
-    if (!topic) { toast('Écris d’abord le sujet de ton exposé.'); return; }
+    if (!topic && !exposeAttachs.length) { toast('\u00c9cris le sujet de ton expos\u00e9 ou ajoute des photos de ton cours.'); return; }
     var level = currentExposeLevel();
     var count = currentExposeCount();
     exposeBusy = true;
     var btn = $('btn-expose-generate');
     if (btn) btn.disabled = true;
     var status = $('expose-status');
-    if (status) { status.classList.remove('hidden'); status.textContent = '🎤 Prism prépare ton exposé de ' + count + ' diapositives… (30 à 90 s)'; }
-    var deck = await runExposeGeneration(topic, level, count, status);
+    if (status) { status.classList.remove('hidden'); status.textContent = exposeAttachs.length ? '\ud83c\udfa4 Prism pr\u00e9pare ton expos\u00e9 \u00e0 partir de ' + (exposeAttachs.length > 1 ? 'tes ' + exposeAttachs.length + ' photos' : 'ta photo') + '\u2026 (30 \u00e0 90 s)' : '\ud83c\udfa4 Prism pr\u00e9pare ton expos\u00e9 de ' + count + ' diapositives\u2026 (30 \u00e0 90 s)'; }
+    var imgs = exposeAttachs.slice();
+    var deck = await runExposeGeneration(topic, level, count, status, imgs);
     exposeBusy = false;
     if (btn) btn.disabled = false;
     if (status) status.classList.add('hidden');
     if (!SL.isValidDeck(deck)) { toast('⚠️ Exposé illisible — réessaie, Prism va reformuler.'); return; }
-    var entry = { id: 'e' + Date.now().toString(36), subject: topic, level: level, deck: deck, createdAt: Date.now() };
+    var entry = { id: 'e' + Date.now().toString(36), subject: topic || 'Expos\u00e9 d\u2019apr\u00e8s mes photos', level: level, deck: deck, createdAt: Date.now() };
     var list = loadExposes();
     list.unshift(entry);
     saveExposes(list);
+    exposeAttachs = [];
+    renderExposeAttachs();
     if (topicEl) topicEl.value = '';
     renderExposeList();
     openExposeViewer(entry.id);
     toast('✅ Exposé prêt — télécharge-le en .pptx !');
   }
 
-  async function runExposeGeneration(topic, level, count, status) {
+  async function runExposeGeneration(topic, level, count, status, images) {
     var out = '';
     try {
+    var userText = 'Cr\u00e9e un expos\u00e9 de ' + count + ' diapositives sur : ' + topic + '. Niveau scolaire : ' + level + '. La premi\u00e8re diapositive pr\u00e9sente le sujet et le plan, la derni\u00e8re conclut et invite la classe \u00e0 poser des questions.';
+    if (images && images.length) {
+      userText = 'Voici ' + (images.length > 1 ? images.length + ' photos' : 'une photo') + ' de mon cours' + (topic ? ' (sujet : ' + topic + ')' : '') + '. Base l\u2019expos\u00e9 sur CE contenu : lis les photos (m\u00eame manuscrit), extrais les informations essentielles, puis cr\u00e9e un expos\u00e9 de ' + count + ' diapositives. Niveau scolaire : ' + level + '. La premi\u00e8re diapositive pr\u00e9sente le sujet et le plan, la derni\u00e8re conclut et invite la classe \u00e0 poser des questions.';
+    }
+    var userContent = userText;
+    if (images && images.length) {
+      userContent = [{ type: 'text', text: userText }];
+      for (var ii = 0; ii < images.length; ii++) userContent.push({ type: 'image_url', image_url: { url: images[ii] } });
+    }
       await F.streamFree({
         messages: [
           { role: 'system', content: EXPOSE_SYSTEM },
-          { role: 'user', content: 'Crée un exposé de ' + count + ' diapositives sur : ' + topic + '. Niveau scolaire : ' + level + '. La première diapositive présente le sujet et le plan, la dernière conclut et invite la classe à poser des questions.' }
+          { role: 'user', content: userContent }
         ],
         temperature: 0.5,
         signal: null,
