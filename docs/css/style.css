@@ -3799,3 +3799,17 @@ body.preview-open .scroll-down { visibility: hidden; }
   resize: vertical;
 }
 .fiche-edit-area:focus { outline: none; border-color: rgba(var(--accent-rgb), 0.7); }
+
+/* ---------- v158 : suppression annulable ---------- */
+.undo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
+  background: rgba(var(--accent-rgb), 0.08);
+  font-size: 13px;
+}

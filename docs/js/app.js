@@ -2807,9 +2807,16 @@
     result.innerHTML = ficheCardHtml(f);
     try { result.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScroll) {}
   }
+  var lastDeletedFiche = null;
+  var undoTimer = null;
   function deleteFiche(id) {
-    if (!confirm('Supprimer cette fiche ?')) return;
-    saveFiches(loadFiches().filter(function (f) { return f.id !== id; }));
+    var list = loadFiches();
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) { idx = i; break; } }
+    if (idx === -1) return;
+    lastDeletedFiche = { fiche: list[idx], index: idx };
+    list.splice(idx, 1);
+    saveFiches(list);
     if (training.fiche && training.fiche.id === id) {
       training.fiche = null;
       var panel = $('training-panel');
@@ -2821,7 +2828,32 @@
       result.innerHTML = '';
     }
     renderRevisions();
-    toast('Fiche supprim\u00e9e.');
+    showUndoBar('\U0001F5D1\ufe0f Fiche supprim\u00e9e.');
+  }
+  function showUndoBar(message) {
+    var bar = $('undo-bar');
+    if (!bar) { toast(message); return; }
+    var msg = $('undo-msg');
+    if (msg) msg.textContent = message;
+    bar.classList.remove('hidden');
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndoBar, 6000);
+  }
+  function hideUndoBar() {
+    var bar = $('undo-bar');
+    if (bar) bar.classList.add('hidden');
+    lastDeletedFiche = null;
+  }
+  function undoDeleteFiche() {
+    if (!lastDeletedFiche) { hideUndoBar(); return; }
+    var list = loadFiches();
+    var idx = Math.min(lastDeletedFiche.index, list.length);
+    list.splice(idx, 0, lastDeletedFiche.fiche);
+    saveFiches(list);
+    renderRevisions();
+    hideUndoBar();
+    buzz(8);
+    toast('\u2705 Fiche r\u00e9tablie.');
   }
   function bindFicheCard(root) {
     if (!root || root.dataset.ficheBound === '1') return;
@@ -3091,6 +3123,8 @@
       renderRevisions();
     });
     var ficheSortEl = $('fiche-sort');
+    var undoBtn = $('btn-undo-fiche');
+    if (undoBtn) undoBtn.addEventListener('click', undoDeleteFiche);
     var printFichesBtn = $('btn-print-fiches');
     if (printFichesBtn) printFichesBtn.addEventListener('click', printAllFiches);
     if (ficheSortEl) ficheSortEl.addEventListener('click', function (e) {
@@ -4577,6 +4611,7 @@
     var ans = $('training-answer');
     var check = $('btn-training-check');
     if (ans) { ans.classList.remove('hidden'); ans.value = ''; }
+    try { ans.focus(); } catch (eFocus) {}
     if (check) check.classList.remove('hidden');
     var voiceBtn = $('btn-training-voice');
     if (voiceBtn && (window.SpeechRecognition || window.webkitSpeechRecognition)) voiceBtn.classList.remove('hidden');
