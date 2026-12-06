@@ -4996,14 +4996,72 @@
     renderPresent();
   }
 
-  function oralDurationLabel(notes) {
+  function oralSeconds(notes) {
     var words = String(notes || '').trim().split(/\s+/).filter(Boolean).length;
-    if (!words) return '';
-    var sec = Math.max(20, Math.round(words / 140 * 60 / 5) * 5);
+    if (!words) return 0;
+    return Math.max(20, Math.round(words / 140 * 60 / 5) * 5);
+  }
+
+  function oralTotalSeconds(deck) {
+    var total = 0;
+    if (deck && deck.slides) {
+      for (var i = 0; i < deck.slides.length; i++) total += oralSeconds(deck.slides[i].notes);
+    }
+    return total;
+  }
+
+  function oralDurationLabel(notes) {
+    var sec = oralSeconds(notes);
+    if (!sec) return '';
     var min = Math.floor(sec / 60);
     var rest = sec % 60;
     if (min) return '\u2248 ' + min + ' min' + (rest ? ' ' + rest + ' s' : '');
     return '\u2248 ' + sec + ' s';
+  }
+
+  function oralTotalLabel(deck) {
+    var sec = oralTotalSeconds(deck);
+    if (!sec) return '';
+    return '\u2248 ' + Math.max(1, Math.round(sec / 60)) + ' min au total';
+  }
+
+  var oralTimer = { running: false, base: 0, acc: 0, int: null };
+
+  function oralTimerLabel(ms) {
+    var s = Math.floor(ms / 1000);
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  function oralTimerPaint() {
+    var el = $('expose-timer');
+    if (!el) return;
+    var ms = oralTimer.acc + (oralTimer.running ? Date.now() - oralTimer.base : 0);
+    el.textContent = (oralTimer.running ? '\u23f8 ' : '\u25b6 ') + oralTimerLabel(ms);
+    var deck = present.deck;
+    var limit = oralTotalSeconds(deck) * 1000;
+    el.classList.toggle('expose-timer--over', limit > 0 && ms > limit);
+  }
+
+  function oralTimerToggle() {
+    if (oralTimer.running) {
+      oralTimer.acc += Date.now() - oralTimer.base;
+      oralTimer.running = false;
+      if (oralTimer.int) { clearInterval(oralTimer.int); oralTimer.int = null; }
+    } else {
+      oralTimer.base = Date.now();
+      oralTimer.running = true;
+      if (oralTimer.int) clearInterval(oralTimer.int);
+      oralTimer.int = setInterval(oralTimerPaint, 500);
+    }
+    oralTimerPaint();
+  }
+
+  function oralTimerStop() {
+    oralTimer.running = false;
+    oralTimer.acc = 0;
+    if (oralTimer.int) { clearInterval(oralTimer.int); oralTimer.int = null; }
   }
 
   var oralSpeech = { on: false };
@@ -5050,7 +5108,11 @@
       '<h4>' + (s.icon ? '<span class="expose-ico">' + H.escapeHtml(s.icon) + '</span>' : '') + H.escapeHtml(s.title || d.title) + '</h4>' +
       (bullets ? '<ul>' + bullets + '</ul>' : '') +
       '</div>' +
-      (s.notes ? '<div class="expose-present-tools"><span class="expose-time">⏱️ ' + H.escapeHtml(oralDurationLabel(s.notes)) + '</span><button class="chip expose-speak" type="button" data-pact="speak" aria-label="Écouter les notes à voix haute">🔊 Écouter</button></div>' : '') +
+      '<div class="expose-present-tools">' +
+      '<button class="chip expose-timer" type="button" id="expose-timer" data-pact="timer" aria-label="D\u00e9marrer ou mettre en pause le minuteur de l\u2019oral">▶ 00:00</button>' +
+      (s.notes ? '<span class="expose-time">⏱️ ' + H.escapeHtml(oralDurationLabel(s.notes)) + '</span>' : '') +
+      (s.notes ? '<button class="chip expose-speak" type="button" data-pact="speak" aria-label="Écouter les notes à voix haute">🔊 Écouter</button>' : '') +
+      '</div>' +
       '<div class="expose-nav expose-present-nav">' +
       '<button class="chip" type="button" data-pact="prev"' + (i === 0 ? ' disabled' : '') + '>◀</button>' +
       '<span class="expose-pos">' + (i + 1) + ' / ' + d.slides.length + '</span>' +
@@ -5063,6 +5125,7 @@
   function closePresent() {
     if (!present.open) return;
     stopOralSpeech();
+    oralTimerStop();
     present.open = false;
     present.deck = null;
     var ov = $('expose-present');
@@ -5083,6 +5146,7 @@
       if (act === 'prev') stepPresent(-1);
       else if (act === 'next') stepPresent(1);
       else if (act === 'speak') { var cs = present.deck && present.deck.slides ? present.deck.slides[present.idx] : null; speakOralNotes(cs ? cs.notes : '', btn); }
+      else if (act === 'timer') oralTimerToggle();
       else if (act === 'close') closePresent();
     });
     var tX = 0;
@@ -5153,6 +5217,7 @@
       (bullets ? '<ul>' + bullets + '</ul>' : '') +
       '</div>' +
       (s.notes ? '<div class="expose-oral"><div class="expose-oral-head"><span>🗒️ Notes pour l’oral</span><span class="expose-oral-tools"><span class="expose-time">⏱️ ' + H.escapeHtml(oralDurationLabel(s.notes)) + '</span><button class="chip expose-speak" type="button" data-eact="speak" aria-label="Écouter les notes à voix haute">🔊 Écouter</button></span></div><p>' + H.escapeHtml(s.notes) + '</p></div>' : '') +
+      (oralTotalSeconds(d) ? '<div class="expose-total">⏱️ Oral : ' + H.escapeHtml(oralTotalLabel(d)) + '</div>' : '') +
       '<div class="expose-nav">' +
       '<button class="chip" type="button" data-eact="prev"' + (i === 0 ? ' disabled' : '') + '>◀</button>' +
       '<span class="expose-pos">' + (i + 1) + ' / ' + d.slides.length + '</span>' +

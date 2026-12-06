@@ -3972,3 +3972,7 @@ body.preview-open .scroll-down { visibility: hidden; }
 .expose-time { font-size: 11px; font-weight: 600; color: #5b6675; background: #eef1f5; border-radius: 999px; padding: 2px 9px; text-transform: none; letter-spacing: 0; font-style: normal; }
 .expose-speak--on { background: #1f4e79; color: #fff; border-color: #1f4e79; }
 .expose-present-tools { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 4px; }
+
+.expose-timer { font-variant-numeric: tabular-nums; font-weight: 700; }
+.expose-timer--over { background: #8c2f2f; border-color: #8c2f2f; color: #fff; }
+.expose-total { text-align: center; font-size: 12px; color: #5b6675; margin: 2px 0 8px; }
