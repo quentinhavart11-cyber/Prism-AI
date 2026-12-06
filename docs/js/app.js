@@ -552,6 +552,7 @@
     $('btn-settings').classList.toggle('hidden', name === 'settings');
     $('btn-export').classList.toggle('hidden', name !== 'chat');
     if ($('btn-export-txt')) $('btn-export-txt').classList.toggle('hidden', name !== 'chat');
+    if ($('btn-print-conv')) $('btn-print-conv').classList.toggle('hidden', name !== 'chat');
     if ($('btn-search-msgs')) $('btn-search-msgs').classList.toggle('hidden', name !== 'chat');
     if ($('btn-copy-all')) $('btn-copy-all').classList.toggle('hidden', name !== 'chat');
     if ($('btn-share-conv')) $('btn-share-conv').classList.toggle('hidden', name !== 'chat');
@@ -2843,6 +2844,8 @@
     bindFicheCard($('fiches-list'));
     var trainingAsk = $('btn-training-ask');
     if (trainingAsk) trainingAsk.addEventListener('click', askTrainingQuestion);
+    var trainingReplay = $('btn-training-replay');
+    if (trainingReplay) trainingReplay.addEventListener('click', speakTrainingQuestion);
     bindTrainingVoice();
     var ficheSearchEl = $('fiche-search');
     if (ficheSearchEl) ficheSearchEl.addEventListener('input', renderRevisions);
@@ -2852,8 +2855,23 @@
     $('btn-export').addEventListener('click', exportConversation);
     var exportTxtBtn = $('btn-export-txt');
     if (exportTxtBtn) exportTxtBtn.addEventListener('click', exportConversationTxt);
+    var printConvBtn = $('btn-print-conv');
+    if (printConvBtn) printConvBtn.addEventListener('click', printConversation);
     if ($('btn-copy-all')) $('btn-copy-all').addEventListener('click', copyWholeConversation);
     if ($('btn-share-conv')) $('btn-share-conv').addEventListener('click', shareConversation);
+    var lastSafetyToast = 0;
+    window.addEventListener('error', function () {
+      var now = Date.now();
+      if (now - lastSafetyToast < 10000) return;
+      lastSafetyToast = now;
+      try { toast('⚠️ Petit accroc corrigé — tu peux continuer.'); } catch (eSafe) {}
+    });
+    window.addEventListener('unhandledrejection', function () {
+      var now = Date.now();
+      if (now - lastSafetyToast < 10000) return;
+      lastSafetyToast = now;
+      try { toast('⚠️ Petit accroc corrigé — tu peux continuer.'); } catch (eSafe) {}
+    });
     var moreBtn = $('btn-more');
     var topbarMenu = $('topbar-menu');
     if (moreBtn && topbarMenu) {
@@ -4038,7 +4056,50 @@
     } catch (ePrint) { cleanup(); toast('Impression indisponible ici.'); }
   }
 
+  function printConversation() {
+    var conv = S.getConversation(state.activeId);
+    if (!conv || !state.messages.length) { toast('Rien à imprimer pour le moment.'); return; }
+    var area = $('print-area');
+    if (!area) return;
+    var parts = [];
+    for (var i = 0; i < state.messages.length; i++) {
+      var m = state.messages[i];
+      if (m.role === 'tool' || !m.content || !m.content.trim()) continue;
+      var isUser = m.role === 'user';
+      parts.push('<div class="print-msg print-msg--' + (isUser ? 'user' : 'assistant') + '">' +
+        '<div class="print-role">' + (isUser ? 'Toi' : 'Prism') + '</div>' +
+        prismRaysHtml(m.content, false) + '</div>');
+    }
+    if (!parts.length) { toast('Rien à imprimer pour le moment.'); return; }
+    area.innerHTML = '<h1>' + H.escapeHtml(conv.title || 'Conversation') + '</h1>' +
+      '<p class="print-meta">Conversation · ' + parts.length + ' messages · Prism AI</p>' +
+      parts.join('');
+    var body = document.body;
+    body.classList.add('printing-fiche');
+    var cleanupConv = function () {
+      body.classList.remove('printing-fiche');
+      area.innerHTML = '';
+      try { window.removeEventListener('afterprint', cleanupConv); } catch (eRmC) {}
+    };
+    try { window.addEventListener('afterprint', cleanupConv); } catch (eAddC) {}
+    try {
+      window.print();
+      setTimeout(cleanupConv, 1500);
+    } catch (ePrintC) { cleanupConv(); toast('Impression indisponible ici.'); }
+  }
+
   var training = { fiche: null, question: '', busy: false };
+
+  function speakTrainingQuestion() {
+    try {
+      if (!window.speechSynthesis || !training.question) return;
+      window.speechSynthesis.cancel();
+      var utter = new SpeechSynthesisUtterance(training.question);
+      utter.lang = 'fr-FR';
+      utter.rate = 1;
+      window.speechSynthesis.speak(utter);
+    } catch (eSpeakQ) {}
+  }
   var TRAINING_SCORES_KEY = 'prism-training-scores-v1';
   function loadTrainingScores() {
     try {
@@ -4199,6 +4260,9 @@
       return;
     }
     if (q) q.textContent = '❓ ' + training.question;
+    speakTrainingQuestion();
+    var replayBtn = $('btn-training-replay');
+    if (replayBtn) replayBtn.classList.remove('hidden');
     var ans = $('training-answer');
     var check = $('btn-training-check');
     if (ans) { ans.classList.remove('hidden'); ans.value = ''; }
