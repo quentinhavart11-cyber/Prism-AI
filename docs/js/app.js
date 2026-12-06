@@ -547,6 +547,7 @@
     $('view-chat').classList.toggle('hidden', name !== 'chat');
     $('view-settings').classList.toggle('hidden', name !== 'settings');
     $('view-help').classList.toggle('hidden', name !== 'help');
+    if (name !== 'help') resetGuideSearch();
     $('view-download').classList.toggle('hidden', name !== 'download');
     if ($('view-studio')) $('view-studio').classList.toggle('hidden', name !== 'studio');
     if ($('view-revisions')) $('view-revisions').classList.toggle('hidden', name !== 'revisions');
@@ -3273,6 +3274,8 @@
       for (var ck = 0; ck < ctChips.length; ck++) ctChips[ck].classList.toggle('fiche-level--on', ctChips[ck] === ctBtn);
     });
     bindExposeActions();
+    bindPresent();
+    bindGuideSearch();
     renderExposeList();
     var trainingAsk = $('btn-training-ask');
     if (trainingAsk) trainingAsk.addEventListener('click', askTrainingQuestion);
@@ -4745,6 +4748,22 @@
     if (btn) btn.disabled = true;
     var status = $('expose-status');
     if (status) { status.classList.remove('hidden'); status.textContent = '🎤 Prism prépare ton exposé de ' + count + ' diapositives… (30 à 90 s)'; }
+    var deck = await runExposeGeneration(topic, level, count, status);
+    exposeBusy = false;
+    if (btn) btn.disabled = false;
+    if (status) status.classList.add('hidden');
+    if (!SL.isValidDeck(deck)) { toast('⚠️ Exposé illisible — réessaie, Prism va reformuler.'); return; }
+    var entry = { id: 'e' + Date.now().toString(36), subject: topic, level: level, deck: deck, createdAt: Date.now() };
+    var list = loadExposes();
+    list.unshift(entry);
+    saveExposes(list);
+    if (topicEl) topicEl.value = '';
+    renderExposeList();
+    openExposeViewer(entry.id);
+    toast('✅ Exposé prêt — télécharge-le en .pptx !');
+  }
+
+  async function runExposeGeneration(topic, level, count, status) {
     var out = '';
     try {
       await F.streamFree({
@@ -4759,26 +4778,154 @@
           if (status) status.textContent = '🎤 Rédaction des diapositives… ' + out.length + ' caractères';
         }
       });
-    } catch (eEx) {
-      exposeBusy = false;
-      if (btn) btn.disabled = false;
-      if (status) status.classList.add('hidden');
-      toast('⚠️ Le moteur gratuit n’a pas répondu — réessaie dans ~30 secondes.');
-      return;
+    } catch (eGen) {
+      return null;
     }
-    exposeBusy = false;
-    if (btn) btn.disabled = false;
-    if (status) status.classList.add('hidden');
-    var deck = SL.parseDeck(out);
-    if (!SL.isValidDeck(deck)) { toast('⚠️ Exposé illisible — réessaie, Prism va reformuler.'); return; }
-    var entry = { id: 'e' + Date.now().toString(36), subject: topic, level: level, deck: deck, createdAt: Date.now() };
+    return SL.parseDeck(out);
+  }
+
+  async function regenerateExpose(id) {
     var list = loadExposes();
-    list.unshift(entry);
+    var e = exposeById(id);
+    if (!e || !SL.isValidDeck(e.deck)) return;
+    if (!confirm('Régénérer cet exposé ? La version actuelle sera remplacée.')) return;
+    var status = $('expose-status');
+    if (status) {
+      status.textContent = '🔄 Prism régénère ton exposé… (30 à 90 s)';
+      status.classList.remove('hidden');
+      if (status.scrollIntoView) status.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    var deck = await runExposeGeneration(e.subject, e.level || 'College', e.deck.slides.length, status);
+    if (status) status.classList.add('hidden');
+    if (!SL.isValidDeck(deck)) { toast('⚠️ Régénération ratée — réessaie dans ~30 secondes.'); return; }
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) list[i].deck = deck;
+    }
     saveExposes(list);
-    if (topicEl) topicEl.value = '';
+    if (exposeViewer.id === id) { exposeViewer.deck = deck; exposeViewer.idx = 0; }
+    renderExposeViewer();
     renderExposeList();
-    openExposeViewer(entry.id);
-    toast('✅ Exposé prêt — télécharge-le en .pptx !');
+    toast('✅ Exposé régénéré !');
+  }
+
+  var present = { deck: null, idx: 0, open: false };
+
+  function openPresent() {
+    var d = exposeViewer && exposeViewer.deck;
+    if (!d || !SL.isValidDeck(d)) return;
+    present.deck = d;
+    present.idx = exposeViewer.idx || 0;
+    present.open = true;
+    renderPresent();
+    var ov = $('expose-present');
+    if (!ov) return;
+    ov.classList.remove('hidden');
+    if (ov.requestFullscreen) {
+      try { ov.requestFullscreen().catch(function () {}); } catch (eFs) {}
+    }
+    document.addEventListener('keydown', presentKeydown);
+  }
+
+  function presentKeydown(ev) {
+    if (!present.open) return;
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); stepPresent(1); }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); stepPresent(-1); }
+    else if (ev.key === 'Escape') { closePresent(); }
+  }
+
+  function stepPresent(delta) {
+    if (!present.deck) return;
+    var n = present.deck.slides.length;
+    present.idx = Math.max(0, Math.min(n - 1, present.idx + delta));
+    renderPresent();
+  }
+
+  function renderPresent() {
+    var ov = $('expose-present');
+    if (!ov || !present.deck || !SL.isValidDeck(present.deck)) return;
+    var d = present.deck;
+    var i = Math.max(0, Math.min(present.idx, d.slides.length - 1));
+    present.idx = i;
+    var s = d.slides[i];
+    var bullets = '';
+    for (var b = 0; b < s.bullets.length; b++) bullets += '<li>' + H.escapeHtml(s.bullets[b]) + '</li>';
+    ov.innerHTML =
+      '<div class="expose-present-stage">' +
+      '<div class="expose-present-slide">' +
+      '<h4>' + H.escapeHtml(s.title || d.title) + '</h4>' +
+      (bullets ? '<ul>' + bullets + '</ul>' : '') +
+      '</div>' +
+      '<div class="expose-nav expose-present-nav">' +
+      '<button class="chip" type="button" data-pact="prev"' + (i === 0 ? ' disabled' : '') + '>◀</button>' +
+      '<span class="expose-pos">' + (i + 1) + ' / ' + d.slides.length + '</span>' +
+      '<button class="chip" type="button" data-pact="next"' + (i === d.slides.length - 1 ? ' disabled' : '') + '>▶</button>' +
+      '<button class="chip" type="button" data-pact="close">✕</button>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function closePresent() {
+    if (!present.open) return;
+    present.open = false;
+    present.deck = null;
+    var ov = $('expose-present');
+    if (ov) { ov.classList.add('hidden'); ov.innerHTML = ''; }
+    document.removeEventListener('keydown', presentKeydown);
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+    } catch (eExit) {}
+  }
+
+  function bindPresent() {
+    var ov = $('expose-present');
+    if (!ov) return;
+    ov.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-pact]') : null;
+      if (!btn) return;
+      var act = btn.getAttribute('data-pact');
+      if (act === 'prev') stepPresent(-1);
+      else if (act === 'next') stepPresent(1);
+      else if (act === 'close') closePresent();
+    });
+    var tX = 0;
+    ov.addEventListener('touchstart', function (ev) {
+      tX = ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0].clientX : 0;
+    }, { passive: true });
+    ov.addEventListener('touchend', function (ev) {
+      var x = ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0].clientX : 0;
+      if (Math.abs(x - tX) > 40) stepPresent(x < tX ? 1 : -1);
+    }, { passive: true });
+    document.addEventListener('fullscreenchange', function () {
+      if (present.open && !document.fullscreenElement) closePresent();
+    });
+  }
+
+  function resetGuideSearch() {
+    var input = $('guide-search');
+    var noRes = $('guide-noresult');
+    if (input) input.value = '';
+    if (noRes) noRes.classList.add('hidden');
+    var cards = document.querySelectorAll('#view-help .settings-card');
+    for (var i = 0; i < cards.length; i++) cards[i].classList.remove('hidden');
+  }
+
+  function bindGuideSearch() {
+    var input = $('guide-search');
+    if (!input) return;
+    input.addEventListener('input', function () {
+      var q = input.value.trim().toLowerCase();
+      var cards = document.querySelectorAll('#view-help .settings-card');
+      var visible = 0;
+      for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        if (card.contains(input)) continue;
+        var show = !q || (card.textContent || '').toLowerCase().indexOf(q) !== -1;
+        card.classList.toggle('hidden', !show);
+        if (show) visible++;
+      }
+      var noRes = $('guide-noresult');
+      if (noRes) noRes.classList.toggle('hidden', visible > 0);
+    });
   }
 
   function openExposeViewer(id) {
@@ -4816,6 +4963,8 @@
       '<div class="expose-dots">' + dots + '</div>' +
       '<div class="fiche-card-actions">' +
       '<button class="chip" type="button" data-eact="pptx">⬇️ PowerPoint (.pptx)</button>' +
+      '<button class="chip" type="button" data-eact="present">🖥️ Présenter</button>' +
+      '<button class="chip" type="button" data-eact="regen">🔄 Régénérer</button>' +
       '<button class="chip" type="button" data-eact="html">🌐 Diaporama</button>' +
       '<button class="chip" type="button" data-eact="md">📄 Texte (.md)</button>' +
       '<button class="chip" type="button" data-eact="del">🗑️ Supprimer</button>' +
@@ -4905,6 +5054,8 @@
         else if (act === 'next') { exposeViewer.idx = Math.min((exposeViewer.deck ? exposeViewer.deck.slides.length : 1) - 1, exposeViewer.idx + 1); renderExposeViewer(); }
         else if (act === 'go') { exposeViewer.idx = parseInt(btn.getAttribute('data-go'), 10) || 0; renderExposeViewer(); }
         else if (act === 'open') { openExposeViewer(id); }
+        else if (act === 'present') { openPresent(); }
+        else if (act === 'regen') { regenerateExpose(id); }
         else if (act === 'pptx') { downloadExposePptx(id); }
         else if (act === 'html') { downloadExposeHtml(id); }
         else if (act === 'md') { downloadExposeMd(id); }
