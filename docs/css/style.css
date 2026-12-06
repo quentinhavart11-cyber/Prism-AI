@@ -2246,6 +2246,7 @@ body.theme-day {
 .brand-logo { border-radius: 8px; object-fit: contain; }
 .onboarding-logo, .dl-logo { object-fit: contain; }
 .hero-prism { display: flex; justify-content: center; margin: 2px 0 10px; }
+.hero-prism img,
 .hero-prism svg {
   filter: drop-shadow(0 0 18px rgba(var(--accent-rgb), 0.45));
   animation: hpFloat 3.5s ease-in-out infinite;
@@ -2553,6 +2554,7 @@ button, a, input, .tab, .chip, .demo-chip, .demo-card, .quick-tile, .creation-ca
 .home-prism {
   position: absolute; right: -16px; top: 50%; z-index: 0;
   width: 132px; height: 132px; transform: translateY(-50%);
+  object-fit: contain;
   opacity: 0.3; pointer-events: none;
   filter: drop-shadow(0 0 16px rgba(var(--accent2-rgb), 0.5));
   animation: prismFloat 4.5s ease-in-out infinite;
@@ -2859,7 +2861,7 @@ body.chat-active #view-chat {
 @media (max-height: 800px) {
   .hero-greet { padding: 12px 10px 4px; }
   .hero-prism { margin: 0 0 6px; }
-  .hero-prism svg { width: 52px; height: 52px; }
+  .hero-prism img, .hero-prism svg { width: 52px; height: 52px; }
   .hero-title { font-size: 20px; margin: 0 0 6px; }
   .hero-sub { font-size: 13.5px; }
   .chat-empty { padding: 8px 4px; gap: 6px; }
