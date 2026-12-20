@@ -127,17 +127,23 @@
     await waitFreeSlot(opts);
     lastRequestAt = Date.now();
     var lastErr = null;
+    var rateWaits = 0;
     var seed = Number(opts.seed) || Math.floor(Math.random() * 1000000000);
     for (var attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       if (attempt > 0) seed = Math.floor(Math.random() * 1000000000);
-      var url = buildUrl(prompt, Object.assign({}, opts, { seed: seed }));
+      var useModel = attempt === 0 ? (opts.model || 'flux') : (attempt === 1 ? 'flux' : 'turbo');
+      var url = buildUrl(prompt, Object.assign({}, opts, { seed: seed, model: useModel }));
       try {
         var result = await fetchImageStatus(url, opts.timeoutMs, opts.signal);
         return { url: result.url, objectUrl: result.objectUrl };
       } catch (err) {
         if (err && err.imageRate) {
           blockedUntil = Date.now() + (err.retryAfterSeconds || 45) * 1000;
-          throw err;
+          if (opts.signal && opts.signal.aborted) throw err;
+          if (++rateWaits > 2) throw err;
+          try { await delayAbortable(Math.min(err.retryAfterSeconds || 45, 90) * 1000, opts.signal); } catch (eWait) { throw err; }
+          attempt--;
+          continue;
         }
         if (opts.signal && opts.signal.aborted) throw err;
         lastErr = err;

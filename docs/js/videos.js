@@ -102,6 +102,50 @@
     ctx.drawImage(img, ox, oy, dw, dh);
   }
 
+  /* Decor de secours cinematique : jamais un simple rectangle sombre.
+     Halo + rayons de lumiere + silhouette de personnage cartoon 3D. */
+  function drawSceneBackdrop(ctx, si) {
+    var base = PALETTE[((si % PALETTE.length) + PALETTE.length) % PALETTE.length];
+    var g = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
+    g.addColorStop(0, base);
+    g.addColorStop(1, '#0d1219');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    var halo = ctx.createRadialGradient(WIDTH * 0.5, HEIGHT * 0.36, 40, WIDTH * 0.5, HEIGHT * 0.36, WIDTH * 0.95);
+    halo.addColorStop(0, 'rgba(255, 255, 255, 0.10)');
+    halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.save();
+    ctx.translate(WIDTH * 0.5, HEIGHT * 0.34);
+    ctx.rotate((si % 3) * 0.26);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+    for (var k = -3; k <= 3; k++) {
+      ctx.save();
+      ctx.rotate(k * 0.16);
+      ctx.fillRect(-30, -HEIGHT, 60, HEIGHT * 2);
+      ctx.restore();
+    }
+    ctx.restore();
+    var cx = WIDTH * (0.5 + ((si % 2) ? 0.09 : -0.09));
+    var cy = HEIGHT * 0.62;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+    ctx.beginPath();
+    ctx.arc(cx, cy - WIDTH * 0.16, WIDTH * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    if (typeof ctx.ellipse === 'function') ctx.ellipse(cx, cy + WIDTH * 0.18, WIDTH * 0.21, WIDTH * 0.24, 0, 0, Math.PI * 2);
+    else ctx.arc(cx, cy + WIDTH * 0.18, WIDTH * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.beginPath();
+    ctx.arc(cx - WIDTH * 0.055, cy - WIDTH * 0.18, WIDTH * 0.03, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx + WIDTH * 0.055, cy - WIDTH * 0.18, WIDTH * 0.03, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   /* Etalonnage cinema : ombres froides en haut, tons chauds en bas. */
   function drawGrade(ctx) {
     var g = ctx.createLinearGradient(0, 0, 0, HEIGHT);
@@ -375,15 +419,14 @@
     if (inTrans) {
       var prevImg = images ? images[si - 1] : null;
       if (prevImg && prevImg.complete && prevImg.naturalWidth > 8) drawCoverMove(ctx, prevImg, camMove(si - 1), 1);
-      else { ctx.fillStyle = PALETTE[(si - 1) % PALETTE.length]; ctx.fillRect(0, 0, WIDTH, HEIGHT); }
+      else { drawSceneBackdrop(ctx, si - 1); }
       ctx.globalAlpha = Math.min(1, inScene / TRANS_MS);
     }
     var punch = 1 + 0.06 * Math.pow(1 - Math.min(1, inScene / 350), 2);
     if (img && img.complete && img.naturalWidth > 8) {
       drawCoverMove(ctx, img, camMove(si), inScene / SCENE_MS, punch);
     } else {
-      ctx.fillStyle = PALETTE[si % PALETTE.length];
-      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      drawSceneBackdrop(ctx, si);
     }
     ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(10, 14, 22, 0.22)';
@@ -522,6 +565,7 @@
     HEIGHT: HEIGHT,
     SCENE_MS: SCENE_MS,
     PALETTE: PALETTE,
+    drawSceneBackdrop: drawSceneBackdrop,
     HL_COLOR: HL_COLOR,
     totalDuration: totalDuration,
     sceneAt: sceneAt,
