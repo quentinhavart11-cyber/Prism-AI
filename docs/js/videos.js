@@ -1459,26 +1459,27 @@ function sceneEmotion(s) {
     ctx.globalAlpha = enter;
 
     /* Personnage IA : sprite detoure anime par alternance de poses (lip flap). */
-    var spA = options.allowSprites === false ? null : spriteCanvases[0];
+    var activeSprites = options.spriteSet === 'companion' ? companionSpriteCanvases : spriteCanvases;
+    var spA = options.allowSprites === false ? null : activeSprites[0];
     if (spA) {
       var flap = speaking && mouth > 0.45 && Math.floor(inScene / 60) % 2 === 0;
       var dance = act === 'danser';
       var sp = spA;
       var nextSp = null;
-      if (dance && spriteCanvases[5]) {
-        sp = spriteCanvases[5];
-        nextSp = spriteCanvases[6] || spA;
-      } else if ((act === 'frapper' || act === 'courir') && spriteCanvases[3]) sp = spriteCanvases[3];
-      else if ((emo === 'peur' || emo === 'wow') && spriteCanvases[2]) sp = spriteCanvases[2];
-      else if (emo === 'sad' && spriteCanvases[4]) sp = spriteCanvases[4];
-      else if (flap && spriteCanvases[1]) sp = spriteCanvases[1];
-      if (!nextSp && flap && spriteCanvases[1]) nextSp = sp === spriteCanvases[1] ? spA : spriteCanvases[1];
-      else if (!nextSp && (act === 'frapper' || act === 'courir') && spriteCanvases[3]) nextSp = sp === spriteCanvases[3] ? spA : spriteCanvases[3];
+      if (dance && activeSprites[5]) {
+        sp = activeSprites[5];
+        nextSp = activeSprites[6] || spA;
+      } else if ((act === 'frapper' || act === 'courir') && activeSprites[3]) sp = activeSprites[3];
+      else if ((emo === 'peur' || emo === 'wow') && activeSprites[2]) sp = activeSprites[2];
+      else if (emo === 'sad' && activeSprites[4]) sp = activeSprites[4];
+      else if (flap && activeSprites[1]) sp = activeSprites[1];
+      if (!nextSp && flap && activeSprites[1]) nextSp = sp === activeSprites[1] ? spA : activeSprites[1];
+      else if (!nextSp && (act === 'frapper' || act === 'courir') && activeSprites[3]) nextSp = sp === activeSprites[3] ? spA : activeSprites[3];
       if (nextSp === sp) nextSp = null;
       var transition = Math.min(1, inScene / 320);
       var blend = nextSp ? Math.max(0.08, (1 - transition) * 0.45) : 0;
       if (dance && nextSp) blend = 0.5 + 0.5 * Math.sin(inScene / 300);
-      else if (flap && spriteCanvases[1] && !dance) blend = 0.16 + 0.22 * (0.5 + 0.5 * Math.sin(inScene / 70));
+      else if (flap && activeSprites[1] && !dance) blend = 0.16 + 0.22 * (0.5 + 0.5 * Math.sin(inScene / 70));
       var sh = S * 2.15;
       var sw2 = sh * (sp.width / Math.max(1, sp.height));
       if (sw2 > S * 1.6) sw2 = S * 1.6;
@@ -1925,6 +1926,14 @@ function sceneEmotion(s) {
     spriteCanvases = [null, null, null, null, null, null, null];
     prepareSprites();
   }
+  var companionSpriteImages = [null, null, null, null, null, null, null];
+  var companionSpriteCanvases = [null, null, null, null, null, null, null];
+  function setCompanionSprites(list) {
+    companionSpriteImages = Array.isArray(list) ? list.slice(0, SPRITE_COUNT) : [];
+    while (companionSpriteImages.length < SPRITE_COUNT) companionSpriteImages.push(null);
+    companionSpriteCanvases = [null, null, null, null, null, null, null];
+    prepareCompanionSprites();
+  }
   function keySprite(img) {
     if (typeof document === 'undefined') return null;
     try {
@@ -1960,19 +1969,21 @@ function sceneEmotion(s) {
       return c;
     } catch (eK) { return null; }
   }
-  function prepareSprites() {
-    for (var i = 0; i < spriteImages.length; i++) {
+  function prepareSpriteSet(images, canvases) {
+    for (var i = 0; i < images.length; i++) {
       (function (idx) {
-        var im = spriteImages[idx];
-        if (!im || spriteCanvases[idx]) return;
-        if (im.complete && im.naturalWidth > 8) spriteCanvases[idx] = keySprite(im);
+        var im = images[idx];
+        if (!im || canvases[idx]) return;
+        if (im.complete && im.naturalWidth > 8) canvases[idx] = keySprite(im);
         else {
-          var on = function () { spriteCanvases[idx] = keySprite(im); im.removeEventListener('load', on); };
+          var on = function () { canvases[idx] = keySprite(im); im.removeEventListener('load', on); };
           im.addEventListener('load', on);
         }
       })(i);
     }
   }
+  function prepareSprites() { prepareSpriteSet(spriteImages, spriteCanvases); }
+  function prepareCompanionSprites() { prepareSpriteSet(companionSpriteImages, companionSpriteCanvases); }
 
   function castForProject(project, scene) {
     var cast = (project && project.cast) || (scene && scene.cast);
@@ -2126,6 +2137,7 @@ function sceneEmotion(s) {
       var actorTime = active && timing ? timing.localMs : inScene;
       drawCharacter(ctx, si + i * 1.37, actorTime, scene, {
         hero: actor.hero || (i === 0 ? heroKey : 'citron'),
+        spriteSet: i === 1 ? 'companion' : 'hero',
         cx: x,
         feetY: HEIGHT * 0.72,
         scale: artKey === 'salade2fruit' ? (shot.wide ? 0.31 : 0.40) : (shot.wide ? 0.25 : 0.34),
@@ -2387,6 +2399,7 @@ function sceneEmotion(s) {
     setMotionImages: setMotionImages,
     setMotionImages2: setMotionImages2,
     setCharacterSprites: setCharacterSprites,
+    setCompanionSprites: setCompanionSprites,
     setHeroKey: setHeroKey,
     setArtKey: setArtKey,
     fruitColors: fruitColors,

@@ -29,6 +29,7 @@
 - Héros fruits convertis en personnages humanoïdes, avec leurs couleurs et leurs feuilles caractéristiques.
 - Preset **Salade2fruit** : décors de danse cinématographiques, sprites humanoïdes adultes et chorégraphie, avec fallback natif si les images IA sont indisponibles.
 - Fallback Salade2fruit amélioré : moteur de personnages adulte, lumière dorée, verrières et tour Eiffel, avec réparation des dialogues génériques des vieilles vidéos.
+- En mode Salade2fruit, le héros et le compagnon disposent chacun de leurs propres sprites, prompts et poses, pour des dialogues et des chorégraphies cohérents.
 - Remix **Salade2fruit** depuis une vidéo existante sans effacer l’original, avec des replis vocaux temporisés pour conserver la synchronisation.
 
 ### Confort & personnalisation
