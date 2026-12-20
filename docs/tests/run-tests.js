@@ -3691,6 +3691,49 @@ test('v206 : les héros fruits sont humanoïdes dans les prompts et le fallback'
   }
 });
 
+test('prototype Akira 3D : référence, prompts et page isolée', () => {
+  const fs = require('fs');
+  const P = require(path.join(__dirname, '..', 'js', 'prototype-video.js'));
+  assert.strictEqual(P.SCENES.length, 4);
+  assert.ok(P.CHARACTER.includes('peau dorée') && P.CHARACTER.includes('cheveux vert foncé'));
+  assert.ok(P.CHARACTER.includes('3D semi-réaliste') && P.CHARACTER.includes('pas un fruit rond'));
+  assert.ok(P.buildPrompt(0, false).includes('Club de danse nocturne'));
+  assert.ok(P.buildPrompt(0, true).includes('MÊME PLAN'));
+  assert.ok(P.buildPrompt(0, false).length <= 1200);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'prototype-video.html'), 'utf8');
+  assert.ok(html.includes('js/imagegen.js') && html.includes('js/prototype-video.js'));
+  assert.ok(html.includes('Générer les 8 plans IA'));
+});
+
+test('prototype Akira 3D : hook et frontières de scènes exactes', () => {
+  const P = require(path.join(__dirname, '..', 'js', 'prototype-video.js'));
+  assert.deepStrictEqual(P.sceneDurations(), [1800, 4400, 4400, 4400]);
+  assert.strictEqual(P.totalDuration(), 15000);
+  assert.strictEqual(P.sceneAt(0), 0);
+  assert.strictEqual(P.sceneAt(1799), 0);
+  assert.strictEqual(P.sceneAt(1800), 1);
+  assert.strictEqual(P.sceneAt(6200), 2);
+  assert.strictEqual(P.sceneAt(10600), 3);
+  assert.strictEqual(P.sceneTiming(1800).inScene, 0);
+});
+
+test('prototype Akira 3D : rendu Canvas sans image et avec timing variable', () => {
+  const P = require(path.join(__dirname, '..', 'js', 'prototype-video.js'));
+  const gradient = { addColorStop() {} };
+  const ctx = new Proxy({
+    measureText: (value) => ({ width: String(value).length * 12 }),
+    createLinearGradient: () => gradient,
+    createRadialGradient: () => gradient
+  }, {
+    get(target, prop) { return prop in target ? target[prop] : function () {}; },
+    set(target, prop, value) { target[prop] = value; return true; }
+  });
+  for (const time of [0, 1799, 1800, 6199, 6200, 10600, 14999]) P.drawFrame(ctx, time, []);
+  const image = { complete: true, naturalWidth: 720, naturalHeight: 1280 };
+  P.drawFrame(ctx, 3000, [[image, null]]);
+  P.drawFrame(ctx, 3000, [[null, image]]);
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
