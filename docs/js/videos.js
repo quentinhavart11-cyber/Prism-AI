@@ -600,6 +600,30 @@ function sceneEmotion(s) {
     var enter = 1 - Math.pow(1 - born, 3);
     ctx.globalAlpha = enter;
 
+    /* Personnage IA : sprite detoure anime par alternance de poses (lip flap). */
+    var spA = spriteCanvases[0];
+    if (spA) {
+      var flap = speaking && mouth > 0.45 && Math.floor(inScene / 60) % 2 === 0;
+      var sp = spA;
+      if ((emo === 'peur' || emo === 'wow') && spriteCanvases[2]) sp = spriteCanvases[2];
+      else if (flap && spriteCanvases[1]) sp = spriteCanvases[1];
+      var sh = S * 2.15;
+      var sw2 = sh * (sp.width / Math.max(1, sp.height));
+      if (sw2 > S * 1.6) sw2 = S * 1.6;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ell(ctx, cx, HEIGHT * 0.70 + S * 0.03, S * 0.34 * (1 - emph * 0.25), S * 0.08);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(cx, feetY);
+      ctx.rotate(lean);
+      ctx.scale(0.82 + 0.18 * enter, (0.82 + 0.18 * enter) * squash);
+      ctx.globalAlpha = enter;
+      ctx.drawImage(sp, -sw2 / 2, -sh, sw2, sh);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      return;
+    }
+
     /* burst d energie jaune derriere le personnage sur les mots forts */
     if (emph > 0.05) {
       ctx.save();
@@ -889,6 +913,48 @@ function sceneEmotion(s) {
   var motion2Images = [];
   function setMotionImages2(list) { motion2Images = Array.isArray(list) ? list : []; }
 
+  /* Personnage IA : 3 poses générées sur écran vert, détourées puis animées. */
+  var spriteImages = [null, null, null];
+  var spriteCanvases = [null, null, null];
+  function setCharacterSprites(list) {
+    spriteImages = Array.isArray(list) ? list.slice(0, 3) : [];
+    while (spriteImages.length < 3) spriteImages.push(null);
+    spriteCanvases = [null, null, null];
+    prepareSprites();
+  }
+  function keySprite(img) {
+    if (typeof document === 'undefined') return null;
+    try {
+      var c = document.createElement('canvas');
+      c.width = img.naturalWidth || img.width || 0;
+      c.height = img.naturalHeight || img.height || 0;
+      if (!c.width || !c.height) return null;
+      var g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      var d = g.getImageData(0, 0, c.width, c.height);
+      var px = d.data;
+      for (var i = 0; i < px.length; i += 4) {
+        var r = px[i], gr = px[i + 1], b = px[i + 2];
+        if (gr > 85 && gr - Math.max(r, b) > 38) px[i + 3] = 0;
+      }
+      g.putImageData(d, 0, 0);
+      return c;
+    } catch (eK) { return null; }
+  }
+  function prepareSprites() {
+    for (var i = 0; i < spriteImages.length; i++) {
+      (function (idx) {
+        var im = spriteImages[idx];
+        if (!im || spriteCanvases[idx]) return;
+        if (im.complete && im.naturalWidth > 8) spriteCanvases[idx] = keySprite(im);
+        else {
+          var on = function () { spriteCanvases[idx] = keySprite(im); im.removeEventListener('load', on); };
+          im.addEventListener('load', on);
+        }
+      })(i);
+    }
+  }
+
   function drawFrame(ctx, project, tMs, images) {
     var scenes = sceneList(project);
     ctx.save();
@@ -1083,6 +1149,7 @@ function sceneEmotion(s) {
     drawSceneBackdrop: drawSceneBackdrop,
     setMotionImages: setMotionImages,
     setMotionImages2: setMotionImages2,
+    setCharacterSprites: setCharacterSprites,
     drawCharacter: drawCharacter,
     HL_COLOR: HL_COLOR,
     totalDuration: totalDuration,
