@@ -6043,9 +6043,9 @@
     var urls = videoCache[id] || (videoCache[id] = p.scenes.map(function () { return null; }));
     for (var i = 0; i < p.scenes.length; i++) {
       if (urls[i]) continue;
-      if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Image ' + (i + 1) + '/' + p.scenes.length + ' en cours… (~45 s par image, garde l app ouverte)'; }
+      if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Image ' + (i + 1) + '/' + p.scenes.length + ' en cours… (garde l app ouverte \u2014 chaque image apparait des qu elle est prete)'; }
       try {
-        var res = await I.generateImage(buildVideoImagePrompt(p, i), { width: 720, height: 1280 });
+        var res = await I.generateImage(buildVideoImagePrompt(p, i), { width: 720, height: 1280, maxSide: 1280, spacingMs: 12000 });
         urls[i] = res.objectUrl || res.url;
         if (videoViewer.project && videoViewer.project.id === id) {
           videoViewer.images[i] = videoApi().loadImages([urls[i]])[0];
@@ -6073,7 +6073,7 @@
     if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Nouvelle image pour la scène ' + (sceneIdx + 1) + '… (~45 s)'; }
     var urls = videoCache[p.id] || (videoCache[p.id] = p.scenes.map(function () { return null; }));
     try {
-      var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { width: 720, height: 1280 });
+      var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 12000 });
       urls[sceneIdx] = res.objectUrl || res.url;
       if (videoViewer.project && videoViewer.project.id === p.id) {
         videoViewer.images[sceneIdx] = videoApi().loadImages([urls[sceneIdx]])[0];
@@ -6094,6 +6094,7 @@
     var urls = videoCache[id] || (videoCache[id] = p.scenes.map(function () { return null; }));
     var V = videoApi();
     videoViewer.images = V ? V.loadImages(urls) : [];
+    if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
     renderVideoViewer();
     var box = $('video-viewer');
     try { if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScr) {}
@@ -6207,6 +6208,7 @@
       var canvas = document.createElement('canvas');
       canvas.width = V.WIDTH;
       canvas.height = V.HEIGHT;
+      if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.images, 6000);
       var blob = await V.record(canvas, p, videoViewer.images, {
         onProgress: function (pc) { if (status) status.textContent = '🎬 Enregistrement… ' + pc + '%'; }
       });
