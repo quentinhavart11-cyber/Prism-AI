@@ -6989,6 +6989,7 @@
       '<button class="chip" type="button" data-vact="play" id="btn-video-play">▶️ Aperçu</button>' +
       '<button class="btn-primary video-capcut-export" type="button" data-vact="export-capcut">🎬 Exporter pour CapCut</button>' +
       '<button class="chip" type="button" data-vact="export">⬇️ Enregistrer / Partager</button>' +
+      '<button class="chip" type="button" data-vact="remix-salade">✨ Refaire en Salade2fruit</button>' +
       '<button class="chip" type="button" data-vact="next-part">➡️ Partie suivante</button>' +
       '<button class="chip" type="button" data-vact="copy">📋 Légende + hashtags</button>' +
       '<button class="chip" type="button" data-vact="close">✖ Fermer</button>' +
@@ -7045,6 +7046,7 @@
   function stopVideoPlay() {
     stopDialogueVoice();
     videoViewer.voiceToken = (videoViewer.voiceToken || 0) + 1;
+    videoViewer.sceneVoiceToken = (videoViewer.sceneVoiceToken || 0) + 1;
     if (videoViewer.voiceTimer) { clearTimeout(videoViewer.voiceTimer); videoViewer.voiceTimer = null; }
     if (videoViewer.stopFn) { try { videoViewer.stopFn(); } catch (eStop) {} }
     videoViewer.stopFn = null;
@@ -7317,29 +7319,45 @@
   }
   function speakVideoSceneFallback(s) {
     if (!s || !videoVoiceOn) return;
-    if (window.speechSynthesis && window.SpeechSynthesisUtterance) { speakSystemVideoScene(s); return; }
-    var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
-    if (voiceApi && typeof Audio !== 'undefined') {
-      try {
-        var au = new Audio(voiceApi.buildDirectGoogleUrl(s.say, { lang: 'fr' }));
-        videoViewer.sceneAudio = au;
-        au.onended = function () { if (videoViewer.sceneAudio === au) videoViewer.sceneAudio = null; };
-        au.onerror = function () {
-          if (videoViewer.sceneAudio === au) {
-            videoViewer.sceneAudio = null;
-            speakSystemVideoScene(s);
-          }
-        };
-        au.play().catch(function () {
-          if (videoViewer.sceneAudio === au) {
-            videoViewer.sceneAudio = null;
-            speakSystemVideoScene(s);
-          }
-        });
-        return;
-      } catch (eDirectGoogle) {}
+    var sceneToken = videoViewer.sceneVoiceToken || 0;
+    var project = videoViewer.project;
+    var nativeStarted = false;
+    var fallbackTimer = null;
+    function clearFallbackTimer() {
+      if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
     }
-    speakSystemVideoScene(s);
+    function isCurrentScene() {
+      return sceneToken === (videoViewer.sceneVoiceToken || 0) && videoViewer.playing && videoViewer.project === project;
+    }
+    function systemFallback() {
+      if (nativeStarted) return;
+      nativeStarted = true;
+      clearFallbackTimer();
+      if (isCurrentScene()) speakSystemVideoScene(s);
+    }
+    if (typeof Audio !== 'function' || typeof fetch !== 'function') { systemFallback(); return; }
+    fallbackTimer = setTimeout(systemFallback, 1800);
+    fetchAudioForText(s.say, 1200, videoSceneProsody(s)).then(function (blob) {
+      if (nativeStarted || !isCurrentScene()) return;
+      clearFallbackTimer();
+      if (!blob) { systemFallback(); return; }
+      var url;
+      try { url = URL.createObjectURL(blob); } catch (eFallbackUrl) { systemFallback(); return; }
+      var au = new Audio(url);
+      videoViewer.sceneAudio = au;
+      videoViewer.audioReady = false;
+      function cleanup() { try { URL.revokeObjectURL(url); } catch (eRevoke) {} }
+      function audioFailed() {
+        if (videoViewer.sceneAudio === au) videoViewer.sceneAudio = null;
+        videoViewer.audioReady = false;
+        cleanup();
+        systemFallback();
+      }
+      au.onplaying = function () { if (videoViewer.sceneAudio === au) videoViewer.audioReady = true; };
+      au.onended = function () { cleanup(); if (videoViewer.sceneAudio === au) videoViewer.sceneAudio = null; };
+      au.onerror = audioFailed;
+      au.play().catch(audioFailed);
+    }).catch(function () { clearFallbackTimer(); systemFallback(); });
   }
   function playGoogleSceneAudio(i) {
     var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
@@ -7433,7 +7451,32 @@
       function fallback() {
         if (completed || fallbackStarted) return;
         fallbackStarted = true;
-        speakDialogueLine(line, done, token);
+        var nativeStarted = false;
+        var fallbackTimer = null;
+        function clearFallbackTimer() {
+          if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+        }
+        function nativeFallback() {
+          if (nativeStarted) return;
+          nativeStarted = true;
+          clearFallbackTimer();
+          if (!completed && token === videoViewer.dialogueToken && videoViewer.playing) speakDialogueLine(line, done, token);
+        }
+        if (!voiceApi || typeof Audio !== 'function' || typeof fetch !== 'function') { nativeFallback(); return; }
+        fallbackTimer = setTimeout(nativeFallback, Math.max(1200, Math.min(4000, lineDuration * 0.7)));
+        fetchDialogueLineAudioBlob(line).then(function (blob) {
+          if (completed || token !== videoViewer.dialogueToken || !videoViewer.playing || nativeStarted) return;
+          clearFallbackTimer();
+          if (!blob) { nativeFallback(); return; }
+          var url;
+          try { url = URL.createObjectURL(blob); } catch (eFallbackUrl) { nativeFallback(); return; }
+          var audio = new Audio(url);
+          videoViewer.sceneAudio = audio;
+          function cleanup() { try { URL.revokeObjectURL(url); } catch (eRevoke) {} }
+          audio.onended = function () { cleanup(); done(); };
+          audio.onerror = function () { cleanup(); nativeFallback(); };
+          audio.play().catch(function () { cleanup(); nativeFallback(); });
+        }).catch(function () { clearFallbackTimer(); nativeFallback(); });
       }
       if (voiceApi && typeof Audio === 'function') {
         try {
@@ -7451,6 +7494,8 @@
     return true;
   }
   function speakVideoScene(i) {
+    videoViewer.sceneVoiceToken = (videoViewer.sceneVoiceToken || 0) + 1;
+    if (videoViewer.sceneAudio) { try { videoViewer.sceneAudio.pause(); } catch (eScenePause) {} videoViewer.sceneAudio = null; }
     try {
       if (!videoVoiceOn) return;
       if (videoViewer.audio && videoViewer.audioReady) return;
@@ -8135,6 +8180,35 @@
     if (project.aiBackgrounds) generateVideoImages(project.id);
   }
 
+  function remixVideoSalade(id) {
+    if (videoImgsBusy) { toast('⏳ Une génération est déjà en cours…'); return; }
+    var source = videoById(id);
+    if (!source) return;
+    var copy = JSON.parse(JSON.stringify(source));
+    copy.id = 'v' + Date.now().toString(36) + 'r';
+    copy.createdAt = Date.now();
+    copy.art = 'salade2fruit';
+    copy.aiBackgrounds = true;
+    copy.animationIA = true;
+    copy.title = (String(copy.title || copy.topic || 'Vidéo Prism') + ' — Salade2fruit').slice(0, 60);
+    copy.imageUrls = [];
+    copy.motionUrls = [];
+    copy.motion2Urls = [];
+    copy.spriteUrls = [];
+    if (copy.continuity) copy.continuity.art = 'salade2fruit';
+    var list = loadVideos();
+    list.unshift(copy);
+    saveVideos(list);
+    videoCache[copy.id] = seedVideoUrls(copy);
+    motionCache[copy.id] = seedMotionUrls(copy);
+    motion2Cache[copy.id] = seedMotion2Urls(copy);
+    spriteCache[copy.id] = seedSpriteUrls(copy);
+    renderVideosList();
+    openVideoViewer(copy.id);
+    generateVideoImages(copy.id);
+    toast('✨ Copie Salade2fruit créée — l’original est conservé.');
+  }
+
   function bindVideoActions() {
     var zones = [$('video-viewer'), $('videos-list')];
     for (var z = 0; z < zones.length; z++) {
@@ -8150,6 +8224,7 @@
         else if (act === 'play') { playVideoProject(); }
         else if (act === 'export') { exportVideoProject(); }
         else if (act === 'export-capcut') { exportCapcutProject(); }
+        else if (act === 'remix-salade') { remixVideoSalade(id); }
         else if (act === 'next-part') { continueVideoSeries(id); }
         else if (act === 'use-title') { useVideoTitle(parseInt(btn.getAttribute('data-title-index'), 10)); }
         else if (act === 'copy-tags') { copyVideoTags(); }
