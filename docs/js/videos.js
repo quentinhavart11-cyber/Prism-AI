@@ -269,11 +269,11 @@
     } catch (eGrain) { grainCanvas = null; }
     return grainCanvas;
   }
-  function drawGrain(ctx, tMs) {
+  function drawGrain(ctx, tMs, soft) {
     var c = getGrain();
     if (!c) return;
     ctx.save();
-    ctx.globalAlpha = 0.05;
+    ctx.globalAlpha = soft ? 0.02 : 0.05;
     var ox = (Math.floor(tMs / 66) * 53) % 160;
     var oy = (Math.floor(tMs / 47) * 31) % 160;
     for (var x = -ox; x < WIDTH; x += 160) {
@@ -348,10 +348,10 @@
     ctx.fillText(text, x, 74);
   }
 
-  function drawVignette(ctx) {
+  function drawVignette(ctx, soft) {
     var g = ctx.createRadialGradient(WIDTH / 2, HEIGHT * 0.45, HEIGHT * 0.22, WIDTH / 2, HEIGHT * 0.5, HEIGHT * 0.72);
     g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(0,0,0,0.32)');
+    g.addColorStop(1, 'rgba(0,0,0,' + (soft ? 0.18 : 0.32) + ')');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
   }
@@ -1413,6 +1413,7 @@ function sceneEmotion(s) {
     else if (inScene >= cutB && inScene < cutB + 70) inScene = cutB;
 
     var img = images && images[si];
+    var hasImg = !!(img && img.complete && img.naturalWidth > 8);
     var inTrans = si > 0 && inScene < TRANS_MS;
     if (inTrans) {
       var prevImg = images ? images[si - 1] : null;
@@ -1439,19 +1440,21 @@ function sceneEmotion(s) {
       drawSceneBackdrop(ctx, si, s);
     }
     ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(10, 14, 22, 0.22)';
+    ctx.fillStyle = 'rgba(10, 14, 22, ' + (hasImg ? '0.10' : '0.22') + ')';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     drawGrade(ctx);
-    drawVignette(ctx);
-    drawGrain(ctx, t);
+    drawVignette(ctx, hasImg);
+    drawGrain(ctx, t, hasImg);
     drawParticles(ctx, si, inScene);
     drawLightSweep(ctx, inScene);
     drawShockwave(ctx, si, inScene);
     drawSpeedLines(ctx, si, inScene);
 
-    drawCompanion(ctx, si, inScene, s);
-    drawCharacter(ctx, si, inScene, s);
-    drawSakura(ctx, si, inScene);
+    if (!hasImg) {
+      drawCompanion(ctx, si, inScene, s);
+      drawCharacter(ctx, si, inScene, s);
+    }
+    if (!hasImg) drawSakura(ctx, si, inScene);
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);
     drawBigText(ctx, s.text, inScene);
