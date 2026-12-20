@@ -6413,6 +6413,12 @@
   }
   function saveVideos(list) {
     var safe = Array.isArray(list) ? list.slice() : [];
+    var V = videoApi();
+    if (V && typeof V.normalizeSceneDurations === 'function') {
+      for (var i = 0; i < safe.length; i++) {
+        if (safe[i]) safe[i].sceneDurations = V.normalizeSceneDurations(safe[i]);
+      }
+    }
     while (safe.length) {
       try { localStorage.setItem(VIDEOS_KEY, JSON.stringify(safe)); return; } catch (eSave) { safe.shift(); }
     }
@@ -7641,6 +7647,7 @@
     var V = videoApi();
     var p = videoViewer.project;
     if (!V || !p) return;
+    if (typeof V.normalizeSceneDurations === 'function') p.sceneDurations = V.normalizeSceneDurations(p);
     if (videoViewer.exporting) { toast('⏳ Export déjà en cours…'); return; }
     if (videoViewer.playing) stopVideoPlay();
     videoViewer.exporting = true;

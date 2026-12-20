@@ -39,10 +39,52 @@
     return (project && project.scenes && project.scenes.length) ? project.scenes : [];
   }
 
+  function requestedDuration(project) {
+    var seconds = Number(project && project.seconds);
+    return isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : 0;
+  }
+
+  function distributeDuration(total, count) {
+    if (!count) return [];
+    if (count === 1) return [total];
+    if (total < count * 1000) {
+      var shortBase = Math.floor(total / count);
+      var shortRemainder = total % count;
+      var shortDurations = [];
+      for (var s = 0; s < count; s++) shortDurations.push(shortBase + (s < shortRemainder ? 1 : 0));
+      return shortDurations;
+    }
+    var hook = Math.max(1000, Math.min(1800, Math.round(total * 0.12)));
+    var remaining = total - hook;
+    var base = Math.floor(remaining / (count - 1));
+    var durations = [hook];
+    for (var i = 1; i < count; i++) durations.push(i === count - 1 ? remaining - base * (count - 2) : base);
+    return durations;
+  }
+
+  function normalizeSceneDurations(project) {
+    var scenes = sceneList(project);
+    var source = project && (project.sceneDurations || project.durations);
+    var sourceMatches = Array.isArray(source) && source.length === scenes.length;
+    var requested = requestedDuration(project);
+    var durations = [];
+    var sum = 0;
+    var valid = sourceMatches;
+    for (var i = 0; i < scenes.length; i++) {
+      var value = sourceMatches ? Number(source[i]) : 0;
+      if (!isFinite(value) || value < 1000) valid = false;
+      durations.push(isFinite(value) ? value : 0);
+      sum += isFinite(value) ? value : 0;
+    }
+    if (requested && (!valid || sum !== requested)) return distributeDuration(requested, scenes.length);
+    return durations;
+  }
+
   function sceneDuration(project, index) {
-    var durations = project && (project.sceneDurations || project.durations);
-    var value = durations ? Number(durations[index]) : 0;
-    return isFinite(value) && value >= 1000 ? value : SCENE_MS;
+    var durations = normalizeSceneDurations(project);
+    var value = Number(durations[index]);
+    var requested = requestedDuration(project);
+    return isFinite(value) && (value >= 1000 || (requested && value > 0)) ? value : SCENE_MS;
   }
 
   function sceneStart(project, index) {
@@ -2097,13 +2139,22 @@ function sceneEmotion(s) {
     var start = null;
     var lastScene = -1;
     var stopped = false;
+    var done = false;
+    var deadline = null;
+    function finish() {
+      if (stopped || done) return;
+      done = true;
+      if (deadline) clearTimeout(deadline);
+      drawFrame(ctx, project, Math.max(0, total - 1), images);
+      if (opts.onProgress) opts.onProgress(100);
+      if (opts.onDone) opts.onDone();
+    }
     function frame(now) {
-      if (stopped) return;
+      if (stopped || done) return;
       if (start === null) start = now;
       var t = now - start;
       if (t >= total) {
-        drawFrame(ctx, project, total - 1, images);
-        if (opts.onDone) opts.onDone();
+        finish();
         return;
       }
       var si = sceneAt(project, t);
@@ -2115,8 +2166,12 @@ function sceneEmotion(s) {
       if (opts.onProgress) opts.onProgress(Math.round((t / total) * 100));
       requestAnimationFrame(frame);
     }
+    deadline = setTimeout(finish, total + 100);
     requestAnimationFrame(frame);
-    return function stop() { stopped = true; };
+    return function stop() {
+      stopped = true;
+      if (deadline) clearTimeout(deadline);
+    };
   }
 
   function pickMime(preferred) {
@@ -2149,23 +2204,43 @@ function sceneEmotion(s) {
         try { rec = new MediaRecorder(stream); } catch (e2) { reject(e2); return; }
       }
       var chunks = [];
+      var finishTimer = null;
+      var deadline = null;
+      var finished = false;
+      function output() {
+        var type = (rec.mimeType || mime || 'video/webm').split(';')[0];
+        return new Blob(chunks, { type: type });
+      }
+      function clearTimers() {
+        if (finishTimer) clearTimeout(finishTimer);
+        if (deadline) clearTimeout(deadline);
+        finishTimer = null;
+        deadline = null;
+      }
+      function finish() {
+        if (finished) return;
+        finished = true;
+        clearTimers();
+        try { rec.stop(); } catch (eStop) { resolve(output()); }
+      }
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () {
-        var type = (rec.mimeType || mime || 'video/webm').split(';')[0];
-        resolve(new Blob(chunks, { type: type }));
+        clearTimers();
+        resolve(output());
       };
-      rec.onerror = function () { reject(new Error('record')); };
+      rec.onerror = function () {
+        clearTimers();
+        reject(new Error('record'));
+      };
       rec.start(250);
       if (opts.onStart) { try { opts.onStart(); } catch (eStart2) {} }
+      deadline = setTimeout(finish, totalDuration(project) + 350);
       play(canvas, project, images, {
         onScene: opts.onScene,
         onProgress: opts.onProgress,
         onDone: function () {
-          setTimeout(function () {
-            try { rec.stop(); } catch (eStop) {
-              resolve(new Blob(chunks, { type: 'video/webm' }));
-            }
-          }, 350);
+          if (finishTimer) clearTimeout(finishTimer);
+          finishTimer = setTimeout(finish, 350);
         }
       });
     });
@@ -2228,6 +2303,7 @@ function sceneEmotion(s) {
     applyCinemaCamera: applyCinemaCamera,
     drawDialogueCast: drawDialogueCast,
     HL_COLOR: HL_COLOR,
+    normalizeSceneDurations: normalizeSceneDurations,
     totalDuration: totalDuration,
     sceneDuration: sceneDuration,
     sceneStart: sceneStart,
