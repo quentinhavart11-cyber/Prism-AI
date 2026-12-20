@@ -246,22 +246,10 @@
       ctx.restore();
     }
     ctx.restore();
-    var cx = WIDTH * (0.5 + ((si % 2) ? 0.09 : -0.09));
-    var cy = HEIGHT * 0.62;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.20)';
     ctx.beginPath();
-    ctx.arc(cx, cy - WIDTH * 0.16, WIDTH * 0.16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    if (typeof ctx.ellipse === 'function') ctx.ellipse(cx, cy + WIDTH * 0.18, WIDTH * 0.21, WIDTH * 0.24, 0, 0, Math.PI * 2);
-    else ctx.arc(cx, cy + WIDTH * 0.18, WIDTH * 0.22, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.beginPath();
-    ctx.arc(cx - WIDTH * 0.055, cy - WIDTH * 0.18, WIDTH * 0.03, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(cx + WIDTH * 0.055, cy - WIDTH * 0.18, WIDTH * 0.03, 0, Math.PI * 2);
+    if (typeof ctx.ellipse === 'function') ctx.ellipse(WIDTH * 0.5, HEIGHT * 0.79, WIDTH * 0.42, HEIGHT * 0.055, 0, 0, Math.PI * 2);
+    else ctx.arc(WIDTH * 0.5, HEIGHT * 0.79, WIDTH * 0.42, 0, Math.PI * 2);
     ctx.fill();
     drawBackdropProps(ctx, si, s, base);
   }
@@ -771,7 +759,7 @@ function sceneEmotion(s) {
     avocat: { a: '#a8d46b', b: '#5f8f33', hi: '#c8e89a', c1: '#9cc95e', c2: '#6b9b3a', c3: '#4c7326', hand: '#eef6cf', leaf: '#33691e' },
     citron: { a: '#ffe066', b: '#e6b800', hi: '#fff3a0', c1: '#fff7d6', c2: '#f4d35e', c3: '#2f6f9f', hand: '#ffe8a3', leaf: '#3f9b4f' }
   };
-  function setHeroKey(k) { heroKey = (k === 'akira' || FRUIT_THEMES[k]) ? k : 'garcon'; }
+  function setHeroKey(k) { heroKey = (k === 'akira' || k === 'heros' || k === 'heroine' || k === 'garcon' || FRUIT_THEMES[k]) ? k : 'garcon'; }
   function fruitColors(k) { return FRUIT_THEMES[k] || null; }
 
   /* Personnage fruit de secours - tête de fruit expressive et corps humanoïde avec vêtements. */
@@ -1026,24 +1014,27 @@ function sceneEmotion(s) {
     ctx.restore();
   }
 
-  function drawCharacter(ctx, si, inScene, s) {
-    var S = WIDTH * 0.36;
+  function drawCharacter(ctx, si, inScene, s, options) {
+    options = options || {};
+    var actorKey = options.hero || heroKey;
+    var S = options.scale ? WIDTH * options.scale : WIDTH * 0.36;
     var emo = sceneEmotion(s);
     var bob = Math.sin(inScene / 300 + si) * S * 0.02;
     var lean = Math.sin(inScene / 640 + si * 1.3) * 0.045;
-    var cx = WIDTH * 0.5 + Math.sin(inScene / 1100 + si * 0.8) * S * 0.06;
-    var words = String((s && s.say) || '').split(' ').filter(function (w) { return w; });
-    var speaking = words.length > 0;
-    var sceneMs = (s && s._sceneMs) || SCENE_MS;
-    var wordLen = speaking ? sceneMs / words.length : sceneMs;
-    var wIdx = Math.min(words.length - 1, Math.floor(inScene / wordLen));
-    var wPos = speaking ? (inScene - wIdx * wordLen) / wordLen : 0;
+    var cx = options.cx == null ? WIDTH * 0.5 + Math.sin(inScene / 1100 + si * 0.8) * S * 0.06 : options.cx;
+    var speech = options.text == null ? ((s && s.say) || '') : options.text;
+    var words = String(speech || '').split(' ').filter(function (w) { return w; });
+    var speaking = options.speaking == null ? words.length > 0 : options.speaking;
+    var sceneMs = options.duration || (s && s._sceneMs) || SCENE_MS;
+    var wordLen = speaking && words.length ? sceneMs / words.length : sceneMs;
+    var wIdx = words.length ? Math.min(words.length - 1, Math.floor(inScene / wordLen)) : 0;
+    var wPos = speaking && words.length ? (inScene - wIdx * wordLen) / wordLen : 0;
     var raw = words[wIdx] || '';
     /* Mot fort : long, en majuscules ou ponctue d un point d exclamation. */
     var strong = raw.length >= 7 || (raw === raw.toUpperCase() && raw.length >= 4) || raw.indexOf('!') !== -1;
     var emph = speaking && strong && wPos < 0.4 ? (1 - wPos / 0.4) : 0;
     var jump = emph * S * 0.05;
-    var feetY = HEIGHT * 0.70 + bob - jump;
+    var feetY = (options.feetY == null ? HEIGHT * 0.70 : options.feetY) + bob - jump;
     var headR = S * 0.34;
     var blink = (inScene % 3200) < 130;
     var mouth = speaking ? (wPos < 0.85 ? 0.25 + 0.75 * Math.abs(Math.sin(inScene / 95 + wIdx)) : 0.12) : 0.08;
@@ -1065,8 +1056,8 @@ function sceneEmotion(s) {
       lean += Math.sin(inScene / 300) * 0.12;
       feetY += Math.sin(inScene / 240) * S * 0.04;
     }
-    var th = fruitColors(heroKey);
-    var akira = heroKey === 'akira';
+    var th = fruitColors(actorKey);
+    var akira = actorKey === 'akira';
     var skinA = th ? th.a : (akira ? '#f4c44e' : '#f7d0aa');
     var skinB = th ? th.b : (akira ? '#d9942e' : '#eab887');
     var handC = th ? th.hand : (akira ? '#f4c44e' : '#f3c79f');
@@ -1080,7 +1071,7 @@ function sceneEmotion(s) {
     ctx.globalAlpha = enter;
 
     /* Personnage IA : sprite detoure anime par alternance de poses (lip flap). */
-    var spA = spriteCanvases[0];
+    var spA = options.allowSprites === false ? null : spriteCanvases[0];
     if (spA) {
       var flap = speaking && mouth > 0.45 && Math.floor(inScene / 60) % 2 === 0;
       var dance = act === 'danser';
@@ -1148,7 +1139,7 @@ function sceneEmotion(s) {
     ctx.globalAlpha = 1;
 
     /* mode fruit : personnage de qualite studio dedie (si les poses IA sont absentes) */
-    if (th) { drawFruitCharacter(ctx, si, inScene, s, { S: S, emo: emo, cx: cx, feetY: feetY, headR: headR, blink: blink, mouth: mouth, emph: emph, enter: enter, hairSway: hairSway, squash: squash, pupilDX: pupilDX, pupilDY: pupilDY, headTilt: headTilt, mouthShape: mouthShape, speaking: speaking, pS: pS, th: th, hero: heroKey, act: act }); return; }
+    if (th) { drawFruitCharacter(ctx, si, inScene, s, { S: S, emo: emo, cx: cx, feetY: feetY, headR: headR, blink: blink, mouth: mouth, emph: emph, enter: enter, hairSway: hairSway, squash: squash, pupilDX: pupilDX, pupilDY: pupilDY, headTilt: headTilt, mouthShape: mouthShape, speaking: speaking, pS: pS, th: th, hero: actorKey, act: act }); return; }
 
     ctx.save();
     ctx.translate(cx, feetY);
@@ -1553,6 +1544,93 @@ function sceneEmotion(s) {
     ctx.restore();
   }
 
+  function castForProject(project, scene) {
+    var cast = (project && project.cast) || (scene && scene.cast);
+    if ((!cast || cast.length < 2) && global.PrismVideoStory && typeof global.PrismVideoStory.castForHero === 'function') {
+      cast = global.PrismVideoStory.castForHero((project && project.hero) || heroKey);
+    }
+    if (!Array.isArray(cast) || cast.length < 2) {
+      cast = [
+        { speaker: 'hero', name: 'Akira', hero: 'akira' },
+        { speaker: 'companion', name: 'Citron', hero: 'citron' }
+      ];
+    }
+    return cast.slice(0, 2);
+  }
+
+  function dialogueLinesFor(project, scene) {
+    var cast = castForProject(project, scene);
+    var source = scene && scene.dialogue;
+    if (global.PrismVideoStory && typeof global.PrismVideoStory.normalizeDialogue === 'function') {
+      source = global.PrismVideoStory.normalizeDialogue(source, { cast: cast, hero: (project && project.hero) || heroKey });
+    } else if (Array.isArray(source)) {
+      source = source.map(function (line, index) {
+        var item = typeof line === 'string' ? { text: line } : (line || {});
+        var speaker = item.speaker === 'companion' || index === 1 ? 'companion' : 'hero';
+        return { speaker: speaker, name: cast[speaker === 'companion' ? 1 : 0].name, text: item.text || item.say || '' };
+      });
+    }
+    if (!Array.isArray(source)) source = [];
+    source = source.filter(function (line) { return line && String(line.text || '').trim(); });
+    if (!source.length && scene && scene.say) source = [{ speaker: 'hero', name: cast[0].name, text: scene.say }];
+    return source;
+  }
+
+  function dialogueTiming(project, scene, inScene, sceneMs) {
+    var lines = dialogueLinesFor(project, scene);
+    if (!lines.length) return null;
+    var lineMs = sceneMs / lines.length;
+    var index = Math.max(0, Math.min(lines.length - 1, Math.floor(inScene / lineMs)));
+    return {
+      lines: lines,
+      line: lines[index],
+      index: index,
+      lineMs: lineMs,
+      localMs: Math.max(0, inScene - index * lineMs),
+      text: lines[index].text,
+      speaker: lines[index].speaker
+    };
+  }
+
+  function drawActorTag(ctx, name, x, y, active) {
+    var label = String(name || '').toUpperCase();
+    ctx.save();
+    ctx.font = '800 22px ' + FONT_STACK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var width = ctx.measureText(label).width + 30;
+    ctx.fillStyle = active ? 'rgba(255,214,10,0.94)' : 'rgba(8,12,22,0.68)';
+    ctx.fillRect(x - width / 2, y - 19, width, 38);
+    ctx.fillStyle = active ? '#17130a' : '#ffffff';
+    ctx.fillText(label, x, y + 1);
+    ctx.restore();
+  }
+
+  function drawDialogueCast(ctx, project, si, inScene, sceneMs, scene) {
+    var cast = castForProject(project, scene);
+    var timing = dialogueTiming(project, scene, inScene, sceneMs);
+    var multiple = cast.length > 1;
+    for (var i = 0; i < cast.length; i++) {
+      var actor = cast[i] || {};
+      var active = timing ? timing.line.speaker === actor.speaker : i === 0;
+      var x = multiple ? WIDTH * (i === 0 ? 0.27 : 0.73) : WIDTH * 0.5;
+      x += Math.sin(inScene / 730 + i * 2.1) * WIDTH * 0.012;
+      var actorTime = active && timing ? timing.localMs : inScene;
+      drawCharacter(ctx, si, actorTime, scene, {
+        hero: actor.hero || (i === 0 ? heroKey : 'citron'),
+        cx: x,
+        feetY: HEIGHT * 0.72,
+        scale: multiple ? 0.25 : 0.36,
+        duration: timing ? timing.lineMs : sceneMs,
+        text: active && timing ? timing.line.text : '',
+        speaking: active,
+        allowSprites: false
+      });
+      drawActorTag(ctx, actor.name, x, HEIGHT * 0.77, active);
+    }
+    return timing;
+  }
+
   function drawFrame(ctx, project, tMs, images) {
     var scenes = sceneList(project);
     ctx.save();
@@ -1581,16 +1659,17 @@ function sceneEmotion(s) {
     else if (inScene >= cutB && inScene < cutB + 70) inScene = cutB;
 
     var img = images && images[si];
-    var hasImg = !!(img && img.complete && img.naturalWidth > 8);
+    var aiBackgrounds = !!(project && project.aiBackgrounds === true);
+    var hasImg = aiBackgrounds && !!(img && img.complete && img.naturalWidth > 8);
     var inTrans = si > 0 && inScene < TRANS_MS;
     if (inTrans) {
       var prevImg = images ? images[si - 1] : null;
-      if (prevImg && prevImg.complete && prevImg.naturalWidth > 8) drawShot(ctx, prevImg, si - 1, inScene, 1, 1);
+      if (aiBackgrounds && prevImg && prevImg.complete && prevImg.naturalWidth > 8) drawShot(ctx, prevImg, si - 1, inScene, 1, 1);
       else { drawSceneBackdrop(ctx, si - 1, scenes[si - 1]); }
       ctx.globalAlpha = Math.min(1, inScene / TRANS_MS);
     }
     var punch = 1 + 0.06 * Math.pow(1 - Math.min(1, inScene / 350), 2);
-    if (img && img.complete && img.naturalWidth > 8) {
+    if (hasImg) {
       var motion = motionImages && motionImages[si];
       var motionReady = motion && motion.complete && motion.naturalWidth > 8;
       var motion2 = motion2Images && motion2Images[si];
@@ -1619,16 +1698,12 @@ function sceneEmotion(s) {
     drawSpeedLines(ctx, si, inScene);
 
     s._sceneMs = sceneMs;
-    if (!hasImg) {
-      if (spriteCanvases[0]) drawCharacter(ctx, si, inScene, s);
-      else drawPendingScene(ctx, si, inScene, s);
-    } else if (spriteCanvases[0]) {
-      drawCharacter(ctx, si, inScene, s);
-    }
+    var dialogue = drawDialogueCast(ctx, project, si, inScene, sceneMs, s);
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);
     drawBigText(ctx, s.text, inScene);
-    drawSubtitles(ctx, s.say, inScene, sceneMs);
+    if (dialogue) drawSubtitles(ctx, dialogue.text, dialogue.localMs, dialogue.lineMs);
+    else drawSubtitles(ctx, s.say, inScene, sceneMs);
 
     if (si === 0 && inScene < FADE_MS) {
       ctx.fillStyle = 'rgba(0,0,0,' + (1 - inScene / FADE_MS).toFixed(3) + ')';
@@ -1763,6 +1838,10 @@ function sceneEmotion(s) {
     setArtKey: setArtKey,
     fruitColors: fruitColors,
     drawCharacter: drawCharacter,
+    castForProject: castForProject,
+    dialogueLinesFor: dialogueLinesFor,
+    dialogueTiming: dialogueTiming,
+    drawDialogueCast: drawDialogueCast,
     HL_COLOR: HL_COLOR,
     totalDuration: totalDuration,
     sceneDuration: sceneDuration,

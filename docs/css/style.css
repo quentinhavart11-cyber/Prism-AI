@@ -4012,6 +4012,7 @@ body.preview-open .scroll-down { visibility: hidden; }
 .video-scene-regen { padding: 2px 8px; margin-left: auto; }
 .video-scene-text { font-weight: 700; color: #1c2430; }
 .video-scene-say { font-size: 13px; color: #5b6675; margin-top: 2px; }
+.video-scene-say strong { color: #1c2430; }
 .video-caption { font-size: 14px; color: #1c2430; margin: 8px 0 4px; }
 /* v196 : selecteur de voix de narration */
 .video-voice-select { flex: 1 1 160px; min-width: 140px; max-width: 260px; padding: 7px 10px; border-radius: 10px; border: 1px solid #c9c5ba; background: #fdfcf9; color: #1c2430; font: inherit; font-size: 14px; }
