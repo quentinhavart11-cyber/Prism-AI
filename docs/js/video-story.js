@@ -164,27 +164,57 @@
     return { text: subject.toUpperCase() + ' ?', say: 'Et si « ' + subject + ' » cachait quelque chose d’incroyable ?', beat: 'hook', emotion: 'curieux', action: 'découvre la situation' };
   }
 
-  function finalFor(style) {
-    if (style === 'top') return { text: 'Le *secret* du numéro 1', say: 'La prochaine révélation va contredire tout le classement.', beat: 'cliffhanger', emotion: 'excité', action: 'révèle un secret' };
-    if (style === 'astuce') return { text: 'À toi de *tester* maintenant', say: 'Teste la méthode et dis-moi ce que tu as trouvé.', beat: 'cliffhanger', emotion: 'enthousiaste', action: 'invite à participer' };
-    if (style === 'mythe') return { text: 'La vérité va te *surprendre*', say: 'La prochaine révélation change tout. Tu restes ?', beat: 'cliffhanger', emotion: 'intéressé', action: 'annonce la suite' };
-    if (style === 'frisson') return { text: 'Ne lis pas le *dernier message*', say: 'La prochaine scène va te glacer. Tu restes ?', beat: 'cliffhanger', emotion: 'terrifié', action: 'montre un message' };
-    if (style === 'science') return { text: 'La *révélation* continue', say: 'La prochaine découverte pourrait tout changer.', beat: 'cliffhanger', emotion: 'curieux', action: 'annonce la suite' };
-    return { text: 'La suite est *encore plus folle*', say: 'La prochaine révélation va tout changer. Tu restes pour la suite ?', beat: 'cliffhanger', emotion: 'surpris', action: 'annonce la suite' };
+  function finalFor(style, resolved) {
+    var resolvedSay = {
+      top: 'Le classement est confirmé, mais une donnée change tout. Tu restes ?',
+      astuce: 'La méthode fonctionne, mais un dernier détail compte. Tu restes ?',
+      mythe: 'Le mythe est déboulonné, mais une exception arrive. Tu restes ?',
+      frisson: 'Le danger est compris, mais le dernier message arrive. Tu restes ?',
+      science: 'La conclusion est confirmée, mais une découverte change tout. Tu restes ?',
+      histoire: 'Le mystère est résolu, mais une nouvelle question arrive. Tu restes ?'
+    };
+    if (style === 'top') return { text: 'Le *secret* du numéro 1', say: resolved ? resolvedSay.top : 'La prochaine révélation va contredire tout le classement.', beat: 'cliffhanger', emotion: 'excité', action: 'révèle un secret' };
+    if (style === 'astuce') return { text: 'À toi de *tester* maintenant', say: resolved ? resolvedSay.astuce : 'Teste la méthode et dis-moi ce que tu as trouvé.', beat: 'cliffhanger', emotion: 'enthousiaste', action: 'invite à participer' };
+    if (style === 'mythe') return { text: 'La vérité va te *surprendre*', say: resolved ? resolvedSay.mythe : 'La prochaine révélation change tout. Tu restes ?', beat: 'cliffhanger', emotion: 'intéressé', action: 'annonce la suite' };
+    if (style === 'frisson') return { text: 'Ne lis pas le *dernier message*', say: resolved ? resolvedSay.frisson : 'La prochaine scène va te glacer. Tu restes ?', beat: 'cliffhanger', emotion: 'terrifié', action: 'montre un message' };
+    if (style === 'science') return { text: 'La *révélation* continue', say: resolved ? resolvedSay.science : 'La prochaine découverte pourrait tout changer.', beat: 'cliffhanger', emotion: 'curieux', action: 'annonce la suite' };
+    return { text: 'La suite est *encore plus folle*', say: resolved ? resolvedSay.histoire : 'La prochaine révélation va tout changer. Tu restes pour la suite ?', beat: 'cliffhanger', emotion: 'surpris', action: 'annonce la suite' };
+  }
+
+  function resolutionFor(style) {
+    if (style === 'top') return { text: 'Le *classement* est clair', say: 'La raison du résultat est enfin comprise.', beat: 'resolution', emotion: 'soulagé', action: 'présente la conclusion' };
+    if (style === 'astuce') return { text: 'L’astuce *fonctionne*', say: 'Le test est concluant et le problème est résolu.', beat: 'resolution', emotion: 'souriant', action: 'montre le résultat' };
+    if (style === 'mythe') return { text: 'Le mythe est *déboulonné*', say: 'La preuve corrige enfin l’idée reçue.', beat: 'resolution', emotion: 'soulagé', action: 'présente la preuve' };
+    if (style === 'frisson') return { text: 'Le mystère est *résolu*', say: 'La voix vient d’un enregistrement et le danger est compris.', beat: 'resolution', emotion: 'soulagé', action: 'comprend la vérité' };
+    if (style === 'science') return { text: 'La *conclusion* est claire', say: 'Les résultats confirment enfin l’explication.', beat: 'resolution', emotion: 'soulagé', action: 'présente la conclusion' };
+    return { text: 'Le *conflit* est résolu', say: 'Les faits s’expliquent enfin et le héros connaît la suite à donner.', beat: 'resolution', emotion: 'soulagé', action: 'comprend la vérité' };
+  }
+
+  function arcSequence(style, isSuite) {
+    var pool = isSuite ? SUITE_BEATS : (BEATS[style] || BEATS.histoire);
+    return [
+      pool[0],
+      pool[1] || pool[0],
+      pool[2] || pool[1] || pool[0],
+      pool[1] || pool[0],
+      pool[2] || pool[1] || pool[0],
+      pool[0],
+      pool[1] || pool[0],
+      pool[3] || pool[0],
+      pool[4] || pool[0],
+      pool[5] || pool[0],
+      resolutionFor(style),
+      { text: 'La *vérification* finale', say: 'Une dernière vérification confirme la résolution.', beat: 'verification', emotion: 'soulagé', action: 'vérifie la conclusion' }
+    ];
   }
 
   function beatAt(index, total, style, isSuite) {
-    if (isSuite) {
-      if (index === 0) return SUITE_BEATS[0];
-      if (index === total - 1) return finalFor(style);
-      return SUITE_BEATS[1 + ((index - 1) % (SUITE_BEATS.length - 1))];
-    }
-    if (index === 0) return hookFor('', style);
-    if (index === total - 1) return finalFor(style);
-    var pool = BEATS[style] || BEATS.histoire;
-    var middle = total - 2;
-    var beatIndex = Math.min(pool.length - 1, Math.floor((index - 1) * pool.length / Math.max(1, middle)));
-    return pool[beatIndex];
+    if (index === 0) return isSuite ? SUITE_BEATS[0] : hookFor('', style);
+    if (index === total - 1) return finalFor(style, total === 4);
+    var sequence = arcSequence(style, isSuite);
+    if (total === 4) return sequence[index === 1 ? 0 : 7];
+    if (total === 7) return sequence[[0, 1, 7, 8, 10][index - 1]];
+    return sequence[index - 1];
   }
 
   function makeScene(beat, continuity) {
@@ -200,7 +230,7 @@
   }
 
   var REPEAT_VARIANTS = [
-    { text: 'La *preuve* est là', say: 'Un détail concret confirme le soupçon.', action: 'examine une preuve nouvelle' },
+    { text: 'Un *indice* contredit', say: 'Le premier indice révèle une contradiction.', action: 'compare deux indices' },
     { text: 'L’*obstacle* devient réel', say: 'Le chemin se complique davantage.', action: 'recule devant un obstacle plus dangereux' },
     { text: 'La *tension* monte d’un cran', say: 'Chaque seconde compte davantage.', action: 'accélère pour comprendre' },
     { text: 'Le *mensonge* est révélé', say: 'Une version des faits ne tient pas.', action: 'découvre une contradiction' },
@@ -236,7 +266,24 @@
         beat = variantForBeat(beat, repeatCount);
       }
       usedBeats[beatKey] = occurrence + 1;
-      scenes.push(makeScene(beat, continuity));
+      var candidate = makeScene(beat, continuity);
+      var variantAttempts = 0;
+      while (duplicateInScenes(candidate, scenes) && variantAttempts < REPEAT_VARIANTS.length * 2) {
+        repeatCount++;
+        candidate = makeScene(variantForBeat(beat, repeatCount), continuity);
+        variantAttempts++;
+      }
+      if (duplicateInScenes(candidate, scenes)) {
+        var details = ['un indice', 'un obstacle', 'une révélation', 'un choix', 'un risque'];
+        candidate = makeScene({
+          text: clean(beat.text) + ' : *' + details[i % details.length] + '*',
+          say: 'Une information nouvelle sur « ' + short(continuity.topic, 36) + ' » fait avancer l’histoire.',
+          beat: beat.beat,
+          emotion: beat.emotion,
+          action: 'découvre un détail nouveau'
+        }, continuity);
+      }
+      scenes.push(candidate);
     }
     return scenes;
   }
@@ -293,6 +340,79 @@
     };
   }
 
+  function sceneKey(value) {
+    return norm(value).replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  function sceneTokens(value) {
+    var words = sceneKey(value).split(/[^a-z0-9]+/).filter(function (word) {
+      return word.length > 2 && !STOP_WORDS[word];
+    });
+    return words;
+  }
+
+  function isDuplicateScene(a, b) {
+    if (!a || !b) return false;
+    var aText = sceneKey(a.text);
+    var bText = sceneKey(b.text);
+    if (aText && aText === bText) return true;
+    var aSay = sceneKey(a.say);
+    var bSay = sceneKey(b.say);
+    if (aSay && aSay === bSay) return true;
+    var aTextTokens = sceneTokens(a.text);
+    var bTextTokens = sceneTokens(b.text);
+    if (aTextTokens.length >= 2 && bTextTokens.length >= 2) {
+      var textSet = {};
+      for (var t = 0; t < bTextTokens.length; t++) textSet[bTextTokens[t]] = true;
+      var textIntersection = 0;
+      var seenText = {};
+      for (var t2 = 0; t2 < aTextTokens.length; t2++) {
+        if (!seenText[aTextTokens[t2]]) {
+          seenText[aTextTokens[t2]] = true;
+          if (textSet[aTextTokens[t2]]) textIntersection++;
+        }
+      }
+      if (textIntersection >= 2 && textIntersection / Math.max(1, Math.min(aTextTokens.length, bTextTokens.length)) >= 0.75) return true;
+    }
+    var aTokens = sceneTokens(String(a.text || '') + ' ' + String(a.say || ''));
+    var bTokens = sceneTokens(String(b.text || '') + ' ' + String(b.say || ''));
+    if (aTokens.length < 3 || bTokens.length < 3) return false;
+    var bSet = {};
+    for (var i = 0; i < bTokens.length; i++) bSet[bTokens[i]] = true;
+    var intersection = 0;
+    var aSet = {};
+    for (var j = 0; j < aTokens.length; j++) {
+      if (!aSet[aTokens[j]]) {
+        aSet[aTokens[j]] = true;
+        if (bSet[aTokens[j]]) intersection++;
+      }
+    }
+    if (!intersection) return false;
+    var union = aTokens.length + bTokens.length - intersection;
+    var jaccard = intersection / Math.max(1, union);
+    var containment = intersection / Math.max(1, Math.min(aTokens.length, bTokens.length));
+    return jaccard >= 0.72 || (containment >= 0.8 && intersection >= 3);
+  }
+
+  function duplicateInScenes(candidate, scenes) {
+    for (var i = 0; i < scenes.length; i++) {
+      if (isDuplicateScene(candidate, scenes[i])) return true;
+    }
+    return false;
+  }
+
+  function hasRepeatedScenes(parsed) {
+    var source = parsed && Array.isArray(parsed.scenes) ? parsed.scenes : [];
+    var scenes = [];
+    for (var i = 0; i < source.length; i++) {
+      var sc = source[i] || {};
+      if (!clean(sc.text) || !clean(sc.say)) continue;
+      if (duplicateInScenes(sc, scenes)) return true;
+      scenes.push(sc);
+    }
+    return false;
+  }
+
   function completeScenes(parsed, options) {
     options = options || {};
     var continuity = options.continuity || createContinuity(options);
@@ -304,19 +424,61 @@
       var sc = source[i] || {};
       var text = clean(sc.text);
       var say = clean(sc.say);
-      if (!text || !say) {
-        scenes.push(fallback[i]);
-        continue;
+      var candidate = null;
+      if (text && say) {
+        candidate = {
+          text: text,
+          say: say,
+          img: clean(sc.img, 500) || fallback[i].img,
+          beat: clean(sc.beat, 40) || fallback[i].beat,
+          emotion: clean(sc.emotion, 30) || fallback[i].emotion,
+          action: clean(sc.action, 60) || fallback[i].action,
+          setting: continuity.setting
+        };
+        if (duplicateInScenes(candidate, scenes)) candidate = null;
       }
-      scenes.push({
-        text: text,
-        say: say,
-        img: clean(sc.img, 500) || fallback[i].img,
-        beat: clean(sc.beat, 40) || fallback[i].beat,
-        emotion: clean(sc.emotion, 30) || fallback[i].emotion,
-        action: clean(sc.action, 60) || fallback[i].action,
-        setting: continuity.setting
-      });
+      if (!candidate) {
+        candidate = fallback[i];
+        if (duplicateInScenes(candidate, scenes)) {
+          for (var f = 0; f < fallback.length; f++) {
+            if (f === 0 && i !== 0) continue;
+            if (f === fallback.length - 1 && i !== total - 1) continue;
+            if (!duplicateInScenes(fallback[f], scenes)) {
+              candidate = fallback[f];
+              break;
+            }
+          }
+        }
+        if (duplicateInScenes(candidate, scenes)) {
+          if (i === total - 1) {
+            candidate = makeScene({
+              text: 'La *suite* commence',
+              say: 'Le conflit est résolu, mais une nouvelle question arrive.',
+              beat: 'cliffhanger',
+              emotion: 'surpris',
+              action: 'annonce la suite'
+            }, continuity);
+          } else {
+            for (var v = 1; v <= REPEAT_VARIANTS.length * 2; v++) {
+              var varied = makeScene(variantForBeat(fallback[i], v), continuity);
+              if (!duplicateInScenes(varied, scenes)) {
+                candidate = varied;
+                break;
+              }
+            }
+          }
+        }
+        if (duplicateInScenes(candidate, scenes)) {
+          candidate = makeScene({
+            text: 'ÉTAPE ' + (i + 1) + ' : *nouveau détail*',
+            say: 'Information numéro ' + (i + 1) + ' : une nouvelle donnée fait avancer l’histoire.',
+            beat: fallback[i].beat,
+            emotion: fallback[i].emotion,
+            action: 'découvre un détail nouveau'
+          }, continuity);
+        }
+      }
+      scenes.push(candidate);
     }
     return scenes;
   }
@@ -335,6 +497,8 @@
     createContinuity: createContinuity,
     fallbackScenes: fallbackScenes,
     completeScenes: completeScenes,
+    isDuplicateScene: isDuplicateScene,
+    hasRepeatedScenes: hasRepeatedScenes,
     localStory: localStory,
     caption: caption,
     hashtags: hashtags,
