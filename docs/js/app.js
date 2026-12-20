@@ -6516,10 +6516,10 @@
   var VIDEO_HEROES = {
     heros: { label: '\ud83d\udc66 Gar\u00e7on', desc: 'un garcon de 12 ans de dessin anime moderne semi-realiste, cheveux bruns ebouriffes tres detailles, tres grands yeux marron brillants avec gros reflets, sourcils expressifs, taches de rousseur, sweat a capuche bleu marine, jean, baskets blanches, visage tres expressif et naturel, qualite de rendu studio de film d animation recente, ombres douces sur le visage, couleurs riches et lumineuses' },
     heroine: { label: '\ud83d\udc67 Fille', desc: 'une fille de 12 ans de dessin anime moderne semi-realiste, longs cheveux noirs avec meches violettes tres detailles, tres grands yeux verts brillants avec gros reflets, sourcils expressifs, veste rose, jupe, baskets, visage tres expressif et naturel, qualite de rendu studio de film d animation recente, ombres douces sur le visage, couleurs riches et lumineuses' },
-    fraise: { label: '\ud83c\udf53 Fraise', desc: 'une fraise anthropomorphe de dessin anime 3D style Pixar, corps de fraise rouge brillant couvert de petites graines dorees, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte et tige sur la tete, petits bras et petites jambes, expressions tres exagerees' },
-    mangue: { label: '\ud83e\udd6d Mangue', desc: 'une mangue anthropomorphe de dessin anime 3D style Pixar, corps de mangue orange et jaune tout rond, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
-    pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une pasteque anthropomorphe de dessin anime 3D style Pixar, corps de pasteque vert raye tout rond, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite boucle de liane verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
-    avocat: { label: '\ud83e\udd51 Avocat', desc: 'un avocat anthropomorphe de dessin anime 3D style Pixar, corps d avocat en forme de poire avec peau verte foncee, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
+    fraise: { label: '\ud83c\udf53 Fraise', desc: 'une fille humanoïde de 12 ans au corps humanoïde élancé, peau rose corail avec de petites graines dorées, cheveux roux avec un calice de feuilles vertes, grands yeux expressifs, T-shirt blanc et short rouge, baskets blanches, rendu 3D semi-réaliste, pas une fraise ronde' },
+    mangue: { label: '\ud83e\udd6d Mangue', desc: 'un garçon humanoïde de 12 ans au corps humanoïde musclé, peau orange doré, cheveux bruns avec une feuille verte, grands yeux expressifs, T-shirt jaune et pantalon marine, baskets blanches, rendu 3D semi-réaliste, pas une mangue ronde' },
+    pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une fille humanoïde de 12 ans au corps humanoïde élancé, peau vert clair avec de discrètes rayures vert foncé, cheveux noirs avec une feuille de pastèque, grands yeux expressifs, T-shirt vert et short blanc, baskets blanches, rendu 3D semi-réaliste, pas une pastèque ronde' },
+    avocat: { label: '\ud83e\udd51 Avocat', desc: 'un garçon humanoïde de 12 ans au corps humanoïde élancé, peau vert amande, cheveux bruns avec une feuille d’avocat, grands yeux expressifs, T-shirt crème et pantalon vert, baskets blanches, rendu 3D semi-réaliste, pas un avocat en forme de poire' },
     akira: { label: '🍍 Akira', desc: 'un homme humanoïde de 20 ans au corps musclé, peau dorée chaleureuse, cheveux verts foncé en pics pointus façon couronne de feuilles, grands yeux bruns expressifs, sourcils épais, T-shirt blanc légèrement moulant, pantalon noir ample, baskets blanches, chaîne en or épaisse, petite boucle d’oreille, expression confiante et charismatique, rendu 3D semi-réaliste de film d’animation, pas un fruit rond' },
     garcon: { label: '\ud83e\udd32 Garcon 3D', desc: VIDEO_HERO }
   };
@@ -6611,7 +6611,8 @@
       'Pose triste : epaules basses, tete inclinee vers le sol, bras le long du corps, regard humide.'
     ];
     var anchor = continuity ? ' CHARACTER SHEET STRICT : même visage, même tenue, mêmes proportions et mêmes couleurs que le personnage de toutes les scènes.' : ' Garde exactement le même personnage pour toutes les poses.';
-    return hero + '. ' + base + ' ' + poses[poseIdx % 5] + anchor;
+    var humanoid = p && p.hero ? ' CORPS HUMANOÏDE COMPLET, PROPORTIONS HUMAINES, PAS UNE BOULE DE FRUIT.' : '';
+    return hero + '. ' + base + ' ' + poses[poseIdx % 5] + humanoid + anchor;
   }
 
   /* Poses du personnage generees EN PREMIER : le vrai heros IA apparait des les premieres secondes. */
@@ -6882,6 +6883,36 @@
     paintPlayBtn();
   }
 
+  var VIDEO_VOICE_PROFILES = {
+    narrateur: { ai: 'onyx', rate: 0.96, pitch: 1.0, volume: 1 },
+    hero: { ai: 'nova', rate: 1.08, pitch: 1.12, volume: 1 },
+    mystere: { ai: 'coral', rate: 0.88, pitch: 0.84, volume: 0.95 },
+    science: { ai: 'sage', rate: 1.0, pitch: 1.0, volume: 1 }
+  };
+  function currentVideoVoiceProfile() {
+    var key = 'narrateur';
+    try {
+      var sel = document.getElementById('video-voice-profile');
+      if (sel && VIDEO_VOICE_PROFILES[sel.value]) key = sel.value;
+      else {
+        var saved = localStorage.getItem('prism-video-voice-profile');
+        if (VIDEO_VOICE_PROFILES[saved]) key = saved;
+      }
+    } catch (eProfile) {}
+    return key;
+  }
+  function videoVoiceProfile() { return VIDEO_VOICE_PROFILES[currentVideoVoiceProfile()] || VIDEO_VOICE_PROFILES.narrateur; }
+  function fillVideoVoiceProfile() {
+    var sel = document.getElementById('video-voice-profile');
+    if (!sel) return;
+    var key = 'narrateur';
+    try {
+      var saved = localStorage.getItem('prism-video-voice-profile');
+      if (VIDEO_VOICE_PROFILES[saved]) key = saved;
+    } catch (eProfileFill) {}
+    sel.value = key;
+  }
+
   /* Voix naturelle : on note chaque voix fr et on garde la meilleure (Nature, Online, Premium, Google...). */
   var VIDEO_VOICE_BONUS = [['Natural', 7], ['Nature', 7], ['Online', 6], ['Premium', 5], ['Enhanced', 4], ['Google', 3], ['Denise', 3], ['Thomas', 3], ['Audrey', 3], ['Am\u00e9lie', 3], ['Amelie', 3], ['Hortense', 3], ['Marie', 2], ['Paul', 2], ['Siri', 2], ['Charline', 4], ['Henri', 4], ['Eloise', 4], ['Vivienne', 4], ['Remy', 4], ['J\u00e9r\u00f4me', 3], ['Claude', 3], ['Google fran\u00e7ais', 5], ['Sage', 3], ['Coral', 3], ['Ash', 2]];
   function scoreVideoVoice(v) {
@@ -6945,6 +6976,8 @@
     try {
       if (!window.speechSynthesis) return;
       var v = pickVideoVoice();
+      var profile = videoVoiceProfile();
+      var profileKey = currentVideoVoiceProfile();
       var chunks = String(text).match(/[^.!?\u2026]+[.!?\u2026]*/g) || [String(text)];
       for (var k = 0; k < chunks.length; k++) {
         var txt = chunks[k].trim();
@@ -6953,9 +6986,14 @@
         u.lang = 'fr-FR';
         var question = /\?\s*$/.test(txt);
         var shout = txt.indexOf('!') !== -1;
-        u.rate = Math.round((0.96 + (k % 3) * 0.01 + (shout ? 0.02 : 0)) * 100) / 100;
-        u.pitch = question ? 1.08 : (shout ? 1.05 : 1.0);
-        u.volume = 1;
+        if (profileKey === 'narrateur') {
+          u.rate = Math.round((0.96 + (k % 3) * 0.01 + (shout ? 0.02 : 0)) * 100) / 100;
+          u.pitch = question ? 1.08 : (shout ? 1.05 : 1.0);
+        } else {
+          u.rate = Math.round((profile.rate + (k % 3) * 0.01 + (shout ? 0.02 : 0)) * 100) / 100;
+          u.pitch = question ? profile.pitch + 0.08 : (shout ? profile.pitch + 0.05 : profile.pitch);
+        }
+        u.volume = profile.volume;
         if (v) u.voice = v;
         speechSynthesis.speak(u);
       }
@@ -7011,6 +7049,10 @@
       { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=onyx', method: 'GET', body: null },
       { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=nova', method: 'GET', body: null }
     ];
+    var profileVoice = videoVoiceProfile().ai;
+    if (profileVoice !== 'onyx') {
+      tries.unshift({ url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: profileVoice }) });
+    }
     for (var i = 0; i < tries.length; i++) {
       var signal = null;
       var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -7037,6 +7079,20 @@
   }
   /* Voix PAR SCENE : chaque phrase est prechargee et jouee au bon moment, parfaitement synchro. */
   var sceneAudioCache = {};
+  function resetVideoVoiceAudio() {
+    var key;
+    for (key in narrCache) {
+      try { if (narrCache[key] && narrCache[key].url) URL.revokeObjectURL(narrCache[key].url); } catch (eRevoke) {}
+    }
+    for (key in sceneAudioCache) {
+      var arr = sceneAudioCache[key] || [];
+      for (var i = 0; i < arr.length; i++) {
+        try { if (arr[i] && arr[i].url) URL.revokeObjectURL(arr[i].url); } catch (eRevoke2) {}
+      }
+    }
+    narrCache = {};
+    sceneAudioCache = {};
+  }
   async function preloadSceneAudio(p) {
     if (!p || !p.scenes || typeof fetch !== 'function') return;
     var arr = sceneAudioCache[p.id] || (sceneAudioCache[p.id] = []);
@@ -7044,7 +7100,7 @@
       if (arr[i] && Date.now() - arr[i].ts < 3600000) continue;
       try {
         var blob = await fetchSceneAudioBlob(p, i);
-        if (blob && blob.size > 1200) arr[i] = { url: URL.createObjectURL(blob), ts: Date.now() };
+        if (blob && blob.size > 1200) arr[i] = { url: URL.createObjectURL(blob), blob: blob, ts: Date.now() };
       } catch (eSc) { /* TTS de secours a la lecture */ }
     }
   }
@@ -7056,9 +7112,14 @@
     try {
       var au = new Audio(arr[i].url);
       videoViewer.sceneAudio = au;
-      videoViewer.audioReady = true;
+      videoViewer.audioReady = false;
+      au.onplaying = function () { videoViewer.audioReady = true; };
+      au.onended = function () { if (videoViewer.sceneAudio === au) videoViewer.sceneAudio = null; };
       try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eCx2) { }
-      au.play().catch(function () { videoViewer.sceneAudio = null; });
+      au.play().catch(function () {
+        if (videoViewer.sceneAudio === au) videoViewer.sceneAudio = null;
+        videoViewer.audioReady = false;
+      });
       return true;
     } catch (eAu3) { return false; }
   }
@@ -7174,7 +7235,7 @@
     if (typeof Audio === 'function') {
       var sceneReady = false;
       try { sceneReady = !!(sceneAudioCache[p.id] && sceneAudioCache[p.id][0]); } catch (eSc2) { }
-      if (!sceneReady) loadNarrationAudio(p).then(function (aUrl) {
+      if (!sceneReady && (!p.sceneDurations || !p.sceneDurations.length)) loadNarrationAudio(p).then(function (aUrl) {
         if (!aUrl || !videoViewer.playing || !videoViewer.project || videoViewer.project.id !== p.id || videoViewer.audio || videoViewer.sceneAudio) return;
         try {
           var au = new Audio(aUrl);
@@ -7223,6 +7284,7 @@
       var audioTrack = null;
       var srcNode = null;
       var sndNode = null;
+      var narrSceneNodes = [];
       var ACx = window.AudioContext || window.webkitAudioContext;
       var dest = null;
       var acx = null;
@@ -7234,20 +7296,42 @@
       }
       if (dest) {
         try {
-          var narrBlob = await fetchNarrationBlob(p);
-          if (narrBlob) {
-            var narrBuf = await narrBlob.arrayBuffer();
-            var narrDecoded = await new Promise(function (resolve, reject) {
-              try { var pr = acx.decodeAudioData(narrBuf, resolve, reject); if (pr && pr.then) pr.then(resolve, reject); } catch (eDec) { reject(eDec); }
-            });
-            if (narrDecoded) {
-              srcNode = acx.createBufferSource();
-              srcNode.buffer = narrDecoded;
-              srcNode.connect(dest);
-              srcNode.connect(acx.destination);
+          if (p.sceneDurations && p.sceneDurations.length) {
+            var sceneArr = sceneAudioCache[p.id] || [];
+            for (var narrIdx = 0; narrIdx < p.scenes.length; narrIdx++) {
+              try {
+                var sceneBlob = sceneArr[narrIdx] && sceneArr[narrIdx].blob;
+                if (!sceneBlob) sceneBlob = await fetchSceneAudioBlob(p, narrIdx);
+                if (!sceneBlob) continue;
+                var sceneBuf = await sceneBlob.arrayBuffer();
+                var sceneDecoded = await new Promise(function (resolve, reject) {
+                  try { var scenePr = acx.decodeAudioData(sceneBuf, resolve, reject); if (scenePr && scenePr.then) scenePr.then(resolve, reject); } catch (eSceneDec) { reject(eSceneDec); }
+                });
+                if (sceneDecoded) {
+                  var sceneNode = acx.createBufferSource();
+                  sceneNode.buffer = sceneDecoded;
+                  sceneNode.connect(dest);
+                  sceneNode.connect(acx.destination);
+                  narrSceneNodes.push({ node: sceneNode, at: typeof V.sceneStart === 'function' ? V.sceneStart(p, narrIdx) / 1000 : narrIdx * (V.SCENE_MS / 1000) });
+                }
+              } catch (eSceneMix) {}
+            }
+          } else {
+            var narrBlob = await fetchNarrationBlob(p);
+            if (narrBlob) {
+              var narrBuf = await narrBlob.arrayBuffer();
+              var narrDecoded = await new Promise(function (resolve, reject) {
+                try { var pr = acx.decodeAudioData(narrBuf, resolve, reject); if (pr && pr.then) pr.then(resolve, reject); } catch (eDec) { reject(eDec); }
+              });
+              if (narrDecoded) {
+                srcNode = acx.createBufferSource();
+                srcNode.buffer = narrDecoded;
+                srcNode.connect(dest);
+                srcNode.connect(acx.destination);
+              }
             }
           }
-        } catch (eMix) { srcNode = null; }
+        } catch (eMix) { srcNode = null; narrSceneNodes = []; }
         try {
           var soundBuf = await buildSoundtrack(p);
           if (soundBuf) {
@@ -7261,7 +7345,13 @@
       }
       var blob = await V.record(canvas, p, videoViewer.images, {
         audioTrack: audioTrack,
-        onStart: function () { if (srcNode) { try { srcNode.start(0); } catch (eAud) {} } if (sndNode) { try { sndNode.start(0); } catch (eSnd5) {} } },
+        onStart: function () {
+          if (srcNode) { try { srcNode.start(0); } catch (eAud) {} }
+          for (var narrStart = 0; narrStart < narrSceneNodes.length; narrStart++) {
+            try { narrSceneNodes[narrStart].node.start(narrSceneNodes[narrStart].at); } catch (eSceneStart) {}
+          }
+          if (sndNode) { try { sndNode.start(0); } catch (eSnd5) {} }
+        },
         onProgress: function (pc) { if (status) status.textContent = '🎬 Enregistrement… ' + pc + '%'; }
       });
       var ext = (blob.type && blob.type.indexOf('mp4') !== -1) ? 'mp4' : 'webm';
@@ -7506,6 +7596,17 @@
       b.classList.add('fiche-level--on');
       try { localStorage.setItem('prism-video-hero', b.getAttribute('data-video-hero')); } catch (eLh2) {}
     });
+    var videoVoiceProfileSel = $('video-voice-profile');
+    if (videoVoiceProfileSel) {
+      fillVideoVoiceProfile();
+      videoVoiceProfileSel.addEventListener('change', function () {
+        try { localStorage.setItem('prism-video-voice-profile', videoVoiceProfileSel.value); } catch (eProfileSave) {}
+        if (videoViewer.playing) stopVideoPlay();
+        resetVideoVoiceAudio();
+        if (videoVoiceOn && videoViewer.project) preloadSceneAudio(videoViewer.project);
+        toast('🎧 Profil de voix appliqué à la prochaine narration.');
+      });
+    }
     var videoVoiceSel = $('video-voice');
     if (videoVoiceSel) {
       fillVideoVoiceSelect();
