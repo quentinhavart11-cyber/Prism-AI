@@ -1,7 +1,8 @@
 /*
  * Prism AI — moteur de vidéos verticales (TikTok/Shorts) 100 % navigateur.
- * Rendu canvas 9:16 (Ken Burns + gros textes chocs style histoires virales)
- * et export réel via MediaRecorder (captureStream) — aucune dépendance.
+ * Rendu canvas 9:16 façon histoires virales : image en Ken Burns, GROS textes
+ * chocs avec mots-clés jaunes, sous-titres karaoké mot à mot, fondu de scène,
+ * vignette cinéma. Export réel via MediaRecorder (captureStream) — 0 dépendance.
  * Point d'entrée : window.PrismVideos
  */
 (function (global) {
@@ -10,6 +11,8 @@
   var WIDTH = 720;
   var HEIGHT = 1280;
   var SCENE_MS = 4200;
+  var FADE_MS = 240;
+  var HL_COLOR = '#ffd60a';
   var PALETTE = ['#1c2430', '#1f4e79', '#23423a', '#40243a', '#3b3a36', '#5b3a2e'];
   var FONT_STACK = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
@@ -26,6 +29,24 @@
     if (!n) return -1;
     var i = Math.floor(tMs / SCENE_MS);
     return Math.max(0, Math.min(n - 1, i));
+  }
+
+  /* Découpe un texte en mots, les segments *entre étoiles* étant marqués "surlignés". */
+  function markedWords(text) {
+    var out = [];
+    var parts = String(text || '').split(/(\*[^*]+\*)/g);
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (!p) continue;
+      if (p.charAt(0) === '*' && p.charAt(p.length - 1) === '*' && p.length > 2) {
+        var inner = p.slice(1, -1).split(/\s+/).filter(Boolean);
+        for (var j = 0; j < inner.length; j++) out.push({ w: inner[j], hl: true });
+      } else {
+        var plain = p.split(/\s+/).filter(Boolean);
+        for (var k = 0; k < plain.length; k++) out.push({ w: plain[k], hl: false });
+      }
+    }
+    return out;
   }
 
   function wrapLines(ctx, text, maxWidth, font) {
@@ -86,6 +107,145 @@
     ctx.fillText(text, x, 74);
   }
 
+  function drawVignette(ctx) {
+    var g = ctx.createRadialGradient(WIDTH / 2, HEIGHT * 0.45, HEIGHT * 0.22, WIDTH / 2, HEIGHT * 0.5, HEIGHT * 0.72);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,0.42)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  }
+
+  /* GROS texte central : mots-clés *étoilés* en jaune, apparition "pop". */
+  function drawBigText(ctx, text, inScene) {
+    var words = markedWords(String(text || '').toUpperCase());
+    if (!words.length) return;
+    var baseFont = Math.round(WIDTH * 0.095);
+    var font = '900 ' + baseFont + 'px ' + FONT_STACK;
+    ctx.font = font;
+    var spaceW = ctx.measureText(' ').width;
+    var maxW = WIDTH - 110;
+    var lines = [];
+    var cur = [];
+    var curW = 0;
+    for (var i = 0; i < words.length; i++) {
+      var wW = ctx.measureText(words[i].w).width;
+      var add = cur.length ? spaceW + wW : wW;
+      if (curW + add > maxW && cur.length) {
+        lines.push(cur);
+        cur = [words[i]];
+        curW = wW;
+      } else {
+        cur.push(words[i]);
+        curW += add;
+      }
+    }
+    if (cur.length) lines.push(cur);
+    var lineH = Math.round(baseFont * 1.14);
+    var startY = Math.round(HEIGHT * 0.36 - (lines.length - 1) * lineH / 2);
+    var pop = Math.min(1, inScene / 320);
+    var ease = 1 - Math.pow(1 - pop, 3);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, ease));
+    ctx.translate(WIDTH / 2, startY);
+    var scale = 0.92 + 0.08 * ease;
+    ctx.scale(scale, scale);
+    ctx.translate(-WIDTH / 2, -startY);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.round(baseFont * 0.16);
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    for (var li = 0; li < lines.length; li++) {
+      var line = lines[li];
+      var widths = [];
+      var total = 0;
+      for (var m = 0; m < line.length; m++) {
+        var ww = ctx.measureText(line[m].w).width;
+        widths.push(ww);
+        total += ww + (m ? spaceW : 0);
+      }
+      var x = WIDTH / 2 - total / 2;
+      var y = startY + li * lineH;
+      for (var wi = 0; wi < line.length; wi++) {
+        ctx.strokeText(line[wi].w, x, y);
+        ctx.fillStyle = line[wi].hl ? HL_COLOR : '#ffffff';
+        ctx.fillText(line[wi].w, x, y);
+        x += widths[wi] + spaceW;
+      }
+    }
+    ctx.restore();
+  }
+
+  /* Sous-titres karaoké : la narration apparaît mot à mot, mot actif en jaune. */
+  function drawSubtitles(ctx, say, inScene, sceneMs) {
+    var words = String(say || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+    var perPage = 6;
+    var pages = [];
+    for (var i = 0; i < words.length; i += perPage) pages.push(words.slice(i, i + perPage));
+    var pageMs = (sceneMs * 0.88) / pages.length;
+    var pi = Math.max(0, Math.min(pages.length - 1, Math.floor(inScene / pageMs)));
+    var inPage = Math.max(0, inScene - pi * pageMs);
+    var page = pages[pi];
+    var wordMs = pageMs / page.length;
+    var wi = Math.max(0, Math.min(page.length - 1, Math.floor(inPage / wordMs)));
+
+    var baseFont = Math.round(WIDTH * 0.062);
+    var font = '800 ' + baseFont + 'px ' + FONT_STACK;
+    ctx.save();
+    ctx.font = font;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.round(baseFont * 0.22);
+    ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+    var spaceW = ctx.measureText(' ').width;
+    var maxW = WIDTH - 96;
+    var lines = [];
+    var cur = [];
+    var curW = 0;
+    for (var w = 0; w < page.length; w++) {
+      var wW = ctx.measureText(page[w]).width;
+      var add = cur.length ? spaceW + wW : wW;
+      if (curW + add > maxW && cur.length) {
+        lines.push(cur);
+        cur = [w];
+        curW = wW;
+      } else {
+        cur.push(w);
+        curW += add;
+      }
+    }
+    if (cur.length) lines.push(cur);
+    var lineH = Math.round(baseFont * 1.3);
+    var startY = Math.round(HEIGHT * 0.86 - (lines.length - 1) * lineH / 2);
+    var globalIdx = pi * perPage;
+    for (var li = 0; li < lines.length; li++) {
+      var line = lines[li];
+      var widths = [];
+      var total = 0;
+      for (var m = 0; m < line.length; m++) {
+        var ww2 = ctx.measureText(page[line[m]]).width;
+        widths.push(ww2);
+        total += ww2 + (m ? spaceW : 0);
+      }
+      var x = WIDTH / 2 - total / 2;
+      var y = startY + li * lineH;
+      for (var k = 0; k < line.length; k++) {
+        var wordIdx = line[k];
+        var active = wordIdx === wi;
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+        ctx.strokeText(page[wordIdx], x, y);
+        ctx.fillStyle = active ? HL_COLOR : '#ffffff';
+        ctx.fillText(page[wordIdx], x, y);
+        x += widths[k] + spaceW;
+        globalIdx++;
+      }
+    }
+    ctx.restore();
+  }
+
   function drawFrame(ctx, project, tMs, images) {
     var scenes = sceneList(project);
     ctx.save();
@@ -103,39 +263,19 @@
     if (img && img.complete && img.naturalWidth > 8) {
       drawCover(ctx, img, 1 + 0.09 * prog);
     }
-    ctx.fillStyle = 'rgba(10, 14, 22, 0.38)';
+    ctx.fillStyle = 'rgba(10, 14, 22, 0.34)';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    drawVignette(ctx);
 
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);
+    drawBigText(ctx, s.text, inScene);
+    drawSubtitles(ctx, s.say, inScene, SCENE_MS);
 
-    var pop = Math.min(1, inScene / 320);
-    var ease = 1 - Math.pow(1 - pop, 3);
-    var baseFont = Math.round(WIDTH * 0.095);
-    var font = '900 ' + baseFont + 'px ' + FONT_STACK;
-    var text = String(s.text || '').toUpperCase();
-    var lines = wrapLines(ctx, text, WIDTH - 120, font);
-    ctx.font = font;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.globalAlpha = Math.max(0, Math.min(1, ease));
-    var lineH = Math.round(baseFont * 1.18);
-    var startY = Math.round(HEIGHT * 0.42 - (lines.length - 1) * lineH / 2);
-    ctx.save();
-    ctx.translate(WIDTH / 2, startY);
-    var scale = 0.92 + 0.08 * ease;
-    ctx.scale(scale, scale);
-    ctx.translate(-WIDTH / 2, -startY);
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.round(baseFont * 0.16);
-    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    ctx.fillStyle = '#ffffff';
-    for (var li = 0; li < lines.length; li++) {
-      var y = startY + li * lineH;
-      ctx.strokeText(lines[li], WIDTH / 2, y);
-      ctx.fillText(lines[li], WIDTH / 2, y);
+    if (inScene < FADE_MS) {
+      ctx.fillStyle = 'rgba(0,0,0,' + (1 - inScene / FADE_MS).toFixed(3) + ')';
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
     }
-    ctx.restore();
     ctx.restore();
   }
 
@@ -233,10 +373,13 @@
     HEIGHT: HEIGHT,
     SCENE_MS: SCENE_MS,
     PALETTE: PALETTE,
+    HL_COLOR: HL_COLOR,
     totalDuration: totalDuration,
     sceneAt: sceneAt,
+    markedWords: markedWords,
     wrapLines: wrapLines,
     drawFrame: drawFrame,
+    drawSubtitles: drawSubtitles,
     play: play,
     record: record,
     pickMime: pickMime,
