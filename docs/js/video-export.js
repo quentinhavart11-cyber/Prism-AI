@@ -3,6 +3,29 @@
 
   var DEFAULT_SCENE_MS = 4200;
 
+  function withTimeout(promise, timeoutMs) {
+    var ms = Math.max(0, Number(timeoutMs) || 0);
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        reject(new Error('timeout'));
+      }, ms);
+      Promise.resolve(promise).then(function (value) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      }, function (error) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(error);
+      });
+    });
+  }
+
   function cleanText(value) {
     return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
   }
@@ -148,6 +171,7 @@
 
   var api = {
     DEFAULT_SCENE_MS: DEFAULT_SCENE_MS,
+    withTimeout: withTimeout,
     dialogueWeight: dialogueWeight,
     subtitleCues: subtitleCues,
     timecode: timecode,
