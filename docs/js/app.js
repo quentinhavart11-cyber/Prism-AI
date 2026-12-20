@@ -6528,6 +6528,7 @@
     pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une fille humanoïde de 12 ans au corps humanoïde élancé, peau vert clair avec de discrètes rayures vert foncé, cheveux noirs avec une feuille de pastèque, grands yeux expressifs, T-shirt vert et short blanc, baskets blanches, rendu 3D semi-réaliste, pas une pastèque ronde' },
     avocat: { label: '\ud83e\udd51 Avocat', desc: 'un garçon humanoïde de 12 ans au corps humanoïde élancé, peau vert amande, cheveux bruns avec une feuille d’avocat, grands yeux expressifs, T-shirt crème et pantalon vert, baskets blanches, rendu 3D semi-réaliste, pas un avocat en forme de poire' },
     akira: { label: '🍍 Akira', desc: 'un homme humanoïde de 20 ans au corps musclé naturaliste, peau dorée texturée et chaleureuse, cheveux verts foncé en pics pointus façon couronne de pineapple, grands yeux bruns expressifs, sourcils épais, T-shirt blanc légèrement moulant, pantalon noir ample, baskets blanches, chaîne en or épaisse, petite boucle d’oreille, expression confiante et charismatique, rendu 3D hyperréaliste de film d’animation, pas un fruit rond, pas une grosse tête cartoon' },
+    citron: { label: '🍋 Citron', desc: 'une adolescente humanoïde de 16 ans au corps élancé, peau jaune citron texturée, cheveux verts avec une feuille de citron, lunettes de soleil noires, T-shirt blanc, short bleu, baskets blanches, sourire confiant, rendu 3D hyperréaliste de film d’animation, pas un fruit rond' },
     garcon: { label: '\ud83e\udd32 Garcon 3D', desc: VIDEO_HERO }
   };
   /* Styles d art : 3D cinéma, manga anime japonais, 3D cartoon, case de BD colorée. */
@@ -6978,6 +6979,15 @@
     return key;
   }
   function videoVoiceProfile() { return VIDEO_VOICE_PROFILES[currentVideoVoiceProfile()] || VIDEO_VOICE_PROFILES.narrateur; }
+  function videoSceneProsody(s) {
+    var text = String((s && s.say) || '');
+    var speed = 0;
+    var pitch = 0;
+    if (/!|incroyable|record|victoire|danse|musique/i.test(text)) { speed += 0.05; pitch += 0.04; }
+    if (/\?|pourquoi|comment/i.test(text)) pitch += 0.06;
+    if (/peur|noir|ombre|danger|monstre|silence/i.test(text)) { speed -= 0.04; pitch -= 0.05; }
+    return { speed: speed, pitch: pitch };
+  }
   function fillVideoVoiceProfile() {
     var sel = document.getElementById('video-voice-profile');
     if (!sel) return;
@@ -6990,7 +7000,7 @@
   }
 
   /* Voix naturelle : on note chaque voix fr et on garde la meilleure (Nature, Online, Premium, Google...). */
-  var VIDEO_VOICE_BONUS = [['Natural', 7], ['Nature', 7], ['Online', 6], ['Premium', 5], ['Enhanced', 4], ['Google', 3], ['Denise', 3], ['Thomas', 3], ['Audrey', 3], ['Am\u00e9lie', 3], ['Amelie', 3], ['Hortense', 3], ['Marie', 2], ['Paul', 2], ['Siri', 2], ['Charline', 4], ['Henri', 4], ['Eloise', 4], ['Vivienne', 4], ['Remy', 4], ['J\u00e9r\u00f4me', 3], ['Claude', 3], ['Google fran\u00e7ais', 5], ['Sage', 3], ['Coral', 3], ['Ash', 2]];
+  var VIDEO_VOICE_BONUS = [['Natural', 7], ['Nature', 7], ['Neural', 6], ['Microsoft', 3], ['Online', 6], ['Premium', 5], ['Enhanced', 4], ['Google', 3], ['Denise', 3], ['Thomas', 3], ['Audrey', 3], ['Am\u00e9lie', 3], ['Amelie', 3], ['Hortense', 3], ['Marie', 2], ['Paul', 2], ['Siri', 2], ['Charline', 4], ['Henri', 4], ['Eloise', 4], ['Vivienne', 4], ['Remy', 4], ['J\u00e9r\u00f4me', 3], ['Claude', 3], ['Google fran\u00e7ais', 5], ['Sage', 3], ['Coral', 3], ['Ash', 2]];
   function scoreVideoVoice(v) {
     var name = String(v && v.name ? v.name : '');
     var score = 0;
@@ -7053,6 +7063,8 @@
       if (!window.speechSynthesis) return;
       var v = pickVideoVoice();
       var profile = videoVoiceProfile();
+      var prosody = videoSceneProsody({ say: text });
+      var basePitch = profile.pitch + prosody.pitch;
       var chunks = String(text).match(/[^.!?\u2026]+[.!?\u2026]*/g) || [String(text)];
       for (var k = 0; k < chunks.length; k++) {
         var txt = chunks[k].trim();
@@ -7061,8 +7073,8 @@
         u.lang = 'fr-FR';
         var question = /\?\s*$/.test(txt);
         var shout = txt.indexOf('!') !== -1;
-        u.rate = Math.round((profile.rate + (k % 3) * 0.01 + (shout ? 0.02 : 0)) * 100) / 100;
-        u.pitch = question ? profile.pitch + 0.08 : (shout ? profile.pitch + 0.05 : profile.pitch);
+        u.rate = Math.round((profile.rate + prosody.speed + (k % 3) * 0.01 + (shout ? 0.02 : 0)) * 100) / 100;
+        u.pitch = question ? basePitch + 0.08 : (shout ? basePitch + 0.05 : basePitch);
         u.volume = profile.volume;
         if (v) u.voice = v;
         speechSynthesis.speak(u);
@@ -7072,8 +7084,16 @@
   function testVideoVoice() {
     var text = 'Salut, c est Prism ! Bienvenue dans une nouvelle histoire incroyable. Tu es pret ? Alors c est parti !';
     var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
+    var testBtn = $('btn-video-voice-test');
+    var restoreButton = function () {
+      if (!testBtn) return;
+      testBtn.disabled = false;
+      testBtn.textContent = '🎧 Écouter un exemple';
+    };
+    if (testBtn) { testBtn.disabled = true; testBtn.textContent = '🎧 Lecture…'; }
     if (!voiceApi || typeof Audio === 'undefined') {
       speakVideoLines(text);
+      restoreButton();
       return;
     }
     var profile = videoVoiceProfile();
@@ -7085,9 +7105,18 @@
         pitch: profile.googlePitch || 0.96
       }));
       videoViewer.sceneAudio = au;
-      au.onended = function () { if (videoViewer.sceneAudio === au) videoViewer.sceneAudio = null; };
-      au.play().catch(function () { speakVideoLines(text); });
+      au.onended = function () {
+        if (videoViewer.sceneAudio === au) videoViewer.sceneAudio = null;
+        restoreButton();
+      };
+      au.onerror = function () {
+        if (videoViewer.sceneAudio === au) videoViewer.sceneAudio = null;
+        restoreButton();
+        speakVideoLines(text);
+      };
+      au.play().catch(function () { restoreButton(); speakVideoLines(text); });
     } catch (eTestVoice) {
+      restoreButton();
       speakVideoLines(text);
     }
   }
@@ -7127,12 +7156,13 @@
     var s = p && p.scenes ? p.scenes[i] : null;
     if (!voiceApi || !s || !s.say || typeof Audio === 'undefined') return false;
     var profile = videoVoiceProfile();
+    var prosody = videoSceneProsody(s);
     try {
       if (videoViewer.sceneAudio) videoViewer.sceneAudio.pause();
       var au = new Audio(voiceApi.buildGoogleUrl(s.say, {
         lang: 'fr',
-        speed: profile.googleSpeed || 1.04,
-        pitch: profile.googlePitch || 0.96
+        speed: (profile.googleSpeed || 1.04) + prosody.speed,
+        pitch: (profile.googlePitch || 0.96) + prosody.pitch
       }));
       videoViewer.sceneAudio = au;
       videoViewer.audioReady = false;
@@ -7194,16 +7224,17 @@
       return ou;
     } catch (eUrl) { return ''; }
   }
-  async function fetchAudioForText(t, minSize) {
+  async function fetchAudioForText(t, minSize, prosody) {
     if (!t || typeof fetch !== 'function') return null;
     var min = minSize || 2000;
     var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
     var googleProfile = videoVoiceProfile();
+    var prosodyAdjust = prosody || {};
     if (voiceApi && typeof voiceApi.fetchGoogleAudio === 'function') {
       var googleBlob = await voiceApi.fetchGoogleAudio(t, {
         lang: 'fr',
-        speed: googleProfile.googleSpeed || 1.04,
-        pitch: googleProfile.googlePitch || 0.96,
+        speed: (googleProfile.googleSpeed || 1.04) + (prosodyAdjust.speed || 0),
+        pitch: (googleProfile.googlePitch || 0.96) + (prosodyAdjust.pitch || 0),
         minSize: min,
         timeoutMs: 12000
       });
@@ -7236,7 +7267,7 @@
   async function fetchNarrationBlob(p) { return fetchAudioForText(narrationText(p)); }
   async function fetchSceneAudioBlob(p, i) {
     var s = (p && p.scenes && p.scenes[i]) ? p.scenes[i] : null;
-    return fetchAudioForText(s && s.say ? s.say : '', 1200);
+    return fetchAudioForText(s && s.say ? s.say : '', 1200, videoSceneProsody(s));
   }
   /* Voix PAR SCENE : chaque phrase est prechargee et jouee au bon moment, parfaitement synchro. */
   var sceneAudioCache = {};

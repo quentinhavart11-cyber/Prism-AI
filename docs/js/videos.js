@@ -768,13 +768,13 @@ function sceneEmotion(s) {
     fraise: { a: '#ff6b6b', b: '#d63a40', hi: '#ff9d9d', c1: '#ff7576', c2: '#e0393e', c3: '#b32e33', hand: '#ffdcae', leaf: '#3f9b4f' },
     mangue: { a: '#ffd166', b: '#f09f33', hi: '#ffe29a', c1: '#ffce6b', c2: '#f4a63a', c3: '#c98420', hand: '#ffe6ad', leaf: '#3f9b4f' },
     pasteque: { a: '#7ed957', b: '#45a049', hi: '#b8ef9a', c1: '#8ee06a', c2: '#54b458', c3: '#377e3b', hand: '#d2f2bd', leaf: '#2e7d32' },
-    avocat: { a: '#a8d46b', b: '#5f8f33', hi: '#c8e89a', c1: '#9cc95e', c2: '#6b9b3a', c3: '#4c7326', hand: '#eef6cf', leaf: '#33691e' }
+    avocat: { a: '#a8d46b', b: '#5f8f33', hi: '#c8e89a', c1: '#9cc95e', c2: '#6b9b3a', c3: '#4c7326', hand: '#eef6cf', leaf: '#33691e' },
+    citron: { a: '#ffe066', b: '#e6b800', hi: '#fff3a0', c1: '#fff7d6', c2: '#f4d35e', c3: '#2f6f9f', hand: '#ffe8a3', leaf: '#3f9b4f' }
   };
   function setHeroKey(k) { heroKey = (k === 'akira' || FRUIT_THEMES[k]) ? k : 'garcon'; }
   function fruitColors(k) { return FRUIT_THEMES[k] || null; }
 
-  /* Personnage fruit de secours - qualite studio : corps de fruit modele, graines/rayures/feuilles,
-     visage tres expressif directement sur le fruit, bras a coudes, facon AI Fruit Story. */
+  /* Personnage fruit de secours - tête de fruit expressive et corps humanoïde avec vêtements. */
   function drawFruitCharacter(ctx, si, inScene, s, o) {
     var S = o.S;
     var th = o.th;
@@ -788,7 +788,8 @@ function sceneEmotion(s) {
     ctx.globalAlpha = o.enter;
 
     /* jambes courtes + baskets */
-    ctx.fillStyle = th.c3;
+    var pantsColor = o.hero === 'fraise' ? '#b32e33' : (o.hero === 'mangue' ? '#22344f' : (o.hero === 'pasteque' ? '#f5f5f2' : (o.hero === 'avocat' ? '#4c7326' : '#2f6f9f')));
+    ctx.fillStyle = pantsColor;
     var legSwing = o.act === 'courir' ? Math.sin(inScene / 90) * S * 0.06 : 0;
     ell(ctx, -S * 0.10 + legSwing, -S * 0.14, S * 0.075, S * 0.20); ctx.fill();
     ell(ctx, S * 0.10 - legSwing, -S * 0.14, S * 0.075, S * 0.20); ctx.fill();
@@ -846,6 +847,19 @@ function sceneEmotion(s) {
       ctx.fillStyle = 'rgba(240, 110, 60, 0.4)';
       ell(ctx, brx * 0.45, by - bry * 0.28, brx * 0.55, bry * 0.42); ctx.fill();
     }
+
+    var shirtColors = o.hero === 'fraise' ? ['#fff7f7', '#ffd6d6', '#e8a0a0'] : (o.hero === 'mangue' ? ['#fff3b0', '#ffd166', '#e6a92e'] : (o.hero === 'pasteque' ? ['#f4fff0', '#c8f7c5', '#8ed081'] : (o.hero === 'avocat' ? ['#fff8e7', '#e8dfc8', '#c9b99a'] : ['#ffffff', '#e8f4ff', '#b9d7ea'])));
+    var torsoG = ctx.createLinearGradient(-brx, by, brx, by);
+    torsoG.addColorStop(0, shirtColors[0]);
+    torsoG.addColorStop(0.55, shirtColors[1]);
+    torsoG.addColorStop(1, shirtColors[2]);
+    ctx.fillStyle = torsoG;
+    ctx.beginPath();
+    if (typeof ctx.ellipse === 'function') ctx.ellipse(bx, by, brx * 1.02, bry * 0.98, 0, 0, Math.PI * 2);
+    else ctx.arc(bx, by, brx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    ell(ctx, 0, by - bry * 0.62, brx * 0.34, bry * 0.07); ctx.fill();
 
     /* tige + feuilles au sommet, qui suivent le mouvement */
     ctx.save();
@@ -966,6 +980,21 @@ function sceneEmotion(s) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
       ell(ctx, -headR * 0.29 + o.pupilDX, eyeY + o.pupilDY + eyeH * 0.26, headR * 0.028, headR * 0.028); ctx.fill();
       ell(ctx, headR * 0.39 + o.pupilDX, eyeY + o.pupilDY + eyeH * 0.26, headR * 0.028, headR * 0.028); ctx.fill();
+    }
+
+    if (o.hero === 'citron') {
+      ctx.fillStyle = '#20242a';
+      ell(ctx, -headR * 0.34, eyeY, headR * 0.25, headR * 0.16); ctx.fill();
+      ell(ctx, headR * 0.34, eyeY, headR * 0.25, headR * 0.16); ctx.fill();
+      ctx.strokeStyle = '#20242a';
+      ctx.lineWidth = headR * 0.07;
+      ctx.beginPath();
+      ctx.moveTo(-headR * 0.10, eyeY);
+      ctx.lineTo(headR * 0.10, eyeY);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+      ell(ctx, -headR * 0.42, eyeY - headR * 0.05, headR * 0.06, headR * 0.035); ctx.fill();
+      ell(ctx, headR * 0.26, eyeY - headR * 0.05, headR * 0.06, headR * 0.035); ctx.fill();
     }
 
     /* bouche : visemes A/E/O avec langue, sourire au repos */
