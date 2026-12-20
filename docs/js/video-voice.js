@@ -43,6 +43,15 @@
     if (!value || typeof fetch !== 'function') return null;
     var voice = pollinationsVoice(options.voice);
     var min = Number(options.minSize) || 1200;
+    var instruction = String(options.instruction || 'narration française naturelle et expressive').trim();
+    var prosody = options.prosody || {};
+    if (Number(prosody.speed) > 0) instruction += ' Accentue l’énergie et le rythme.';
+    else if (Number(prosody.speed) < 0) instruction += ' Ralentis légèrement pour installer la tension.';
+    if (Number(prosody.pitch) > 0) instruction += ' Donne de l’émotion à la voix.';
+    var messages = [
+      { role: 'system', content: 'Lis exactement le texte français fourni, sans ajouter ni modifier de mots. ' + instruction },
+      { role: 'user', content: value.slice(0, 2600) }
+    ];
     var requests = [
       {
         url: POLLINATIONS_ENDPOINT + 'openai',
@@ -53,7 +62,7 @@
           modalities: ['text', 'audio'],
           audio: { voice: voice, format: 'mp3' },
           voice: voice,
-          messages: [{ role: 'user', content: value.slice(0, 2600) }]
+          messages: messages
         })
       },
       { url: buildPollinationsAudioUrl(value, { voice: voice }), method: 'GET', body: null }

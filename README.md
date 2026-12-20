@@ -25,7 +25,7 @@
 - Graines de génération stables, légendes avec appel à l’action et hashtags pertinents pour faciliter le partage.
 - Hook de 2,7 à 3,6 s selon la durée, durée totale respectée et transitions animées synchronisées avec la narration.
 - Profils de voix narrateur, héros, mystère et science, avec audios de scène synchronisés à l’aperçu et à l’export.
-- Voix IA neuronales Pollinations en priorité (`nova`, `onyx`, `fable`, `shimmer`) ; Google et la synthèse du navigateur restent des secours.
+- Voix IA neuronales Pollinations en priorité (`fable`, `onyx`, `echo`, `shimmer`, `nova`), avec instructions d’expressivité ; Google et la synthèse du navigateur restent des secours.
 - Export CapCut direct : la vidéo MP4 ou WebM est téléchargée ou partagée sans ZIP ni fichiers texte superflus.
 - Pipeline vidéo résilient : les verrous et tracks média sont libérés après une erreur ou un timeout ; Salade2fruit attend les sprites détournés et régénère les décors dupliqués avant l’export.
 - Héros fruits convertis en personnages humanoïdes, avec leurs couleurs et leurs feuilles caractéristiques.

@@ -7137,10 +7137,10 @@
   }
 
   var VIDEO_VOICE_PROFILES = {
-    narrateur: { ai: 'nova', googleSpeed: 1.0, googlePitch: 1.0, rate: 0.98, pitch: 1.0, volume: 1 },
-    hero: { ai: 'onyx', googleSpeed: 1.02, googlePitch: 1.02, rate: 1.02, pitch: 1.03, volume: 1 },
-    mystere: { ai: 'fable', googleSpeed: 0.96, googlePitch: 0.96, rate: 0.94, pitch: 0.96, volume: 0.95 },
-    science: { ai: 'shimmer', googleSpeed: 1.0, googlePitch: 1.0, rate: 1.0, pitch: 1.0, volume: 1 }
+    narrateur: { ai: 'fable', instruction: 'narrateur français chaleureux, naturel et expressif', googleSpeed: 1.0, googlePitch: 1.0, rate: 0.98, pitch: 1.0, volume: 1 },
+    hero: { ai: 'onyx', instruction: 'voix masculine française dynamique et captivante', googleSpeed: 1.02, googlePitch: 1.02, rate: 1.02, pitch: 1.03, volume: 1 },
+    mystere: { ai: 'echo', instruction: 'voix française profonde, retenue et mystérieuse', googleSpeed: 0.96, googlePitch: 0.96, rate: 0.94, pitch: 0.96, volume: 0.95 },
+    science: { ai: 'shimmer', instruction: 'voix française claire, pédagogique et naturelle', googleSpeed: 1.0, googlePitch: 1.0, rate: 1.0, pitch: 1.0, volume: 1 }
   };
   function currentVideoVoiceProfile() {
     var key = 'narrateur';
@@ -7156,14 +7156,15 @@
   }
   function videoVoiceProfile() { return VIDEO_VOICE_PROFILES[currentVideoVoiceProfile()] || VIDEO_VOICE_PROFILES.narrateur; }
   var VIDEO_SPEAKER_PROFILES = {
-    hero: { ai: 'nova', googleSpeed: 1.02, googlePitch: 1.03, rate: 1.02, pitch: 1.04, volume: 1 },
-    companion: { ai: 'coral', googleSpeed: 0.98, googlePitch: 0.96, rate: 0.96, pitch: 0.96, volume: 0.96 }
+    hero: { ai: 'onyx', instruction: 'voix masculine française dynamique et captivante', googleSpeed: 1.02, googlePitch: 1.03, rate: 1.02, pitch: 1.04, volume: 1 },
+    companion: { ai: 'nova', instruction: 'voix française douce, naturelle et émotionnelle', googleSpeed: 0.98, googlePitch: 0.96, rate: 0.96, pitch: 0.96, volume: 0.96 }
   };
   function videoSpeakerProfile(speaker) {
     var base = videoVoiceProfile();
     var preset = VIDEO_SPEAKER_PROFILES[speaker] || VIDEO_SPEAKER_PROFILES.hero;
     return {
-      ai: speaker === 'companion' ? 'shimmer' : base.ai,
+      ai: speaker === 'companion' ? 'nova' : base.ai,
+      instruction: speaker === 'companion' ? preset.instruction : (base.instruction || preset.instruction || ''),
       googleSpeed: (base.googleSpeed || 1.04) + preset.googleSpeed - 1.04,
       googlePitch: (base.googlePitch || 0.96) + preset.googlePitch - 1.0,
       rate: (base.rate || 1) + preset.rate - 1,
@@ -7621,7 +7622,13 @@
     var prosodyAdjust = prosody || {};
     var profileVoice = selectedProfile.ai;
     if (voiceApi && typeof voiceApi.fetchPollinationsAudio === 'function') {
-      var aiBlob = await voiceApi.fetchPollinationsAudio(t, { voice: profileVoice, minSize: min, timeoutMs: 10000 });
+      var aiBlob = await voiceApi.fetchPollinationsAudio(t, {
+        voice: profileVoice,
+        instruction: selectedProfile.instruction || '',
+        prosody: prosodyAdjust,
+        minSize: min,
+        timeoutMs: 10000
+      });
       if (aiBlob) return aiBlob;
     }
     if (profileOverride && voiceApi && typeof voiceApi.fetchDirectGoogleAudio === 'function' && String(t).trim().length <= 200) {
