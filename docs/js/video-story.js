@@ -309,6 +309,50 @@
     return clean((hooks[style] || hooks.histoire) + subject + ' 👀 ' + (questions[style] || questions.histoire), 200);
   }
 
+  function titleOptions(topic, style, title) {
+    var subject = short(topic || title, 48) || 'cette histoire';
+    var options = {
+      histoire: [
+        '« ' + subject + ' » : la vérité qui bascule tout',
+        subject + ' : l’histoire que personne n’attendait',
+        'PARTIE 1 : ' + subject + ' — reste jusqu’au bout'
+      ],
+      top: [
+        'TOP 3 : ' + subject + ' — le n°1 va te choquer',
+        subject + ' : les 3 faits que tu ne connais pas',
+        'Ne rate pas le n°1 de ce top'
+      ],
+      astuce: [
+        subject + ' : l’astuce que tout le monde rate',
+        'Teste cette astuce : ' + subject,
+        'Le secret de ' + subject + ' est enfin révélé'
+      ],
+      mythe: [
+        subject + ' : mythe ou réalité ?',
+        'Tout le monde se trompe sur ' + subject,
+        subject + ' : la vérité dérange'
+      ],
+      frisson: [
+        subject + ' : ne regarde pas la suite…',
+        'À 3 h 13 : ' + subject,
+        subject + ' — tu oserais rester ?'
+      ],
+      science: [
+        subject + ' : la découverte qui change tout',
+        subject + ' : ce que la science révèle',
+        'Mythe ou fait scientifique ? ' + subject
+      ]
+    };
+    var source = options[style] || options.histoire;
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < source.length && out.length < 3; i++) {
+      var value = clean(source[i], 90);
+      if (value && !seen[value]) { seen[value] = true; out.push(value); }
+    }
+    return out;
+  }
+
   function hashtags(topic, style, extra) {
     var tags = [];
     var seen = {};
@@ -336,6 +380,7 @@
     var scenes = fallbackScenes({ continuity: continuity, seconds: options.seconds, isSuite: options.isSuite });
     return {
       title: continuity.title,
+      titleOptions: titleOptions(continuity.topic, continuity.style, continuity.title),
       character: continuity.character,
       hero: options.hero || 'heros',
       setting: continuity.setting,
@@ -509,6 +554,7 @@
     hasRepeatedScenes: hasRepeatedScenes,
     localStory: localStory,
     caption: caption,
+    titleOptions: titleOptions,
     hashtags: hashtags,
     seed: seed
   };
