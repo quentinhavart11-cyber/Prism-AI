@@ -6204,7 +6204,7 @@
       try {
         await F.streamFree({
           messages: [
-            { role: 'system', content: VIDEO_SYSTEM + VIDEO_CONTINUITY_SYSTEM + VIDEO_STORY_SYSTEM },
+            { role: 'system', content: VIDEO_SYSTEM + VIDEO_CONTINUITY_SYSTEM + VIDEO_STORY_SYSTEM + VIDEO_DIALOGUE_SYSTEM },
             { role: 'user', content: userContent }
           ],
           temperature: 0.8,
@@ -6390,9 +6390,9 @@
 
   var videoBusy = false;
   var videoImgsBusy = false;
-  var videoImgsOn = true;
+  var videoImgsOn = false;
   var videoVoiceOn = true;
-  var videoViewer = { project: null, images: [], playing: false, exporting: false, stopFn: null, spriteImages: [] };
+  var videoViewer = { project: null, images: [], playing: false, exporting: false, stopFn: null, spriteImages: [], dialogueToken: 0, dialogueTimer: null };
   var videoCache = {};
   var motionCache = {};
   var motion2Cache = {};
@@ -6433,9 +6433,11 @@
 
   var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","titles":["titre viral 1","titre viral 2","titre viral 3"],"character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES, avec le mot ou le chiffre vraiment important entre *étoiles*","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor TRÈS détaillé et vivant (objets, meubles, plantes, lumière chaude), personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte avec une question ouverte ou un défi, qui donne envie de commenter sans mentir","hashtags":["#motcle"]} Règles d or : pattern interrupt visuel et verbal dans les 2 premières secondes, puis chaque scène apporte un payoff qui donne envie de regarder la suite. Exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes. Le hook (scène 1) tient en 8 mots maximum et stoppe le scroll avec une question impossible ou une révélation concrète, sans forcer un chiffre. Pour 4 scènes : hook, setup, twist avec climax, résolution avec cliffhanger. Pour 7 scènes : hook, setup, escalation, twist, climax, resolution, cliffhanger. Pour 14 scènes : hook, setup, twist, climax, resolution et cliffhanger, avec les scènes restantes réparties en escalades qui apportent chacune une information nouvelle. La DERNIÈRE scène résout d abord le conflit principal, puis ouvre une nouvelle question pour donner envie de regarder la suite. Le personnage principal a un objectif concret, un enjeu clair et un adversaire ou un obstacle nommé. Chaque scène doit avoir une cause et une conséquence visibles : ne répète jamais le sujet, la même action, la même phrase ou la même idée avec d autres mots. Varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) et chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court, il saute, il frappe, il tombe, il vole, il pleure, il decouvre, il poursuit). Le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique. Histoire dramatique crédible et travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire ; si un chiffre est indispensable, il doit être exact, sinon ne mets aucun chiffre. Fournis aussi 3 titres courts et viraux, sans promesse fausse, et 3 à 5 hashtags pertinents au sujet. Histoires fictives mais crédibles, pensées pour être partagées ; ne présente jamais une fiction comme un fait vérifié. Français naturel sans aucune faute.';
 
-  var VIDEO_CONTINUITY_SYSTEM = ' Pour la continuité, ajoute aussi les champs optionnels setting et visual au JSON, ainsi que beat, emotion et action dans chaque scène. Dans chaque img, conserve exactement le même personnage, le même décor, les mêmes accessoires, la même tenue, la même lumière et la même palette. Les descriptions d’action ne doivent jamais changer l’identité du héros ni introduire un deuxième personnage principal : le héros choisi dans le formulaire est prioritaire. Pour les styles science et mythe, ne présente pas une affirmation non vérifiée comme un fait : utilise une formulation de fiction ou invite à vérifier.';
+  var VIDEO_CONTINUITY_SYSTEM = ' Pour la continuité, ajoute aussi les champs optionnels setting et visual au JSON, ainsi que beat, emotion et action dans chaque scène. Dans chaque img, conserve exactement le même personnage, le même décor, les mêmes accessoires, la même tenue, la même lumière et la même palette. Les descriptions d’action ne doivent jamais changer l’identité du héros : le héros choisi dans le formulaire est prioritaire et un compagnon secondaire nommé peut répondre dans les dialogues. Pour les styles science et mythe, ne présente pas une affirmation non vérifiée comme un fait : utilise une formulation de fiction ou invite à vérifier.';
 
   var VIDEO_STORY_SYSTEM = ' Priorité au récit causal : chaque scène doit avoir une cause et une conséquence visibles et apporter une information nouvelle. Commence par une situation compréhensible en une phrase, donne au héros un objectif concret, fais échouer ses tentatives, puis impose un choix qui déclenche le climax. Adapte le nombre d’étapes au nombre de scènes demandé sans sacrifier le twist ni la résolution. La dernière scène doit résoudre le conflit principal avant d’ouvrir une nouvelle question. Ne répète jamais le sujet, la même action, la même phrase ou la même idée avec des mots différents. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire. Utilise les beats hook, setup, escalation, twist, climax, resolution et cliffhanger. Le hook doit tenir en 8 mots maximum et être compris en moins de deux secondes.';
+
+  var VIDEO_DIALOGUE_SYSTEM = ' Ajoute obligatoirement dans chaque scène un tableau dialogue de exactement deux répliques : [{"speaker":"hero","name":"nom du héros","text":"réplique courte"},{"speaker":"companion","name":"nom du compagnon","text":"réponse ou question"}]. Les deux personnages sont nommés, présents dans la scène et se répondent réellement : le compagnon réagit, contredit, pose une question ou apporte une information. Ne remplace pas ce tableau par une narration unique. Garde say comme résumé de la scène pour la compatibilité, mais les dialogues sont la version parlée et affichée. Le héros choisi reste le personnage principal ; le compagnon est un second personnage secondaire, jamais un troisième acteur. Chaque réplique doit faire avancer la cause et la conséquence du récit, sans répétition générique.';
 
   async function generateVideoProject() {
     if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
@@ -6473,6 +6475,7 @@
         style: style,
         title: parsed.title,
         character: videoCharacterOf({ hero: heroKey, character: parsed.character ? parsed.character : '' }),
+        hero: heroKey,
         art: String(currentVideoArt()),
         setting: parsed.setting || (parsed.visual && parsed.visual.setting) || (parsed.continuity && parsed.continuity.setting)
       });
@@ -6500,8 +6503,10 @@
       title: String(parsed && parsed.title ? parsed.title : topic).slice(0, 60),
       titleOptions: videoTitleOptions(parsed, topic, style),
       hero: heroKey,
+      cast: continuity && continuity.cast ? continuity.cast : (VS && typeof VS.castForHero === 'function' ? VS.castForHero(heroKey) : null),
       art: currentVideoArt(),
       animationIA: currentVideoAnimation(),
+      aiBackgrounds: videoImgsOn,
       character: videoCharacterOf({ hero: heroKey, character: parsed && parsed.character ? parsed.character : '' }),
       continuity: continuity,
       scenes: scenes,
@@ -6511,8 +6516,10 @@
     };
     var list = loadVideos();
     list.unshift(project);
-    try { loadNarrationAudio(project); } catch (eNarr) { }
-    try { preloadSceneAudio(project); } catch (ePsc) { }
+    if (!projectHasDialogue(project)) {
+      try { loadNarrationAudio(project); } catch (eNarr) { }
+      try { preloadSceneAudio(project); } catch (ePsc) { }
+    }
     saveVideos(list);
     videoCache[project.id] = [];
     for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);
@@ -6897,7 +6904,7 @@
     if (V && typeof V.setArtKey === 'function') V.setArtKey((p && p.art) || 'manga');
     if (V && typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages);
     if (V && typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images);
-    try { preloadSceneAudio(p); } catch (ePsa) { }
+    if (!projectHasDialogue(p)) { try { preloadSceneAudio(p); } catch (ePsa) { } }
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
     if (videoImgsOn && !videoImgsBusy) {
       var missKick = false;
@@ -6955,11 +6962,17 @@
     for (var i = 0; i < p.scenes.length; i++) {
       var mUrlsA = motionCache[p.id] || [];
       var mUrlsB = motion2Cache[p.id] || [];
-      var has = urls[i] ? ((mUrlsA[i] || mUrlsB[i]) ? '🎞️ scène animée' : '✅ image prête') : (videoImgsOn ? '🎨 image en attente' : '🖼️ fond coloré');
+      var has = p.aiBackgrounds && urls[i] ? ((mUrlsA[i] || mUrlsB[i]) ? '🎞️ scène animée · décor IA' : '✅ décor IA') : '🎭 dialogue animé';
+      var dialogueHtml = '';
+      var sceneDialogue = Array.isArray(p.scenes[i].dialogue) ? p.scenes[i].dialogue : [];
+      for (var di = 0; di < sceneDialogue.length; di++) {
+        var line = sceneDialogue[di] || {};
+        dialogueHtml += '<div class="video-scene-say"><strong>' + H.escapeHtml(line.name || (line.speaker === 'companion' ? 'Compagnon' : 'Héros')) + '</strong> ' + H.escapeHtml(line.text || line.say || '') + '</div>';
+      }
+      if (!dialogueHtml) dialogueHtml = '<div class="video-scene-say">' + H.escapeHtml(p.scenes[i].say) + '</div>';
       html += '<div class="video-scene"><div class="video-scene-head"><span class="video-scene-num">Scène ' + (i + 1) + '</span><span class="video-scene-img">' + has + '</span>' +
-        (urls[i] ? '' : '<button class="chip video-scene-regen" type="button" data-vact="regen-img" data-scene="' + i + '" aria-label="Régénérer l image de cette scène">🎨</button>') + '</div>' +
-        '<div class="video-scene-text">' + H.escapeHtml(p.scenes[i].text) + '</div>' +
-        '<div class="video-scene-say">' + H.escapeHtml(p.scenes[i].say) + '</div></div>';
+        (p.aiBackgrounds && !urls[i] ? '<button class="chip video-scene-regen" type="button" data-vact="regen-img" data-scene="' + i + '" aria-label="Régénérer le décor de cette scène">🎨</button>' : '') + '</div>' +
+        '<div class="video-scene-text">' + H.escapeHtml(p.scenes[i].text) + '</div>' + dialogueHtml + '</div>';
     }
     box.innerHTML = html;
   }
@@ -6984,6 +6997,7 @@
   }
 
   function stopVideoPlay() {
+    stopDialogueVoice();
     if (videoViewer.stopFn) { try { videoViewer.stopFn(); } catch (eStop) {} }
     videoViewer.stopFn = null;
     videoViewer.playing = false;
@@ -7015,6 +7029,40 @@
     return key;
   }
   function videoVoiceProfile() { return VIDEO_VOICE_PROFILES[currentVideoVoiceProfile()] || VIDEO_VOICE_PROFILES.narrateur; }
+  var VIDEO_SPEAKER_PROFILES = {
+    hero: { ai: 'nova', googleSpeed: 1.08, googlePitch: 1.08, rate: 1.06, pitch: 1.12, volume: 1 },
+    companion: { ai: 'coral', googleSpeed: 1.0, googlePitch: 0.86, rate: 0.96, pitch: 0.86, volume: 0.96 }
+  };
+  function videoSpeakerProfile(speaker) {
+    var base = videoVoiceProfile();
+    var preset = VIDEO_SPEAKER_PROFILES[speaker] || VIDEO_SPEAKER_PROFILES.hero;
+    return {
+      ai: speaker === 'companion' ? 'coral' : base.ai,
+      googleSpeed: (base.googleSpeed || 1.04) + preset.googleSpeed - 1.04,
+      googlePitch: (base.googlePitch || 0.96) + preset.googlePitch - 1.0,
+      rate: (base.rate || 1) + preset.rate - 1,
+      pitch: (base.pitch || 1) + preset.pitch - 1,
+      volume: base.volume
+    };
+  }
+  function videoDialogueLines(s) {
+    var source = s && Array.isArray(s.dialogue) ? s.dialogue : [];
+    var out = [];
+    for (var i = 0; i < source.length && out.length < 3; i++) {
+      var item = typeof source[i] === 'string' ? { text: source[i] } : (source[i] || {});
+      var text = String(item.text || item.say || item.line || '').trim();
+      if (!text) continue;
+      var speaker = item.speaker === 'companion' || item.speaker === 'second' ? 'companion' : 'hero';
+      out.push({ speaker: speaker, name: item.name || (speaker === 'companion' ? 'Compagnon' : 'Héros'), text: text });
+    }
+    if (!out.length && s && s.say) out.push({ speaker: 'hero', name: 'Héros', text: String(s.say) });
+    return out;
+  }
+  function projectHasDialogue(p) {
+    if (!p || !Array.isArray(p.scenes)) return false;
+    for (var i = 0; i < p.scenes.length; i++) if (videoDialogueLines(p.scenes[i]).length > 1) return true;
+    return false;
+  }
   function videoSceneProsody(s) {
     var text = String((s && s.say) || '');
     var speed = 0;
@@ -7223,13 +7271,90 @@
       return false;
     }
   }
+  function stopDialogueVoice() {
+    videoViewer.dialogueToken = (videoViewer.dialogueToken || 0) + 1;
+    if (videoViewer.dialogueTimer) {
+      clearTimeout(videoViewer.dialogueTimer);
+      videoViewer.dialogueTimer = null;
+    }
+  }
+  function speakDialogueLine(line, done, token) {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { done(); return; }
+    var profile = videoSpeakerProfile(line.speaker);
+    var utterance = new SpeechSynthesisUtterance(line.text);
+    var voice = pickVideoVoice();
+    utterance.lang = 'fr-FR';
+    utterance.rate = profile.rate;
+    utterance.pitch = profile.pitch;
+    utterance.volume = profile.volume;
+    if (voice) utterance.voice = voice;
+    utterance.onend = function () { if (token === videoViewer.dialogueToken) done(); };
+    utterance.onerror = function () { if (token === videoViewer.dialogueToken) done(); };
+    try { speechSynthesis.speak(utterance); } catch (eDialogueVoice) { done(); }
+  }
+  function playDialogueScene(i) {
+    var p = videoViewer.project;
+    var s = p && p.scenes ? p.scenes[i] : null;
+    var lines = videoDialogueLines(s);
+    if (lines.length < 2 || !videoVoiceOn) return false;
+    var V = videoApi();
+    var sceneMs = V && typeof V.sceneDuration === 'function' ? V.sceneDuration(p, i) : 4200;
+    var lineDuration = sceneMs / lines.length;
+    var token = (videoViewer.dialogueToken || 0) + 1;
+    videoViewer.dialogueToken = token;
+    var index = 0;
+    function next() {
+      if (token !== videoViewer.dialogueToken || !videoViewer.playing) return;
+      if (index >= lines.length) return;
+      if (videoViewer.sceneAudio) { try { videoViewer.sceneAudio.pause(); } catch (ePauseDialogue) {} }
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eCancelDialogue) {}
+      var line = lines[index++];
+      var lineStartedAt = Date.now();
+      var profile = videoSpeakerProfile(line.speaker);
+      var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
+      var completed = false;
+      var fallbackStarted = false;
+      function done() {
+        if (completed) return;
+        completed = true;
+        if (token === videoViewer.dialogueToken && videoViewer.playing) {
+          var remaining = Math.max(90, lineDuration - (Date.now() - lineStartedAt));
+          videoViewer.dialogueTimer = setTimeout(next, remaining);
+        }
+      }
+      function fallback() {
+        if (completed || fallbackStarted) return;
+        fallbackStarted = true;
+        speakDialogueLine(line, done, token);
+      }
+      if (voiceApi && typeof Audio === 'function') {
+        try {
+          var audio = new Audio(voiceApi.buildGoogleUrl(line.text, {
+            lang: 'fr', speed: profile.googleSpeed, pitch: profile.googlePitch
+          }));
+          videoViewer.sceneAudio = audio;
+          audio.onloadedmetadata = function () {
+            var target = lineDuration / 1000 * 0.9;
+            if (audio.duration > target) audio.playbackRate = Math.min(1.8, audio.duration / target);
+          };
+          audio.onended = done;
+          audio.onerror = fallback;
+          audio.play().catch(fallback);
+        } catch (eDialogueAudio) { fallback(); }
+      } else fallback();
+    }
+    next();
+    return true;
+  }
   function speakVideoScene(i) {
     try {
       if (!videoVoiceOn) return;
       if (videoViewer.audio && videoViewer.audioReady) return;
       var p = videoViewer.project;
       var s = p && p.scenes ? p.scenes[i] : null;
-      if (!s || !s.say) return;
+      if (!s) return;
+      if (videoDialogueLines(s).length > 1 && playDialogueScene(i)) return;
+      if (!s.say) return;
       if (playSceneAudio(i)) return;
       if (playGoogleSceneAudio(i)) return;
       speakVideoSceneFallback(s);
@@ -7260,11 +7385,12 @@
       return ou;
     } catch (eUrl) { return ''; }
   }
-  async function fetchAudioForText(t, minSize, prosody) {
+  async function fetchAudioForText(t, minSize, prosody, profileOverride) {
     if (!t || typeof fetch !== 'function') return null;
     var min = minSize || 2000;
     var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
-    var googleProfile = videoVoiceProfile();
+    var selectedProfile = profileOverride || videoVoiceProfile();
+    var googleProfile = selectedProfile;
     var prosodyAdjust = prosody || {};
     if (voiceApi && typeof voiceApi.fetchGoogleAudio === 'function') {
       var googleBlob = await voiceApi.fetchGoogleAudio(t, {
@@ -7276,10 +7402,10 @@
       });
       if (googleBlob) return googleBlob;
     }
-    var profileVoice = videoVoiceProfile().ai;
+    var profileVoice = selectedProfile.ai;
     var tries = [
       { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: profileVoice }) },
-      { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=nova', method: 'GET', body: null }
+      { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=' + encodeURIComponent(profileVoice), method: 'GET', body: null }
     ];
     for (var i = 0; i < tries.length; i++) {
       var signal = null;
@@ -7304,6 +7430,10 @@
   async function fetchSceneAudioBlob(p, i) {
     var s = (p && p.scenes && p.scenes[i]) ? p.scenes[i] : null;
     return fetchAudioForText(s && s.say ? s.say : '', 1200, videoSceneProsody(s));
+  }
+  async function fetchDialogueLineAudioBlob(line) {
+    if (!line || !line.text) return null;
+    return fetchAudioForText(line.text, 1200, videoSceneProsody({ say: line.text }), videoSpeakerProfile(line.speaker));
   }
   /* Voix PAR SCENE : chaque phrase est prechargee et jouee au bon moment, parfaitement synchro. */
   var sceneAudioCache = {};
@@ -7466,7 +7596,7 @@
     videoViewer.playing = true;
     var anyImg = false;
     for (var ai = 0; ai < videoViewer.images.length; ai++) { if (videoViewer.images[ai]) { anyImg = true; break; } }
-    if (!anyImg) toast('\ud83c\udfa8 Images IA en cours de g\u00e9n\u00e9ration \u2014 relance l aper\u00e7u dans ~1 min pour la version compl\u00e8te.');
+    if (videoImgsOn && !anyImg) toast('\ud83c\udfa8 Images IA en cours de g\u00e9n\u00e9ration \u2014 relance l aper\u00e7u dans ~1 min pour la version compl\u00e8te.');
     videoWakeSync();
     paintPlayBtn();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
@@ -7474,7 +7604,7 @@
     if (typeof Audio === 'function') {
       var sceneReady = false;
       try { sceneReady = !!(sceneAudioCache[p.id] && sceneAudioCache[p.id][0]); } catch (eSc2) { }
-      if (!sceneReady && (!p.sceneDurations || !p.sceneDurations.length)) loadNarrationAudio(p).then(function (aUrl) {
+      if (!sceneReady && !projectHasDialogue(p) && (!p.sceneDurations || !p.sceneDurations.length)) loadNarrationAudio(p).then(function (aUrl) {
         if (!aUrl || !videoViewer.playing || !videoViewer.project || videoViewer.project.id !== p.id || videoViewer.audio || videoViewer.sceneAudio) return;
         try {
           var au = new Audio(aUrl);
@@ -7492,7 +7622,7 @@
     if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
     videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
       onScene: function (i) { speakVideoScene(i); highlightVideoScene(i); },
-      onDone: function () { videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); videoWakeSync(); }
+      onDone: function () { stopDialogueVoice(); if (videoViewer.sceneAudio) { try { videoViewer.sceneAudio.pause(); } catch (eDoneAudio) {} } videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); videoWakeSync(); }
     });
   }
 
@@ -7511,15 +7641,15 @@
       var canvas = document.createElement('canvas');
       canvas.width = V.WIDTH;
       canvas.height = V.HEIGHT;
-      if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.images, 6000);
+      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.images, 6000);
       if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
-      if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motionImages, 3000);
+      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motionImages, 3000);
       if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
     if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
     if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
-      if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motion2Images, 2000);
-      if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.spriteImages, 2000);
+      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motion2Images, 2000);
+      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.spriteImages, 2000);
       var audioTrack = null;
       var srcNode = null;
       var sndNode = null;
@@ -7535,23 +7665,36 @@
       }
       if (dest) {
         try {
-          if (p.sceneDurations && p.sceneDurations.length) {
+          if ((p.sceneDurations && p.sceneDurations.length) || projectHasDialogue(p)) {
             var sceneArr = sceneAudioCache[p.id] || [];
+            async function addNarrationBlob(blob, at, maxDurationMs) {
+              if (!blob) return;
+              var buffer = await blob.arrayBuffer();
+              var decoded = await new Promise(function (resolve, reject) {
+                try { var pr = acx.decodeAudioData(buffer, resolve, reject); if (pr && pr.then) pr.then(resolve, reject); } catch (eDecodeNarration) { reject(eDecodeNarration); }
+              });
+              if (!decoded) return;
+              var node = acx.createBufferSource();
+              node.buffer = decoded;
+              if (maxDurationMs && decoded.duration > maxDurationMs / 1000) node.playbackRate.value = Math.min(1.8, decoded.duration / (maxDurationMs / 1000));
+              node.connect(dest);
+              node.connect(acx.destination);
+              narrSceneNodes.push({ node: node, at: at });
+            }
             for (var narrIdx = 0; narrIdx < p.scenes.length; narrIdx++) {
               try {
-                var sceneBlob = sceneArr[narrIdx] && sceneArr[narrIdx].blob;
-                if (!sceneBlob) sceneBlob = await fetchSceneAudioBlob(p, narrIdx);
-                if (!sceneBlob) continue;
-                var sceneBuf = await sceneBlob.arrayBuffer();
-                var sceneDecoded = await new Promise(function (resolve, reject) {
-                  try { var scenePr = acx.decodeAudioData(sceneBuf, resolve, reject); if (scenePr && scenePr.then) scenePr.then(resolve, reject); } catch (eSceneDec) { reject(eSceneDec); }
-                });
-                if (sceneDecoded) {
-                  var sceneNode = acx.createBufferSource();
-                  sceneNode.buffer = sceneDecoded;
-                  sceneNode.connect(dest);
-                  sceneNode.connect(acx.destination);
-                  narrSceneNodes.push({ node: sceneNode, at: typeof V.sceneStart === 'function' ? V.sceneStart(p, narrIdx) / 1000 : narrIdx * (V.SCENE_MS / 1000) });
+                var sceneStartMs = typeof V.sceneStart === 'function' ? V.sceneStart(p, narrIdx) : narrIdx * V.SCENE_MS;
+                var dialogueLines = videoDialogueLines(p.scenes[narrIdx]);
+                if (dialogueLines.length > 1) {
+                  var lineBlobs = await Promise.all(dialogueLines.map(function (line) { return fetchDialogueLineAudioBlob(line); }));
+                  var lineDurationMs = (typeof V.sceneDuration === 'function' ? V.sceneDuration(p, narrIdx) : V.SCENE_MS) / dialogueLines.length;
+                  for (var lineIdx = 0; lineIdx < dialogueLines.length; lineIdx++) {
+                    await addNarrationBlob(lineBlobs[lineIdx], (sceneStartMs + lineIdx * lineDurationMs) / 1000, lineDurationMs * 0.92);
+                  }
+                } else {
+                  var sceneBlob = sceneArr[narrIdx] && sceneArr[narrIdx].blob;
+                  if (!sceneBlob) sceneBlob = await fetchSceneAudioBlob(p, narrIdx);
+                  await addNarrationBlob(sceneBlob, sceneStartMs / 1000, 0);
                 }
               } catch (eSceneMix) {}
             }
@@ -7772,8 +7915,10 @@
       title: (baseTitle + ' — Partie ' + part).slice(0, 60),
       titleOptions: videoTitleOptions(parsed, prev.topic, prev.style || 'histoire'),
       hero: prev.hero || currentVideoHero(),
+      cast: (prev.continuity && prev.continuity.cast) || prev.cast || (continuity && continuity.cast) || (VS && typeof VS.castForHero === 'function' ? VS.castForHero(prev.hero || currentVideoHero()) : null),
       art: prev.art || currentVideoArt(),
       animationIA: currentVideoAnimation(),
+      aiBackgrounds: videoImgsOn,
       character: (prev.continuity && prev.continuity.character) || videoCharacterOf({ hero: prev.hero || currentVideoHero(), character: String(prev.character || '') }),
       continuity: continuity,
       scenes: scenes,
@@ -7785,8 +7930,10 @@
     };
     var list = loadVideos();
     list.unshift(project);
-    try { loadNarrationAudio(project); } catch (eNarr) { }
-    try { preloadSceneAudio(project); } catch (ePsc) { }
+    if (!projectHasDialogue(project)) {
+      try { loadNarrationAudio(project); } catch (eNarr) { }
+      try { preloadSceneAudio(project); } catch (ePsc) { }
+    }
     saveVideos(list);
     videoCache[project.id] = [];
     for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);
@@ -7855,20 +8002,30 @@
     if (videoImgsBtn) videoImgsBtn.addEventListener('click', function () {
       videoImgsOn = !videoImgsOn;
       videoImgsBtn.classList.toggle('chip--selected', videoImgsOn);
-      videoImgsBtn.textContent = videoImgsOn ? '🎨 Images IA : activées' : '🎨 Images IA : désactivées';
+      videoImgsBtn.textContent = videoImgsOn ? '🎨 Décors IA : activés' : '🎨 Décors IA : optionnels';
+      var current = videoViewer.project;
+      if (current) {
+        current.aiBackgrounds = videoImgsOn;
+        var all = loadVideos();
+        for (var vi = 0; vi < all.length; vi++) if (all[vi].id === current.id) all[vi].aiBackgrounds = videoImgsOn;
+        saveVideos(all);
+        paintVideoPoster();
+        renderVideoScenes();
+      }
+      if (videoImgsOn) generateVideoImages(current ? current.id : (loadVideos()[0] && loadVideos()[0].id));
     });
     var videoAnimationBtn = $('btn-video-animation');
     if (videoAnimationBtn) {
       var animationSaved = false;
       try { animationSaved = localStorage.getItem('prism-video-animation') === '1'; } catch (eAnimationSave) {}
       videoAnimationBtn.classList.toggle('chip--selected', animationSaved);
-      videoAnimationBtn.textContent = animationSaved ? '🎞️ Animation IA : activée' : '🎞️ Animation IA : désactivée';
+      videoAnimationBtn.textContent = animationSaved ? '🎞️ Mouvements IA : activés' : '🎞️ Mouvements IA : désactivés';
       videoAnimationBtn.addEventListener('click', function () {
         var on = !videoAnimationBtn.classList.contains('chip--selected');
         videoAnimationBtn.classList.toggle('chip--selected', on);
-        videoAnimationBtn.textContent = on ? '🎞️ Animation IA : activée' : '🎞️ Animation IA : désactivée';
+        videoAnimationBtn.textContent = on ? '🎞️ Mouvements IA : activés' : '🎞️ Mouvements IA : désactivés';
         try { localStorage.setItem('prism-video-animation', on ? '1' : '0'); } catch (eAnimationStore) {}
-        toast(on ? '🎞️ Animation IA activée pour la prochaine vidéo.' : '⚡ Mode rapide activé.');
+        toast(on ? '🎞️ Mouvements IA activés ; les dialogues restent animés.' : '⚡ Mode rapide ; les dialogues restent animés.');
       });
     }
     var videoVoiceBtn = $('btn-video-voice');

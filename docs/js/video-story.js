@@ -17,6 +17,82 @@
     elle: true, nous: true, vous: true, ils: true, elles: true, mais: true,
     comme: true, plus: true, très: true, trop: true, sans: true, sous: true
   };
+  var HERO_CAST = {
+    akira: { name: 'Akira', key: 'akira' },
+    citron: { name: 'Citron', key: 'citron' },
+    fraise: { name: 'Fraise', key: 'fraise' },
+    mangue: { name: 'Mangue', key: 'mangue' },
+    pasteque: { name: 'Pastèque', key: 'pasteque' },
+    avocat: { name: 'Avocat', key: 'avocat' },
+    heros: { name: 'Léo', key: 'heros' },
+    heroine: { name: 'Lina', key: 'heroine' },
+    garcon: { name: 'Noah', key: 'garcon' }
+  };
+
+  function castForHero(key) {
+    var primary = HERO_CAST[key] || HERO_CAST.akira;
+    var secondary = key === 'citron' ? HERO_CAST.akira : HERO_CAST.citron;
+    return [
+      { speaker: 'hero', name: primary.name, hero: primary.key },
+      { speaker: 'companion', name: secondary.name, hero: secondary.key }
+    ];
+  }
+
+  function continuityCast(continuity) {
+    if (continuity && Array.isArray(continuity.cast) && continuity.cast.length >= 2) return continuity.cast;
+    return castForHero(continuity && continuity.hero);
+  }
+
+  function normalizeDialogue(value, continuity) {
+    var cast = continuityCast(continuity);
+    var source = Array.isArray(value) ? value : [];
+    var out = [];
+    for (var i = 0; i < source.length && out.length < 3; i++) {
+      var item = source[i] || {};
+      var text = clean(typeof item === 'string' ? item : (item.text || item.say || item.line), 180);
+      if (!text) continue;
+      var speaker = item.speaker === 'companion' || item.speaker === 'second' || item.name === cast[1].name ? 'companion' : 'hero';
+      var actor = speaker === 'companion' ? cast[1] : cast[0];
+      out.push({ speaker: speaker, name: actor.name, text: text });
+    }
+    return out;
+  }
+
+  function dialogueForScene(scene, continuity, index) {
+    var existing = normalizeDialogue(scene && scene.dialogue, continuity);
+    if (existing.length) return existing;
+    var cast = continuityCast(continuity);
+    var reactions = {
+      hook: ['Attends… qu’est-ce qui arrive vraiment ?', 'Tu es sûr de toi ?', 'On ne peut pas ignorer ça.'],
+      indice: ['Montre-moi cet indice.', 'Je vois quelque chose d’étrange.', 'Ne touche à rien pour l’instant.'],
+      obstacle: ['On ne passera pas par là.', 'Il nous faut un autre plan.', 'Attends, il y a un danger.'],
+      escalade: ['Il faut agir maintenant !', 'Le temps nous presse.', 'On avance, mais prudemment.'],
+      twist: ['Attends… c’est impossible !', 'Je ne comprenais pas ça.', 'Quoi ? Explique-moi.'],
+      revelation: ['Je comprends enfin.', 'La vérité est là.', 'Ça change tout, non ?'],
+      choix: ['Tu choisis quoi ?', 'On n’a plus le choix.', 'Il faut décider maintenant.'],
+      resolution: ['C’est terminé ?', 'On a compris ce qui se passait.', 'Enfin, tout est clair.'],
+      cliffhanger: ['Et maintenant ?', 'Tu restes pour la suite ?', 'Ça ne s’arrête pas là.'],
+      default: ['Qu’est-ce que tu en penses ?', 'Attends, laisse-moi voir.', 'On continue ?']
+    };
+    var pool = reactions[scene && scene.beat] || reactions.default;
+    var reaction = pool[index % pool.length];
+    var subject = short(continuity && continuity.topic, 36);
+    if (scene && scene.beat === 'hook') reaction = 'Attends… « ' + subject + ' » : qu’est-ce qui se passe ?';
+    if (scene && scene.beat === 'cliffhanger') reaction = 'Et après « ' + subject + ' » ?';
+    return [
+      { speaker: 'hero', name: cast[0].name, text: clean(scene && scene.say, 180) || 'Alors, qu’est-ce qui se passe ?' },
+      { speaker: 'companion', name: cast[1].name, text: reaction }
+    ];
+  }
+
+  function attachDialogue(scenes, continuity) {
+    var list = Array.isArray(scenes) ? scenes : [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i]) list[i].dialogue = dialogueForScene(list[i], continuity, i);
+    }
+    return list;
+  }
+
   var BEATS = {
     histoire: [
       { text: 'Le premier *indice*', say: 'Je remarque un détail bizarre dans cette affaire.', beat: 'indice', emotion: 'curieux', action: 'examine un objet' },
@@ -143,11 +219,15 @@
     var setting = clean(options.setting || (options.visual && options.visual.setting) || previous.setting, 180) || inferSetting(topic, style);
     var art = clean(options.art || previous.art, 100) || 'un style visuel unique et cohérent';
     var title = clean(options.title || previous.title, 60) || topic || 'Histoire Prism';
+    var hero = clean(options.hero || previous.hero, 30) || 'akira';
+    var cast = Array.isArray(options.cast) ? options.cast : (Array.isArray(previous.cast) ? previous.cast : castForHero(hero));
     return {
       topic: topic,
       style: style,
       title: title,
       character: character,
+      hero: hero,
+      cast: cast,
       setting: setting,
       art: art,
       visualAnchors: 'même visage, même tenue, mêmes accessoires, même décor, même lumière et même palette'
@@ -217,6 +297,34 @@
     return sequence[index - 1];
   }
 
+  function topicSay(beat, continuity, index, total) {
+    var cast = continuityCast(continuity);
+    var hero = cast[0].name;
+    var companion = cast[1].name;
+    var subject = clean(continuity.topic, 60) || 'cette situation';
+    var key = beat && beat.beat ? beat.beat : 'default';
+    var lines = {
+      hook: subject + ' : ' + hero + ' veut comprendre ce qui se passe vraiment.',
+      setup: hero + ' examine les éléments disponibles, sans conclusion trop rapide.',
+      indice: 'Un détail nouveau contredit la première explication de ' + hero + '.',
+      obstacle: companion + ' signale un obstacle : il faut une nouvelle preuve avant d’agir.',
+      escalade: hero + ' doit agir vite pour éviter que la situation empire.',
+      twist: 'Une révélation change la donne : ' + companion + ' avait raison de poser la question.',
+      choix: hero + ' doit choisir entre fuir et affronter le danger.',
+      resolution: 'Les éléments disponibles permettent enfin d’expliquer la situation.',
+      verification: 'Une dernière vérification confirme la résolution avant la suite.',
+      cliffhanger: 'La situation est comprise, mais ' + subject + ' ouvre une nouvelle question.',
+      default: 'Une information nouvelle fait avancer ' + hero + ' et ' + companion + '.'
+    };
+    var line = lines[key] || (beat && beat.text ? short(beat.text, 50) + ' : ' + hero + ' apporte un élément nouveau à l’histoire.' : lines.default);
+    if (continuity.style === 'top' && key === 'hook') line = 'Voici les éléments à comparer pour ' + subject + '.';
+    if (continuity.style === 'astuce' && key === 'resolution') line = 'Le test est terminé et le résultat doit être vérifié avant de conclure.';
+    if (continuity.style === 'mythe' && key === 'resolution') line = 'La preuve disponible corrige l’idée reçue, sans inventer de certitude.';
+    if (continuity.style === 'science' && key === 'resolution') line = 'Les résultats disponibles soutiennent une explication, à vérifier encore.';
+    if (lines[key] && beat && beat.text && key !== 'hook' && key !== 'cliffhanger') line = short(beat.text, 42) + ' : ' + line;
+    return clean(line, 220);
+  }
+
   function makeScene(beat, continuity) {
     return {
       text: beat.text,
@@ -261,11 +369,13 @@
       }
       var beatKey = beat.beat || ('scene-' + i);
       var occurrence = usedBeats[beatKey] || 0;
-      if (occurrence > 0) {
+      var isRepeat = occurrence > 0;
+      if (isRepeat) {
         repeatCount++;
         beat = variantForBeat(beat, repeatCount);
       }
       usedBeats[beatKey] = occurrence + 1;
+      if (!isRepeat) beat.say = topicSay(beat, continuity, i, total);
       var candidate = makeScene(beat, continuity);
       var variantAttempts = 0;
       while (duplicateInScenes(candidate, scenes) && variantAttempts < REPEAT_VARIANTS.length * 2) {
@@ -285,7 +395,7 @@
       }
       scenes.push(candidate);
     }
-    return scenes;
+    return attachDialogue(scenes, continuity);
   }
 
   function caption(topic, style, title) {
@@ -382,7 +492,8 @@
       title: continuity.title,
       titleOptions: titleOptions(continuity.topic, continuity.style, continuity.title),
       character: continuity.character,
-      hero: options.hero || 'heros',
+      hero: continuity.hero || options.hero || 'akira',
+      cast: continuity.cast,
       setting: continuity.setting,
       scenes: scenes,
       sceneDurations: sceneDurations(options.seconds),
@@ -486,7 +597,8 @@
           beat: clean(sc.beat, 40) || fallback[i].beat,
           emotion: clean(sc.emotion, 30) || fallback[i].emotion,
           action: clean(sc.action, 60) || fallback[i].action,
-          setting: continuity.setting
+          setting: continuity.setting,
+          dialogue: sc.dialogue
         };
         if (duplicateInScenes(candidate, scenes)) candidate = null;
       }
@@ -533,7 +645,7 @@
       }
       scenes.push(candidate);
     }
-    return scenes;
+    return attachDialogue(scenes, continuity);
   }
 
   function seed(value) {
@@ -548,6 +660,9 @@
     sceneDurations: sceneDurations,
     inferSetting: inferSetting,
     createContinuity: createContinuity,
+    castForHero: castForHero,
+    normalizeDialogue: normalizeDialogue,
+    attachDialogue: attachDialogue,
     fallbackScenes: fallbackScenes,
     completeScenes: completeScenes,
     isDuplicateScene: isDuplicateScene,
