@@ -241,6 +241,37 @@ async function run() {
     assert.strictEqual(error.message, 'timeout');
   });
 
+  await test('voix IA Pollinations → paramètres audio officiels et blob valide', async () => {
+    const V = require(path.join(__dirname, '..', 'js', 'video-voice.js'));
+    const previousFetch = global.fetch;
+    let request = null;
+    const url = V.buildPollinationsAudioUrl('Bonjour', { voice: 'nova' });
+    assert.ok(url.includes('modalities=text,audio'));
+    assert.ok(url.includes('audio[voice]=nova'));
+    assert.ok(url.includes('audio[format]=mp3'));
+    try {
+      global.fetch = async (requestUrl, options) => {
+        request = { url: requestUrl, options };
+        return {
+          ok: true,
+          headers: { get: () => 'audio/mpeg' },
+          blob: async () => new Blob(['audio'], { type: 'audio/mpeg' })
+        };
+      };
+      const blob = await V.fetchPollinationsAudio('Bonjour', { voice: 'nova', minSize: 1, timeoutMs: 100 });
+      assert.ok(blob);
+      assert.strictEqual(request.options.method, 'POST');
+      const body = JSON.parse(request.options.body);
+      assert.deepStrictEqual(body.modalities, ['text', 'audio']);
+      assert.strictEqual(body.audio.voice, 'nova');
+      assert.strictEqual(body.audio.format, 'mp3');
+      assert.strictEqual(body.voice, 'nova');
+    } finally {
+      if (previousFetch) global.fetch = previousFetch;
+      else delete global.fetch;
+    }
+  });
+
   console.log('\n— Résultat —');
   console.log('  ' + passed + ' réussis, ' + failed + ' échoués');
   if (failed > 0) {
