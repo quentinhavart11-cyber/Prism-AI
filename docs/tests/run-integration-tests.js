@@ -258,7 +258,13 @@ async function run() {
           blob: async () => new Blob(['audio'], { type: 'audio/mpeg' })
         };
       };
-      const blob = await V.fetchPollinationsAudio('Bonjour', { voice: 'nova', minSize: 1, timeoutMs: 100 });
+      const blob = await V.fetchPollinationsAudio('Bonjour', {
+        voice: 'nova',
+        instruction: 'voix française naturelle',
+        prosody: { speed: 0.04, pitch: 0.02 },
+        minSize: 1,
+        timeoutMs: 100
+      });
       assert.ok(blob);
       assert.strictEqual(request.options.method, 'POST');
       const body = JSON.parse(request.options.body);
@@ -266,6 +272,11 @@ async function run() {
       assert.strictEqual(body.audio.voice, 'nova');
       assert.strictEqual(body.audio.format, 'mp3');
       assert.strictEqual(body.voice, 'nova');
+      assert.strictEqual(body.messages[0].role, 'system');
+      assert.ok(body.messages[0].content.includes('exactement'));
+      assert.ok(body.messages[0].content.includes('voix française naturelle'));
+      assert.ok(body.messages[0].content.includes('énergie'));
+      assert.strictEqual(body.messages[1].content, 'Bonjour');
     } finally {
       if (previousFetch) global.fetch = previousFetch;
       else delete global.fetch;
