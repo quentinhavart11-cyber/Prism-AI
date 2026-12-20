@@ -176,6 +176,56 @@ async function run() {
     server.close();
   });
 
+  await test('export vidéo → durée respectée sans frames animation', async () => {
+    const V = require(path.join(__dirname, '..', 'js', 'videos.js'));
+    const previousRecorder = global.MediaRecorder;
+    const previousRaf = global.requestAnimationFrame;
+    const gradient = { addColorStop() {} };
+    const ctx = new Proxy({
+      measureText: (value) => ({ width: String(value).length * 12 }),
+      createLinearGradient: () => gradient,
+      createRadialGradient: () => gradient,
+      getImageData: () => ({ data: new Uint8ClampedArray(4) })
+    }, {
+      get(target, key) { return key in target ? target[key] : function () {}; },
+      set(target, key, value) { target[key] = value; return true; }
+    });
+    const canvas = { getContext: () => ctx, captureStream: () => ({ addTrack() {} }) };
+    let stopped = false;
+    class FakeRecorder {
+      static isTypeSupported() { return false; }
+      constructor() { this.mimeType = 'video/webm'; }
+      start() {}
+      stop() { stopped = true; if (this.onstop) this.onstop(); }
+    }
+    let watchdog = null;
+    try {
+      global.MediaRecorder = FakeRecorder;
+      global.requestAnimationFrame = () => {};
+      const project = {
+        seconds: 1,
+        scenes: [{ text: 'Seule scène', say: 'Texte de la scène' }],
+        sceneDurations: [1000]
+      };
+      const startedAt = Date.now();
+      const result = await Promise.race([
+        V.record(canvas, project, [], {}),
+        new Promise((resolve, reject) => {
+          watchdog = setTimeout(() => reject(new Error('export bloqué sans frames')), 3000);
+        })
+      ]);
+      assert.ok(result instanceof Blob);
+      assert.ok(stopped);
+      assert.ok(Date.now() - startedAt >= 1000);
+    } finally {
+      if (watchdog) clearTimeout(watchdog);
+      if (previousRecorder) global.MediaRecorder = previousRecorder;
+      else delete global.MediaRecorder;
+      if (previousRaf) global.requestAnimationFrame = previousRaf;
+      else delete global.requestAnimationFrame;
+    }
+  });
+
   console.log('\n— Résultat —');
   console.log('  ' + passed + ' réussis, ' + failed + ' échoués');
   if (failed > 0) {
