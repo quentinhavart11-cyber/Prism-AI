@@ -6361,8 +6361,8 @@
       for (var k3 = 0; k3 < motion2Cache[v.id].length; k3++) { if (!motion2Cache[v.id][k3] && videoCache[v.id][k3]) { motion2Missing = true; break; } }
       var spriteMissing = false;
       for (var k4 = 0; k4 < spriteCache[v.id].length; k4++) { if (!spriteCache[v.id][k4]) { spriteMissing = true; break; } }
-      var withAnimation = v.animationIA === true || currentVideoAnimation();
-      if (videoImgsOn && (missing || (withAnimation && (motionMissing || motion2Missing || spriteMissing)))) {
+      var withAnimation = v.animationIA === true || (v.art !== 'salade2fruit' && currentVideoAnimation());
+      if (v.aiBackgrounds && (missing || (withAnimation && (motionMissing || motion2Missing || spriteMissing)))) {
         generateVideoImages(v.id);
         break;
       }
@@ -6466,7 +6466,7 @@
     if (btn) btn.disabled = true;
     if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit ton histoire virale… (environ 45 s maximum)'; }
     var parsed = await askVideoStory(
-      'Sujet : ' + topic + '\nStyle : ' + VIDEO_STYLES[style] + '\nDur\u00e9e : ' + seconds + ' secondes \u2014 renvoie EXACTEMENT ' + videoTargetScenes(seconds) + ' sc\u00e8nes.\n\n\u00c9cris cette vid\u00e9o TikTok.',
+      'Sujet : ' + topic + '\nStyle : ' + VIDEO_STYLES[style] + (currentVideoArt() === 'salade2fruit' ? '\nDirection Salade2fruit : chorégraphie cinématographique, duo émotionnel, danse, grande salle au coucher du soleil.' : '') + '\nDur\u00e9e : ' + seconds + ' secondes \u2014 renvoie EXACTEMENT ' + videoTargetScenes(seconds) + ' sc\u00e8nes.\n\n\u00c9cris cette vid\u00e9o TikTok.',
       status,
       function () { return localVideoStory(topic, style, seconds, false); }
     );
@@ -6516,8 +6516,8 @@
       hero: heroKey,
       cast: continuity && continuity.cast ? continuity.cast : (VS && typeof VS.castForHero === 'function' ? VS.castForHero(heroKey) : null),
       art: currentVideoArt(),
-      animationIA: currentVideoAnimation(),
-      aiBackgrounds: videoImgsOn,
+      animationIA: currentVideoAnimation() || currentVideoArt() === 'salade2fruit',
+      aiBackgrounds: videoImgsOn || currentVideoArt() === 'salade2fruit',
       character: videoCharacterOf({ hero: heroKey, character: parsed && parsed.character ? parsed.character : '' }),
       continuity: continuity,
       scenes: scenes,
@@ -6543,7 +6543,7 @@
     openVideoViewer(project.id);
     buzz(8);
     toast('🎬 Histoire prête !');
-    if (videoImgsOn) generateVideoImages(project.id);
+    if (project.aiBackgrounds) generateVideoImages(project.id);
   }
 
   /* Vocabulaire de plans façon Runway / Kling : un cadrage different par scene. */
@@ -6564,7 +6564,7 @@
     mangue: { label: '\ud83e\udd6d Mangue', desc: 'un garçon humanoïde de 12 ans au corps humanoïde musclé, peau orange doré, cheveux bruns avec une feuille verte, grands yeux expressifs, T-shirt jaune et pantalon marine, baskets blanches, rendu 3D semi-réaliste, pas une mangue ronde' },
     pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une fille humanoïde de 12 ans au corps humanoïde élancé, peau vert clair avec de discrètes rayures vert foncé, cheveux noirs avec une feuille de pastèque, grands yeux expressifs, T-shirt vert et short blanc, baskets blanches, rendu 3D semi-réaliste, pas une pastèque ronde' },
     avocat: { label: '\ud83e\udd51 Avocat', desc: 'un garçon humanoïde de 12 ans au corps humanoïde élancé, peau vert amande, cheveux bruns avec une feuille d’avocat, grands yeux expressifs, T-shirt crème et pantalon vert, baskets blanches, rendu 3D semi-réaliste, pas un avocat en forme de poire' },
-    akira: { label: 'Akira — humain', desc: 'un homme adulte de 24 ans au corps musclé naturaliste, proportions humaines réalistes, peau bronzée texturée, cheveux vert très foncé courts, yeux bruns naturels, sourcils épais, T-shirt blanc, pantalon noir, baskets blanches, chaîne en or discrète, expression confiante, rendu cinéma réaliste, pas un fruit, pas une grosse tête cartoon' },
+    akira: { label: 'Akira — Salade2fruit', desc: 'un humanoïde adulte de 24 ans au corps musclé naturaliste, proportions humaines réalistes, peau dorée texturée, cheveux verts ébouriffés en pointes, yeux bruns naturels, sourcils épais, T-shirt blanc, pantalon noir ample, baskets blanches, chaîne en or, expression confiante et émotionnelle, rendu cinéma 3D hyperréaliste, pas une grosse tête cartoon' },
     darel: { label: 'Darel — ombres', desc: 'un homme adulte de 27 ans au corps musclé naturaliste, peau bronzée texturée, afro noir dense, veste sombre à capuche, pantalon noir et bottes, dagues rouges luminescentes, aura rouge, expression déterminée, rendu cinéma naturaliste' },
     lina: { label: 'Lina — archère', desc: 'une femme adulte de 26 ans au corps élancé naturaliste, peau claire texturée, queue-de-cheval noir, boucles d’oreilles dorées, hoodie noir, jean bleu et bottes, arc vert luminescent, aura verte, regard précis, rendu cinéma naturaliste' },
     romane: { label: 'Romane — mage', desc: 'une femme adulte de 28 ans au corps humanoïde naturaliste, peau claire texturée, cheveux blonds, lunettes fines, veste sombre, pantalon noir, orbe violet luminescent et aura violette, expression concentrée, rendu cinéma naturaliste' },
@@ -6574,8 +6574,9 @@
     citron: { label: '🍋 Citron', desc: 'une adolescente humanoïde de 16 ans au corps élancé, peau jaune citron texturée, cheveux verts avec une feuille de citron, lunettes de soleil noires, T-shirt blanc, short bleu, baskets blanches, sourire confiant, rendu 3D hyperréaliste de film d’animation, pas un fruit rond' },
     garcon: { label: '\ud83e\udd32 Garcon 3D', desc: VIDEO_HERO }
   };
-  /* Styles d art : 3D cinéma, manga anime japonais, 3D cartoon, case de BD colorée. */
+  /* Styles d art : Salade2fruit, 3D cinéma, manga anime japonais, 3D cartoon, case de BD colorée. */
   var VIDEO_ARTS = {
+    salade2fruit: { label: '🍍 Salade2fruit', style: 'Rendu 3D hyperréaliste de film d’animation, personnages humanoïdes adultes aux proportions naturalistes, peau texturée, muscles réalistes, expressions émotionnelles, grande salle de danse avec verrières et tour Eiffel au coucher du soleil, lumière dorée cinématographique, parquet et danseurs en arrière-plan, cadrage vertical 9:16, qualité cinéma, pas de style cartoon à grosse tête.', sprite: 'Personnage humanoïde adulte ENTIER en pied, proportions naturalistes et musculaires, peau texturée, visage expressif et émotionnel, tenue cinéma cohérente, pose de danse ou d’action professionnelle, pieds visibles, de face, sans décor, sans autres personnages, sans texte, FOND VERT UNI type écran vert chroma key, rendu 3D hyperréaliste de film.' },
     manga: { label: '\ud83c\udfa8 Manga', style: 'Illustration anime manga japonaise de qualite cinema, style Ghibli et shonen moderne, traits nets et propres, couleurs lumineuses avec ombres marquees, grands yeux brillants avec reflets, arriere-plans peints tres detaills, lumiere de crepuscule cinematographique, cell shading, poses d’action en keyframes, lignes d’encre dynamiques et effets manga, image verticale TikTok.', sprite: 'Illustration anime manga japonaise haute qualite, traits nets, cell shading propre, grands yeux brillants avec gros reflets, cheveux detaills qui bougent, couleurs saturees, rendu studio d animation japonaise, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
     anime3d: { label: '\ud83e\udd16 3D Cartoon', style: 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, grande profondeur de champ, image verticale TikTok.', sprite: 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
     hyper3d: { label: '🍍 3D Cinéma', style: 'Rendu 3D hyperréaliste de film d’animation recent, personnages humanoïdes aux proportions musclées et naturalistes, peau texturée, ombres douces, lumière cinématographique, arrière-plan cohérent avec le décor et profondeur de champ cinématographique, couleurs saturées, cadrage vertical 9:16, qualité cinéma, pas de style cartoon à grosse tête.', sprite: 'Rendu 3D hyperréaliste de film d’animation recent, personnage humanoïde ENTIER en pied bien centré, proportions musclées naturalistes, peau texturée, ombres douces, lumière de studio cinématographique, couleurs saturées, visage expressif, personnage ENTIER et pieds visibles, de face, sans décor, sans autres personnages, sans texte, FOND VERT UNI type écran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives.' },
@@ -6591,7 +6592,7 @@
     try { saved = localStorage.getItem('prism-video-art') || ''; } catch (eArtSave) {}
     var on = document.querySelector('#video-arts .fiche-level--on');
     var k = saved && VIDEO_ARTS[saved] ? saved : (on ? String(on.getAttribute('data-video-art') || '') : '');
-    if (!VIDEO_ARTS[k]) k = 'hyper3d';
+    if (!VIDEO_ARTS[k]) k = 'salade2fruit';
     return k;
   }
   function artStyleOf(p) {
@@ -6653,7 +6654,7 @@
     if (poseIdx) shotIdx = (shotIdx + 3 * poseIdx) % VIDEO_SHOTS.length;
     var shot = VIDEO_SHOTS[shotIdx];
     var scene = String((p.scenes[i] && p.scenes[i].img) ? p.scenes[i].img : p.topic).slice(0, 320);
-    var animated = (p && p.animationIA === true) || currentVideoAnimation();
+    var animated = (p && (p.art === 'salade2fruit' || p.animationIA === true)) || currentVideoAnimation();
     var pose = poseIdx && !animated ? ' Pose du personnage : ' + VIDEO_POSES[(i * 3 + poseIdx * 4) % VIDEO_POSES.length] + '.' : '';
     var anchor = continuity ? ' Continuité obligatoire : décor unique « ' + String(continuity.setting).slice(0, 120) + ' », mêmes accessoires, même lumière et même palette.' : ' Garde le même personnage et le même décor que les scènes précédentes.';
     var motion = poseIdx ? ' MÊME PLAN : ne change ni le décor, ni le personnage, ni les accessoires ; seule la pose bouge.' : '';
@@ -6686,13 +6687,14 @@
     var p = videoById(id);
     if (!p) return;
     var spriteUrls = spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p));
+    var spriteIndexes = p.art === 'salade2fruit' ? [0, 3, 5] : [0, 1, 2, 3, 4, 5, 6];
     var sTodo = [];
-    for (var sp = 0; sp < VIDEO_SPRITE_COUNT; sp++) { if (!spriteUrls[sp]) sTodo.push(sp); }
+    for (var si = 0; si < spriteIndexes.length; si++) { var sp = spriteIndexes[si]; if (!spriteUrls[sp]) sTodo.push(sp); }
     if (!sTodo.length) return;
     if (status) { status.classList.remove('hidden'); status.textContent = '\ud83c\udfad Poses du personnage \u2014 0/' + sTodo.length + '\u2026'; }
     var sDone = 0;
-    for (var sp2 = 0; sp2 < sTodo.length; sp2++) {
-      var spIdx = sTodo[sp2];
+    var pendingPersists = [];
+    async function generateOne(spIdx) {
       var resS = null;
       try {
         resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { seed: videoSeed(p, spIdx, 10), width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
@@ -6700,9 +6702,10 @@
       if (!resS) {
         try { resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { seed: videoSeed(p, spIdx, 10), width: 720, height: 1280, model: 'turbo' }); } catch (eS2) { /* pose manquante : le personnage dessine prend le relais */ }
       }
-      if (!resS) continue;
+      if (!resS) return;
       spriteUrls[spIdx] = resS.objectUrl || resS.url;
-      persistVideoSprite(id, resS.url, spIdx);
+      if (p.art === 'salade2fruit') pendingPersists.push({ url: resS.url, index: spIdx });
+      else persistVideoSprite(id, resS.url, spIdx);
       sDone++;
       if (videoViewer.project && videoViewer.project.id === id) {
         var sArr = videoViewer.spriteImages;
@@ -6715,6 +6718,12 @@
       }
       if (status) status.textContent = '\ud83c\udfad Poses du personnage \u2014 ' + sDone + '/' + sTodo.length + '\u2026';
     }
+    if (p.art === 'salade2fruit') {
+      await Promise.all(sTodo.map(function (spIdx) { return generateOne(spIdx).catch(function () {}); }));
+      for (var pi = 0; pi < pendingPersists.length; pi++) persistVideoSprite(id, pendingPersists[pi].url, pendingPersists[pi].index);
+      return;
+    }
+    for (var sp2 = 0; sp2 < sTodo.length; sp2++) await generateOne(sTodo[sp2]);
   }
 
   async function generateVideoImagesFast(id, p, status, urls) {
@@ -6722,6 +6731,7 @@
     for (var i = 0; i < p.scenes.length; i++) { if (!urls[i]) missing.push(i); }
     var done = 0;
     var total = missing.length;
+    var generated = [];
     if (status && total > 0) {
       status.classList.remove('hidden');
       status.textContent = '⚡ Mode rapide : 0/' + total + ' images…';
@@ -6739,7 +6749,7 @@
         rateRetries: 0
       }).then(function (res) {
         urls[i] = res.objectUrl || res.url;
-        persistVideoImages(id, null, res.url, i);
+        generated.push({ index: i, url: res.url });
         if (videoViewer.project && videoViewer.project.id === id) {
           videoViewer.images[i] = videoApi().loadImages([urls[i]])[0];
           paintVideoPoster();
@@ -6753,6 +6763,8 @@
       });
     });
     await Promise.all(jobs);
+    generated.sort(function (a, b) { return a.index - b.index; });
+    for (var gi = 0; gi < generated.length; gi++) persistVideoImages(id, null, generated[gi].url, generated[gi].index);
   }
 
   async function generateVideoImages(id) {
@@ -6765,7 +6777,10 @@
     var status = $('video-status');
     var urls = videoCache[id] || (videoCache[id] = seedVideoUrls(p));
     var withAnimation = p.animationIA === true || currentVideoAnimation();
-    if (!withAnimation) {
+    if (!withAnimation || p.art === 'salade2fruit') {
+      if (p.art === 'salade2fruit') {
+        try { await generateVideoSprites(id, status); } catch (eReferenceSprites) {}
+      }
       try { await generateVideoImagesFast(id, p, status, urls); }
       catch (eFast) { if (status) status.textContent = '⚠️ Quelques images sont indisponibles.'; }
       videoImgsBusy = false;
@@ -6910,6 +6925,18 @@
     if (!p) return;
     stopVideoPlay();
     videoViewer.project = p;
+    videoImgsOn = p.aiBackgrounds === true;
+    var imgsToggle = $('btn-video-imgs');
+    if (imgsToggle) {
+      imgsToggle.classList.toggle('chip--selected', videoImgsOn);
+      imgsToggle.textContent = videoImgsOn ? '🎨 Décors IA : activés' : '🎨 Décors IA : optionnels';
+    }
+    var animationToggle = $('btn-video-animation');
+    if (animationToggle) {
+      var animationOn = p.animationIA === true;
+      animationToggle.classList.toggle('chip--selected', animationOn);
+      animationToggle.textContent = animationOn ? '🎞️ Mouvements IA : activés' : '🎞️ Mouvements IA : désactivés';
+    }
     var urls = videoCache[id] || (videoCache[id] = seedVideoUrls(p));
     var V = videoApi();
     videoViewer.images = V ? V.loadImages(urls) : [];
@@ -6923,7 +6950,7 @@
     if (V && typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images);
     if (!projectHasDialogue(p)) { try { preloadSceneAudio(p); } catch (ePsa) { } }
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
-    if (videoImgsOn && !videoImgsBusy) {
+    if (p.aiBackgrounds && !videoImgsBusy) {
       var missKick = false;
       for (var kk = 0; kk < urls.length; kk++) { if (!urls[kk]) { missKick = true; break; } }
       if (missKick) generateVideoImages(id);
@@ -7111,6 +7138,12 @@
     if (/[…]/.test(text) || /\.\.\./.test(text)) speed -= 0.03;
     if (/[,;:—]/.test(text)) speed -= 0.01;
     if (line && line.speaker === 'companion') speed -= 0.01;
+    if (/vérité|mensonge|trahison|amour|peur|colère|victoire|danse|passion/i.test(text)) { speed += 0.02; pitch += 0.025; }
+    if (/ne dis rien|tu m’as menti|la vérité/i.test(text)) { speed -= 0.025; pitch += 0.02; }
+    var tone = String((line && line.delivery && line.delivery.tone) || '').toLowerCase();
+    if (tone === 'force') { speed += 0.03; pitch += 0.02; }
+    else if (tone === 'suspense' || tone === 'question') { speed -= 0.02; pitch += 0.02; }
+    else if (tone === 'clarté') { speed -= 0.01; pitch -= 0.01; }
     return { speed: speed, pitch: pitch };
   }
   function fillVideoVoiceProfile() {
@@ -7676,7 +7709,7 @@
     videoViewer.playing = true;
     var anyImg = false;
     for (var ai = 0; ai < videoViewer.images.length; ai++) { if (videoViewer.images[ai]) { anyImg = true; break; } }
-    if (videoImgsOn && !anyImg) toast('\ud83c\udfa8 Images IA en cours de g\u00e9n\u00e9ration \u2014 relance l aper\u00e7u dans ~1 min pour la version compl\u00e8te.');
+    if (p.aiBackgrounds && !anyImg) toast('\ud83c\udfa8 Images IA en cours de g\u00e9n\u00e9ration \u2014 relance l aper\u00e7u dans ~1 min pour la version compl\u00e8te.');
     videoWakeSync();
     paintPlayBtn();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
@@ -7732,7 +7765,7 @@
     if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
     if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
       if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motion2Images, 2000);
-      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.spriteImages, 2000);
+      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.spriteImages, p.art === 'salade2fruit' ? 6000 : 2000);
       var audioTrack = null;
       var srcNode = null;
       var sndNode = null;
@@ -8071,8 +8104,8 @@
       hero: prev.hero || currentVideoHero(),
       cast: (prev.continuity && prev.continuity.cast) || prev.cast || (continuity && continuity.cast) || (VS && typeof VS.castForHero === 'function' ? VS.castForHero(prev.hero || currentVideoHero()) : null),
       art: prev.art || currentVideoArt(),
-      animationIA: currentVideoAnimation(),
-      aiBackgrounds: videoImgsOn,
+      animationIA: prev.animationIA === true || (prev.art == null && (currentVideoAnimation() || currentVideoArt() === 'salade2fruit')),
+      aiBackgrounds: prev.aiBackgrounds === true || videoImgsOn || (prev.art == null && currentVideoArt() === 'salade2fruit'),
       character: (prev.continuity && prev.continuity.character) || videoCharacterOf({ hero: prev.hero || currentVideoHero(), character: String(prev.character || '') }),
       continuity: continuity,
       scenes: scenes,
@@ -8099,7 +8132,7 @@
     openVideoViewer(project.id);
     buzz(8);
     toast('🎬 Partie ' + part + ' prête !');
-    if (videoImgsOn) generateVideoImages(project.id);
+    if (project.aiBackgrounds) generateVideoImages(project.id);
   }
 
   function bindVideoActions() {

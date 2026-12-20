@@ -26,13 +26,14 @@
   var PALETTE = ['#1c2430', '#1f4e79', '#23423a', '#40243a', '#3b3a36', '#5b3a2e'];
   /* Palettes par style d art : le fond change avec le style choisi. */
   var ART_PALETTES = {
+    salade2fruit: ['#2b1d2a', '#6b3c35', '#d58a5a', '#f2c38b', '#252c3a', '#4b3826'],
     hyper3d: ['#17202b', '#3b2d22', '#123b36', '#4a2530', '#252c3a', '#4b3826'],
     manga: ['#0f1e33', '#173f6b', '#123a2c', '#3a1e33', '#2e2b33', '#4d3024'],
     anime3d: PALETTE,
     bd: ['#efe8d8', '#dfe6ee', '#e7dfca', '#f0e0e6', '#e9e6dd', '#efe3d3']
   };
-  var artKey = 'hyper3d';
-  function setArtKey(k) { artKey = ART_PALETTES[k] ? k : 'hyper3d'; }
+  var artKey = 'salade2fruit';
+  function setArtKey(k) { artKey = ART_PALETTES[k] ? k : 'salade2fruit'; }
   var FONT_STACK = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
   function sceneList(project) {
@@ -1376,9 +1377,9 @@ function sceneEmotion(s) {
     }
     var th = fruitColors(actorKey);
     var akira = actorKey === 'akira';
-    var skinA = th ? th.a : (shadow ? shadow.skinA : (akira ? '#d9a06f' : '#e0b08a'));
-    var skinB = th ? th.b : (shadow ? shadow.skinB : (akira ? '#b9774e' : '#c58e68'));
-    var handC = th ? th.hand : (shadow ? shadow.skinA : (akira ? '#d9a06f' : '#e0b08a'));
+    var skinA = th ? th.a : (shadow ? shadow.skinA : (akira ? '#f2c14e' : '#e0b08a'));
+    var skinB = th ? th.b : (shadow ? shadow.skinB : (akira ? '#c98a2e' : '#c58e68'));
+    var handC = th ? th.hand : (shadow ? shadow.skinA : (akira ? '#f2c14e' : '#e0b08a'));
     var pantsColor = th ? th.c3 : (shadow ? shadow.pants : (akira ? '#202020' : '#33507a'));
     var shirtColors = th ? [th.c1, th.c2, th.c3] : (shadow ? [shadow.coatHi, shadow.coat, shadow.shirt] : (akira ? ['#f4f1ea', '#d8d8d8', '#b9b9b9'] : (actorKey === 'heroine' ? ['#f7a8c4', '#e77da9', '#b95782'] : ['#3d5a8a', '#2b3f63', '#22344f'])));
     var faceLine = shadow ? shadow.hair : '#3a2a20';
@@ -1620,7 +1621,7 @@ function sceneEmotion(s) {
       ctx.fill();
       ctx.restore();
     } else if (akira) {
-      ctx.fillStyle = '#173b32';
+      ctx.fillStyle = '#2f6b3a';
       ctx.beginPath();
       ctx.arc(0, -headR * 0.12, headR * 0.98, Math.PI * 1.02, Math.PI * 1.98);
       ctx.fill();

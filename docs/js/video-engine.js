@@ -7,13 +7,13 @@
   var FONT = '"Segoe UI", Roboto, Arial, sans-serif';
   var YELLOW = '#ffd60a';
   var heroKey = 'akira';
-  var artKey = 'hyper3d';
+  var artKey = 'salade2fruit';
   var motionImages = [];
   var motion2Images = [];
   var characterSprites = [];
 
   var THEMES = {
-    akira: { skin: '#c98e68', skinHi: '#e6b18a', hair: '#172126', hairHi: '#31434a', shirt: '#f4f4f0', coat: '#173b32', pants: '#202733', shoe: '#f2f2ed', accent: '#ffd60a', style: 'short' },
+    akira: { skin: '#d9a04e', skinHi: '#f2c14e', hair: '#2f6b3a', hairHi: '#4f8a4c', shirt: '#f4f4f0', coat: '#f4f4f0', pants: '#202733', shoe: '#f2f2ed', accent: '#ffd60a', style: 'short' },
     heros: { skin: '#d5a07b', skinHi: '#efc09c', hair: '#4a2f22', hairHi: '#6b4633', shirt: '#f4f4f0', coat: '#203b63', pants: '#26364c', shoe: '#f5f5f2', accent: '#ffd60a', style: 'short' },
     heroine: { skin: '#e2b49a', skinHi: '#f4cfb5', hair: '#211b2c', hairHi: '#49354f', shirt: '#f7d8e5', coat: '#7b3155', pants: '#25232e', shoe: '#f4f4f0', accent: '#ff8fc7', style: 'long' },
     garcon: { skin: '#d5a07b', skinHi: '#efc09c', hair: '#4a2f22', hairHi: '#6b4633', shirt: '#f4f4f0', coat: '#203b63', pants: '#26364c', shoe: '#f5f5f2', accent: '#ffd60a', style: 'short' },
@@ -186,7 +186,7 @@
   }
 
   function setArtKey(key) {
-    artKey = ['hyper3d', 'manga', 'anime3d', 'bd'].indexOf(key) !== -1 ? key : 'hyper3d';
+    artKey = ['salade2fruit', 'hyper3d', 'manga', 'anime3d', 'bd'].indexOf(key) !== -1 ? key : 'salade2fruit';
   }
 
   function fruitColors(key) {
