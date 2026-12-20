@@ -7504,7 +7504,8 @@
     try {
       var off = new OAC(2, Math.ceil(totalSec * sr), sr);
       var master = off.createGain();
-      master.gain.value = 1;
+      var dialogueMix = projectHasDialogue(p);
+      master.gain.value = dialogueMix ? 0.38 : 1;
       master.connect(off.destination);
       var o1 = off.createOscillator();
       o1.type = 'sawtooth';
@@ -7516,7 +7517,7 @@
       df.type = 'lowpass';
       df.frequency.value = 220;
       var dg = off.createGain();
-      dg.gain.value = 0.05;
+      dg.gain.value = dialogueMix ? 0.025 : 0.05;
       o1.connect(df);
       o2.connect(df);
       df.connect(dg);
@@ -7537,7 +7538,7 @@
         bf.frequency.setValueAtTime(900, at);
         bf.frequency.exponentialRampToValueAtTime(180, at + 0.28);
         var g2 = off.createGain();
-        g2.gain.setValueAtTime(0.30, at);
+        g2.gain.setValueAtTime(dialogueMix ? 0.10 : 0.30, at);
         g2.gain.exponentialRampToValueAtTime(0.001, at + 0.30);
         src.connect(bf);
         bf.connect(g2);
@@ -7551,7 +7552,7 @@
         ko.frequency.setValueAtTime(72, at2);
         ko.frequency.exponentialRampToValueAtTime(40, at2 + 0.12);
         var kg = off.createGain();
-        kg.gain.setValueAtTime(0.12, at2);
+        kg.gain.setValueAtTime(dialogueMix ? 0.045 : 0.12, at2);
         kg.gain.exponentialRampToValueAtTime(0.001, at2 + 0.16);
         ko.connect(kg);
         kg.connect(master);
