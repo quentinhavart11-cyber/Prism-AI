@@ -6374,7 +6374,7 @@
     return (n === 15 || n === 60) ? n : 30;
   }
 
-  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + gros chiffres + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES contenant un chiffre choc mis entre *étoiles* (ils seront affichés en jaune ; exemples : *78 000 MILLIARDS* d euros, *97%* des gens, *1 SUR 8*)","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor précis, personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : structure en 3 ACTES — le hook (scène 1) stoppe le scroll en 3 secondes avec un chiffre ÉNORME ou une question impossible ; l ESCALADE (scènes du milieu) monte la tension scène après scène, chaque scène révèle un élément nouveau (détail, indice, obstacle, révélation) et contient un chiffre précis et choquant ; le TWIST au milieu change tout (trahison, vérité cachée, retournement) ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; le personnage principal a un CONFLIT clair (il risque quelque chose de précis) et un adversaire ou un obstacle nommé ; varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) pour un vrai jeu d acteur ; jamais deux scènes qui disent la même chose ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes ; renvoie EXACTEMENT le nombre de scènes demandé dans le message, jamais moins ; le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique ; chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court, il saute, il frappe, il tombe, il vole, il pleure, il decouvre, il poursuit) pour que chaque scene soit animee comme un film ; histoire drama crédible et vraiment travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + gros chiffres + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES contenant un chiffre choc mis entre *étoiles* (ils seront affichés en jaune ; exemples : *78 000 MILLIARDS* d euros, *97%* des gens, *1 SUR 8*)","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor TRÈS détaillé et vivant (objets, meubles, plantes, lumière chaude), personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : structure en 3 ACTES — le hook (scène 1) stoppe le scroll en 3 secondes avec un chiffre ÉNORME ou une question impossible ; l ESCALADE (scènes du milieu) monte la tension scène après scène, chaque scène révèle un élément nouveau (détail, indice, obstacle, révélation) et contient un chiffre précis et choquant ; le TWIST au milieu change tout (trahison, vérité cachée, retournement) ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; le personnage principal a un CONFLIT clair (il risque quelque chose de précis) et un adversaire ou un obstacle nommé ; varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) pour un vrai jeu d acteur ; jamais deux scènes qui disent la même chose ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes ; renvoie EXACTEMENT le nombre de scènes demandé dans le message, jamais moins ; le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique ; chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court, il saute, il frappe, il tombe, il vole, il pleure, il decouvre, il poursuit) pour que chaque scene soit animee comme un film ; histoire drama crédible et vraiment travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
 
   async function generateVideoProject() {
     if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
@@ -6460,6 +6460,8 @@
   var VIDEO_HERO = 'un jeune garçon de dessin animé 3D style Pixar moderne, grosse tête cartoon, très grands yeux expressifs brillants, sourcils épais, peau claire, cheveux bruns courts, sweat à capuche bleu marine, jean bleu, baskets blanches';
   /* Heros facon salade2fruit (AI Fruit Story) : fiche personnage reutilisee mot pour mot dans toutes les scenes. */
   var VIDEO_HEROES = {
+    heros: { label: '\ud83d\udc66 Gar\u00e7on', desc: 'un garcon de 12 ans de dessin anime moderne semi-realiste, cheveux bruns ebouriffes tres detailles, tres grands yeux marron brillants avec gros reflets, sourcils expressifs, taches de rousseur, sweat a capuche bleu marine, jean, baskets blanches, visage tres expressif et naturel' },
+    heroine: { label: '\ud83d\udc67 Fille', desc: 'une fille de 12 ans de dessin anime moderne semi-realiste, longs cheveux noirs avec meches violettes tres detailles, tres grands yeux verts brillants avec gros reflets, sourcils expressifs, veste rose, jupe, baskets, visage tres expressif et naturel' },
     fraise: { label: '\ud83c\udf53 Fraise', desc: 'une fraise anthropomorphe de dessin anime 3D style Pixar, corps de fraise rouge brillant couvert de petites graines dorees, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte et tige sur la tete, petits bras et petites jambes, expressions tres exagerees' },
     mangue: { label: '\ud83e\udd6d Mangue', desc: 'une mangue anthropomorphe de dessin anime 3D style Pixar, corps de mangue orange et jaune tout rond, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
     pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une pasteque anthropomorphe de dessin anime 3D style Pixar, corps de pasteque vert raye tout rond, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite boucle de liane verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
@@ -6486,8 +6488,8 @@
   function currentVideoHero() {
     var on = document.querySelector('#video-heroes .fiche-level--on');
     var k = on ? String(on.getAttribute('data-video-hero') || '') : '';
-    if (!VIDEO_HEROES[k]) { try { k = localStorage.getItem('prism-video-hero') || 'fraise'; } catch (eLh) { k = 'fraise'; } }
-    if (!VIDEO_HEROES[k]) k = 'fraise';
+    if (!VIDEO_HEROES[k]) { try { k = localStorage.getItem('prism-video-hero') || 'heros'; } catch (eLh) { k = 'heros'; } }
+    if (!VIDEO_HEROES[k]) k = 'heros';
     return k;
   }
   function videoCharacterOf(p) {
@@ -6517,7 +6519,7 @@
     var shot = VIDEO_SHOTS[shotIdx];
     var scene = (p.scenes[i] && p.scenes[i].img) ? p.scenes[i].img : p.topic;
     var pose = poseIdx ? ' Pose du personnage : ' + VIDEO_POSES[(i * 3 + poseIdx * 4) % VIDEO_POSES.length] + '.' : '';
-    return 'Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. Ce personnage est TOUJOURS bien visible au premier plan de l image. ' + style + ' ' + shot + '.' + pose + ' Scène ' + (i + 1) + ' : ' + scene;
+    return 'Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. Ce personnage est TOUJOURS bien visible au premier plan de l image, en pleine action. ' + style + ' ' + shot + '.' + pose + ' Scène ' + (i + 1) + ' : ' + scene + '. Décor TRÈS détaillé et vivant en arrière-plan (objets, meubles, plantes, lumière chaude de cinéma), plein cadre vertical.';
   }
 
   function buildVideoSpritePrompt(p, poseIdx) {
@@ -6717,6 +6719,7 @@
     if (V && typeof V.setArtKey === 'function') V.setArtKey((p && p.art) || 'manga');
     if (V && typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages);
     if (V && typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images);
+    try { loadNarrationAudio(p); } catch (eNarr2) { }
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
     if (videoImgsOn && !videoImgsBusy) {
       var missKick = false;
@@ -6916,8 +6919,9 @@
     var t = narrationText(p);
     if (!t || typeof fetch !== 'function') return null;
     var tries = [
-      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 1800) }], voice: 'onyx' }) },
-      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 1800) }], voice: 'nova' }) },
+      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'onyx' }) },
+      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'fable' }) },
+      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'nova' }) },
       { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=onyx', method: 'GET', body: null },
       { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=nova', method: 'GET', body: null }
     ];
@@ -7042,6 +7046,9 @@
     if (videoViewer.playing) { stopVideoPlay(); return; }
     if (videoViewer.exporting) { toast('⏳ Export en cours — patiente…'); return; }
     videoViewer.playing = true;
+    var anyImg = false;
+    for (var ai = 0; ai < videoViewer.images.length; ai++) { if (videoViewer.images[ai]) { anyImg = true; break; } }
+    if (!anyImg) toast('\ud83c\udfa8 Images IA en cours de g\u00e9n\u00e9ration \u2014 relance l aper\u00e7u dans ~1 min pour la version compl\u00e8te.');
     videoWakeSync();
     paintPlayBtn();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
