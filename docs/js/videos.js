@@ -26,12 +26,13 @@
   var PALETTE = ['#1c2430', '#1f4e79', '#23423a', '#40243a', '#3b3a36', '#5b3a2e'];
   /* Palettes par style d art : le fond change avec le style choisi. */
   var ART_PALETTES = {
+    hyper3d: ['#17202b', '#3b2d22', '#123b36', '#4a2530', '#252c3a', '#4b3826'],
     manga: ['#0f1e33', '#173f6b', '#123a2c', '#3a1e33', '#2e2b33', '#4d3024'],
     anime3d: PALETTE,
     bd: ['#efe8d8', '#dfe6ee', '#e7dfca', '#f0e0e6', '#e9e6dd', '#efe3d3']
   };
-  var artKey = 'manga';
-  function setArtKey(k) { artKey = ART_PALETTES[k] ? k : 'manga'; }
+  var artKey = 'hyper3d';
+  function setArtKey(k) { artKey = ART_PALETTES[k] ? k : 'hyper3d'; }
   var FONT_STACK = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
   function sceneList(project) {
@@ -561,7 +562,9 @@
     var HIT = ['frappe', 'frapper', 'coup', 'poing', 'attaque', 'combat', 'casse', 'punch', 'frappe'];
     var FALL = ['tombe', 'tomber', 'chute', 'croule', 'effondre'];
     var CRY = ['pleure', 'pleurer', 'larmes', 'chagrin', 'trist'];
+    var DANCE = ['danse', 'danser', 'danseur', 'choregraphie', 'musique', 'beat', 'ritme'];
     var i;
+    for (i = 0; i < DANCE.length; i++) { if (t.indexOf(DANCE[i]) !== -1) return 'danser'; }
     for (i = 0; i < FLY.length; i++) { if (t.indexOf(FLY[i]) !== -1) return 'voler'; }
     for (i = 0; i < RUN.length; i++) { if (t.indexOf(RUN[i]) !== -1) return 'courir'; }
     for (i = 0; i < JUMP.length; i++) { if (t.indexOf(JUMP[i]) !== -1) return 'sauter'; }
@@ -572,6 +575,18 @@
   }
   /* Effets d action : trainees de vitesse et arcs de frappe. */
   function drawActionFX(ctx, act, inScene, cx, feetY, S) {
+    if (act === 'danser') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 214, 10, 0.72)';
+      ctx.font = '700 ' + Math.round(S * 0.16) + 'px ' + FONT_STACK;
+      for (var dn = 0; dn < 4; dn++) {
+        var dx = cx + (dn % 2 ? 1 : -1) * S * (0.28 + dn * 0.05);
+        var dy = feetY - S * (0.55 + dn * 0.18) + Math.sin(inScene / 180 + dn) * S * 0.06;
+        ctx.fillText(dn % 2 ? '♪' : '♫', dx, dy);
+      }
+      ctx.restore();
+      return;
+    }
     if (act !== 'courir' && act !== 'frapper' && act !== 'sauter') return;
     ctx.save();
     if (act === 'sauter') {
@@ -748,7 +763,7 @@ function sceneEmotion(s) {
    visemes A/E/O, hochement de tete, geste leve sur les mots forts,
    cheveux qui suivent, squash and stretch, etoile dans l oeil. */
   /* Heros fruits facon AI Fruit Story : palette du fruit pour le fallback dessine. */
-  var heroKey = 'garcon';
+  var heroKey = 'akira';
   var FRUIT_THEMES = {
     fraise: { a: '#ff6b6b', b: '#d63a40', hi: '#ff9d9d', c1: '#ff7576', c2: '#e0393e', c3: '#b32e33', hand: '#ffdcae', leaf: '#3f9b4f' },
     mangue: { a: '#ffd166', b: '#f09f33', hi: '#ffe29a', c1: '#ffce6b', c2: '#f4a63a', c3: '#c98420', hand: '#ffe6ad', leaf: '#3f9b4f' },
@@ -1017,6 +1032,10 @@ function sceneEmotion(s) {
     if (act === 'sauter') jump = Math.max(jump, Math.abs(Math.sin(inScene / 240)) * S * 0.11);
     if (act === 'voler') feetY = HEIGHT * 0.66 + Math.sin(inScene / 300) * S * 0.04;
     if (act === 'frapper') cx += Math.sin(inScene / 150) * S * 0.10;
+    if (act === 'danser') {
+      lean += Math.sin(inScene / 300) * 0.12;
+      feetY += Math.sin(inScene / 240) * S * 0.04;
+    }
     var th = fruitColors(heroKey);
     var akira = heroKey === 'akira';
     var skinA = th ? th.a : (akira ? '#f4c44e' : '#f7d0aa');
@@ -1035,16 +1054,23 @@ function sceneEmotion(s) {
     var spA = spriteCanvases[0];
     if (spA) {
       var flap = speaking && mouth > 0.45 && Math.floor(inScene / 60) % 2 === 0;
+      var dance = act === 'danser';
       var sp = spA;
-      if (act === 'frapper' && spriteCanvases[3]) sp = spriteCanvases[3];
+      var nextSp = null;
+      if (dance && spriteCanvases[5]) {
+        sp = spriteCanvases[5];
+        nextSp = spriteCanvases[6] || spA;
+      } else if ((act === 'frapper' || act === 'courir') && spriteCanvases[3]) sp = spriteCanvases[3];
       else if ((emo === 'peur' || emo === 'wow') && spriteCanvases[2]) sp = spriteCanvases[2];
       else if (emo === 'sad' && spriteCanvases[4]) sp = spriteCanvases[4];
       else if (flap && spriteCanvases[1]) sp = spriteCanvases[1];
-      var nextSp = null;
-      if (flap && spriteCanvases[1]) nextSp = sp === spriteCanvases[1] ? spA : spriteCanvases[1];
-      else if (act === 'frapper' && spriteCanvases[3]) nextSp = sp === spriteCanvases[3] ? spA : spriteCanvases[3];
+      if (!nextSp && flap && spriteCanvases[1]) nextSp = sp === spriteCanvases[1] ? spA : spriteCanvases[1];
+      else if (!nextSp && (act === 'frapper' || act === 'courir') && spriteCanvases[3]) nextSp = sp === spriteCanvases[3] ? spA : spriteCanvases[3];
       if (nextSp === sp) nextSp = null;
-      var blend = nextSp ? (0.5 + 0.5 * Math.sin(inScene / 70)) * 0.28 : 0;
+      var transition = Math.min(1, inScene / 320);
+      var blend = nextSp ? Math.max(0.08, (1 - transition) * 0.45) : 0;
+      if (dance && nextSp) blend = 0.5 + 0.5 * Math.sin(inScene / 300);
+      else if (flap && spriteCanvases[1] && !dance) blend = 0.16 + 0.22 * (0.5 + 0.5 * Math.sin(inScene / 70));
       var sh = S * 2.15;
       var sw2 = sh * (sp.width / Math.max(1, sp.height));
       if (sw2 > S * 1.6) sw2 = S * 1.6;
@@ -1149,7 +1175,7 @@ function sceneEmotion(s) {
 
     /* bras : balancement + geste leve sur les mots forts */
     var armSwing = Math.sin(inScene / 420 + si) * 0.16;
-    var raise = emph * 1.15;
+    var raise = emph * 1.15 + (act === 'danser' ? 0.45 + 0.35 * Math.sin(inScene / 300) : 0);
     ctx.strokeStyle = th ? th.c2 : (akira ? skinB : '#2b3f63');
     ctx.lineWidth = S * 0.075;
     ctx.lineCap = 'round';
@@ -1423,13 +1449,14 @@ function sceneEmotion(s) {
   var motion2Images = [];
   function setMotionImages2(list) { motion2Images = Array.isArray(list) ? list : []; }
 
-  /* Personnage IA : 5 poses générées sur écran vert, détourées puis animées. */
-  var spriteImages = [null, null, null, null, null];
-  var spriteCanvases = [null, null, null, null, null];
+  /* Personnage IA : 7 poses générées sur écran vert, détourées puis animées. */
+  var SPRITE_COUNT = 7;
+  var spriteImages = [null, null, null, null, null, null, null];
+  var spriteCanvases = [null, null, null, null, null, null, null];
   function setCharacterSprites(list) {
-    spriteImages = Array.isArray(list) ? list.slice(0, 5) : [];
-    while (spriteImages.length < 5) spriteImages.push(null);
-    spriteCanvases = [null, null, null, null, null];
+    spriteImages = Array.isArray(list) ? list.slice(0, SPRITE_COUNT) : [];
+    while (spriteImages.length < SPRITE_COUNT) spriteImages.push(null);
+    spriteCanvases = [null, null, null, null, null, null, null];
     prepareSprites();
   }
   function keySprite(img) {
@@ -1500,6 +1527,8 @@ function sceneEmotion(s) {
   function drawFrame(ctx, project, tMs, images) {
     var scenes = sceneList(project);
     ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     if (!scenes.length) { ctx.restore(); return; }
     var t = Math.max(0, Math.min(tMs, totalDuration(project) - 1));
@@ -1624,12 +1653,14 @@ function sceneEmotion(s) {
       var ctx = canvas.getContext('2d');
       drawFrame(ctx, project, 0, images);
       var stream = null;
-      try { stream = canvas.captureStream(30); } catch (eCap) { reject(eCap); return; }
+      try { stream = canvas.captureStream(60); } catch (eCap) {
+        try { stream = canvas.captureStream(30); } catch (eCap2) { reject(eCap2); return; }
+      }
       if (opts.audioTrack) { try { stream.addTrack(opts.audioTrack); } catch (eTrack) {} }
       var mime = pickMime();
       var rec = null;
       try {
-        rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10000000 }) : new MediaRecorder(stream);
+        rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 16000000 }) : new MediaRecorder(stream);
       } catch (eRec) {
         try { rec = new MediaRecorder(stream); } catch (e2) { reject(e2); return; }
       }

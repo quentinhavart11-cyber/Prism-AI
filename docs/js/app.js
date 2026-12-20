@@ -6295,7 +6295,7 @@
   }
   function seedSpriteUrls(p) {
     var out = [];
-    for (var i = 0; i < 5; i++) out.push((p.spriteUrls && p.spriteUrls[i]) || null);
+    for (var i = 0; i < VIDEO_SPRITE_COUNT; i++) out.push((p.spriteUrls && p.spriteUrls[i]) || null);
     return out;
   }
   function persistVideoSprite(id, remoteUrl, idx) {
@@ -6527,13 +6527,14 @@
     mangue: { label: '\ud83e\udd6d Mangue', desc: 'un garçon humanoïde de 12 ans au corps humanoïde musclé, peau orange doré, cheveux bruns avec une feuille verte, grands yeux expressifs, T-shirt jaune et pantalon marine, baskets blanches, rendu 3D semi-réaliste, pas une mangue ronde' },
     pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une fille humanoïde de 12 ans au corps humanoïde élancé, peau vert clair avec de discrètes rayures vert foncé, cheveux noirs avec une feuille de pastèque, grands yeux expressifs, T-shirt vert et short blanc, baskets blanches, rendu 3D semi-réaliste, pas une pastèque ronde' },
     avocat: { label: '\ud83e\udd51 Avocat', desc: 'un garçon humanoïde de 12 ans au corps humanoïde élancé, peau vert amande, cheveux bruns avec une feuille d’avocat, grands yeux expressifs, T-shirt crème et pantalon vert, baskets blanches, rendu 3D semi-réaliste, pas un avocat en forme de poire' },
-    akira: { label: '🍍 Akira', desc: 'un homme humanoïde de 20 ans au corps musclé, peau dorée chaleureuse, cheveux verts foncé en pics pointus façon couronne de feuilles, grands yeux bruns expressifs, sourcils épais, T-shirt blanc légèrement moulant, pantalon noir ample, baskets blanches, chaîne en or épaisse, petite boucle d’oreille, expression confiante et charismatique, rendu 3D semi-réaliste de film d’animation, pas un fruit rond' },
+    akira: { label: '🍍 Akira', desc: 'un homme humanoïde de 20 ans au corps musclé naturaliste, peau dorée texturée et chaleureuse, cheveux verts foncé en pics pointus façon couronne de pineapple, grands yeux bruns expressifs, sourcils épais, T-shirt blanc légèrement moulant, pantalon noir ample, baskets blanches, chaîne en or épaisse, petite boucle d’oreille, expression confiante et charismatique, rendu 3D hyperréaliste de film d’animation, pas un fruit rond, pas une grosse tête cartoon' },
     garcon: { label: '\ud83e\udd32 Garcon 3D', desc: VIDEO_HERO }
   };
-  /* Styles d art : manga anime japonais, 3D cartoon, case de BD coloree. */
+  /* Styles d art : 3D cinéma, manga anime japonais, 3D cartoon, case de BD colorée. */
   var VIDEO_ARTS = {
     manga: { label: '\ud83c\udfa8 Manga', style: 'Illustration anime manga japonaise de qualite cinema, style Ghibli et shonen moderne, traits nets et propres, couleurs lumineuses avec ombres marquees, grands yeux brillants avec reflets, arriere-plans peints tres detaills, lumiere de crepuscule cinematographique, cell shading, poses d’action en keyframes, lignes d’encre dynamiques et effets manga, image verticale TikTok.', sprite: 'Illustration anime manga japonaise haute qualite, traits nets, cell shading propre, grands yeux brillants avec gros reflets, cheveux detaills qui bougent, couleurs saturees, rendu studio d animation japonaise, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
     anime3d: { label: '\ud83e\udd16 3D Cartoon', style: 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, grande profondeur de champ, image verticale TikTok.', sprite: 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
+    hyper3d: { label: '🍍 3D Cinéma', style: 'Rendu 3D hyperréaliste de film d’animation recent, personnages humanoïdes aux proportions musclées et naturalistes, peau texturée, ombres douces, lumière cinématographique, arrière-plan cohérent avec le décor et profondeur de champ cinématographique, couleurs saturées, cadrage vertical 9:16, qualité cinéma, pas de style cartoon à grosse tête.', sprite: 'Rendu 3D hyperréaliste de film d’animation recent, personnage humanoïde ENTIER en pied bien centré, proportions musclées naturalistes, peau texturée, ombres douces, lumière de studio cinématographique, couleurs saturées, visage expressif, personnage ENTIER et pieds visibles, de face, sans décor, sans autres personnages, sans texte, FOND VERT UNI type écran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives.' },
     bd: { label: '\ud83d\udcd6 BD', style: 'Case de bande dessinee franco-belge coloree de haute qualite, encrage net, aplats de couleurs franches, trames subtiles, personnage expressif style ecole de Bruxelles, decor dessine a la main tres detaill, image verticale TikTok.', sprite: 'Case de bande dessinee franco-belge coloree, encrage net, aplats de couleurs franches, personnage expressif entier en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' }
   };
   function currentVideoAnimation() {
@@ -6542,10 +6543,11 @@
     try { return localStorage.getItem('prism-video-animation') === '1'; } catch (eAnimation) { return false; }
   }
   function currentVideoArt() {
+    var saved = '';
+    try { saved = localStorage.getItem('prism-video-art') || ''; } catch (eArtSave) {}
     var on = document.querySelector('#video-arts .fiche-level--on');
-    var k = on ? String(on.getAttribute('data-video-art') || '') : '';
-    if (!VIDEO_ARTS[k]) { try { k = localStorage.getItem('prism-video-art') || 'manga'; } catch (eLa) { k = 'manga'; } }
-    if (!VIDEO_ARTS[k]) k = 'manga';
+    var k = saved && VIDEO_ARTS[saved] ? saved : (on ? String(on.getAttribute('data-video-art') || '') : '');
+    if (!VIDEO_ARTS[k]) k = 'hyper3d';
     return k;
   }
   function artStyleOf(p) {
@@ -6553,10 +6555,11 @@
     return VIDEO_ARTS[k];
   }
   function currentVideoHero() {
+    var saved = '';
+    try { saved = localStorage.getItem('prism-video-hero') || ''; } catch (eHeroSave) {}
     var on = document.querySelector('#video-heroes .fiche-level--on');
-    var k = on ? String(on.getAttribute('data-video-hero') || '') : '';
-    if (!VIDEO_HEROES[k]) { try { k = localStorage.getItem('prism-video-hero') || 'heros'; } catch (eLh) { k = 'heros'; } }
-    if (!VIDEO_HEROES[k]) k = 'heros';
+    var k = saved && VIDEO_HEROES[saved] ? saved : (on ? String(on.getAttribute('data-video-hero') || '') : '');
+    if (!VIDEO_HEROES[k]) k = 'akira';
     return k;
   }
   function videoCharacterOf(p) {
@@ -6584,6 +6587,7 @@
     for (var k = 0; k < source.length; k++) hash = (hash * 31 + source.charCodeAt(k)) % 1000000007;
     return hash + 1;
   }
+  var VIDEO_SPRITE_COUNT = 7;
   var VIDEO_POSES = [
     'bras levés vers le ciel, expression de victoire',
     'main sur la bouche, expression choquée',
@@ -6624,11 +6628,13 @@
       'Pose de dialogue : bouche GRANDE OUVERTE en train de crier une replique, expression tres vivante, un bras pointe vers l avant.',
       'Pose de surprise : yeux tres ecarquilles, bouche ouverte en O, les deux bras releves vers le haut, corps en arriere.',
       'Pose d action : poing leve vers le ciel, corps lance vers l avant, expression de determination totale.',
-      'Pose triste : epaules basses, tete inclinee vers le sol, bras le long du corps, regard humide.'
+      'Pose triste : epaules basses, tete inclinee vers le sol, bras le long du corps, regard humide.',
+      'Pose de danse : genoux fléchis, hanches décalées, un bras levé et l’autre tendu, sourire confiant, mouvement de danseur professionnel.',
+      'Pose de danse inversée : corps en rotation, bras croisés en contre-poids, regard vers la caméra, énergie et fluidité de chorégraphie.'
     ];
     var anchor = continuity ? ' CHARACTER SHEET STRICT : même visage, même tenue, mêmes proportions et mêmes couleurs que le personnage de toutes les scènes.' : ' Garde exactement le même personnage pour toutes les poses.';
     var humanoid = p && p.hero ? ' CORPS HUMANOÏDE COMPLET, PROPORTIONS HUMAINES, PAS UNE BOULE DE FRUIT.' : '';
-    return hero + '. ' + base + ' ' + poses[poseIdx % 5] + humanoid + anchor;
+    return hero + '. ' + base + ' ' + poses[poseIdx % VIDEO_SPRITE_COUNT] + humanoid + anchor;
   }
 
   /* Poses du personnage generees EN PREMIER : le vrai heros IA apparait des les premieres secondes. */
@@ -6637,7 +6643,7 @@
     if (!p) return;
     var spriteUrls = spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p));
     var sTodo = [];
-    for (var sp = 0; sp < 5; sp++) { if (!spriteUrls[sp]) sTodo.push(sp); }
+    for (var sp = 0; sp < VIDEO_SPRITE_COUNT; sp++) { if (!spriteUrls[sp]) sTodo.push(sp); }
     if (!sTodo.length) return;
     if (status) { status.classList.remove('hidden'); status.textContent = '\ud83c\udfad Poses du personnage \u2014 0/' + sTodo.length + '\u2026'; }
     var sDone = 0;
@@ -6657,7 +6663,7 @@
       if (videoViewer.project && videoViewer.project.id === id) {
         var sArr = videoViewer.spriteImages;
         if (!Array.isArray(sArr)) sArr = [];
-        while (sArr.length < 5) sArr.push(null);
+        while (sArr.length < VIDEO_SPRITE_COUNT) sArr.push(null);
         sArr[spIdx] = videoApi().loadImages([spriteUrls[spIdx]])[0];
         videoViewer.spriteImages = sArr;
         if (videoApi() && typeof videoApi().setCharacterSprites === 'function') videoApi().setCharacterSprites(videoViewer.spriteImages);
@@ -7767,6 +7773,29 @@
       videoVoiceBtn.classList.toggle('chip--selected', videoVoiceOn);
       videoVoiceBtn.textContent = videoVoiceOn ? '🔊 Voix : activée' : '🔊 Voix : désactivée';
       if (!videoVoiceOn) { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eVsp) {} }
+    });
+    var savedVideoHero = '';
+    var savedVideoArt = '';
+    try {
+      savedVideoHero = localStorage.getItem('prism-video-hero') || '';
+      savedVideoArt = localStorage.getItem('prism-video-art') || '';
+    } catch (eVideoPref) {}
+    if (savedVideoHero && VIDEO_HEROES[savedVideoHero]) {
+      var heroPrefChips = document.querySelectorAll('#video-heroes [data-video-hero]');
+      for (var hp = 0; hp < heroPrefChips.length; hp++) heroPrefChips[hp].classList.toggle('fiche-level--on', heroPrefChips[hp].getAttribute('data-video-hero') === savedVideoHero);
+    }
+    if (savedVideoArt && VIDEO_ARTS[savedVideoArt]) {
+      var artPrefChips = document.querySelectorAll('#video-arts [data-video-art]');
+      for (var ap = 0; ap < artPrefChips.length; ap++) artPrefChips[ap].classList.toggle('fiche-level--on', artPrefChips[ap].getAttribute('data-video-art') === savedVideoArt);
+    }
+    var videoArtsEl = $('video-arts');
+    if (videoArtsEl) videoArtsEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-video-art]');
+      if (!b) return;
+      var chipsA = videoArtsEl.querySelectorAll('.fiche-level');
+      for (var ca = 0; ca < chipsA.length; ca++) chipsA[ca].classList.remove('fiche-level--on');
+      b.classList.add('fiche-level--on');
+      try { localStorage.setItem('prism-video-art', b.getAttribute('data-video-art')); } catch (eArtStore) {}
     });
     var videoHeroesEl = $('video-heroes');
     if (videoHeroesEl) videoHeroesEl.addEventListener('click', function (e) {
