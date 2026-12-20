@@ -616,6 +616,7 @@
       state.activeId = null;
       showView('studio');
       renderCreations();
+      renderVideosList();
     } else if (hash === '#/revisions') {
       state.activeId = null;
       showView('revisions');
@@ -3453,6 +3454,7 @@
       var go = e.target.closest('#btn-fiche-photos-go');
       if (go) runFicheScan();
     });
+    bindVideoForm();
     var planBtn = $('btn-revision-plan');
     if (planBtn) planBtn.addEventListener('click', buildRevisionPlan);
     var undoBtn = $('btn-undo-fiche');
@@ -5824,6 +5826,461 @@
     }
     status.innerHTML = '<div class="expose-eval-list">' + html + '</div>';
     status.classList.remove('hidden');
+  }
+
+  /* ---------- Vidéos TikTok ---------- */
+
+  var VIDEOS_KEY = 'prismVideos';
+  var VIDEO_STYLES = {
+    histoire: 'une histoire à suspense à la première personne (je…) qui se vit comme le début d une série virale',
+    top: 'un compte à rebours Top 3 des faits les plus incroyables sur le sujet, avec des chiffres énormes mis en avant',
+    astuce: 'une astuce qui change tout, gardée secrète jusqu à la fin pour que tout le monde regarde jusqu au bout',
+    mythe: 'tout le monde croit une chose, mais la réalité est choquante : la révélation tombe à la fin'
+  };
+  var videoBusy = false;
+  var videoImgsBusy = false;
+  var videoImgsOn = true;
+  var videoVoiceOn = true;
+  var videoViewer = { project: null, images: [], playing: false, exporting: false, stopFn: null };
+  var videoCache = {};
+
+  function videoApi() {
+    return (typeof window !== 'undefined' && window.PrismVideos) ? window.PrismVideos : null;
+  }
+
+  function loadVideos() {
+    try {
+      var raw = localStorage.getItem(VIDEOS_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (eLoad) { return []; }
+  }
+  function saveVideos(list) {
+    var safe = Array.isArray(list) ? list.slice(0, 20) : [];
+    try { localStorage.setItem(VIDEOS_KEY, JSON.stringify(safe)); } catch (eSave) {}
+  }
+  function videoById(id) {
+    var list = loadVideos();
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) return list[i]; }
+    return null;
+  }
+  function currentVideoStyle() {
+    var on = document.querySelector('#video-styles .fiche-level--on');
+    var s = on ? on.getAttribute('data-video-style') : 'histoire';
+    return VIDEO_STYLES[s] ? s : 'histoire';
+  }
+  function currentVideoSeconds() {
+    var on = document.querySelector('#video-durations .fiche-level--on');
+    var n = on ? parseInt(on.getAttribute('data-video-duration'), 10) : 30;
+    return n === 15 ? 15 : 30;
+  }
+
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok à des millions de vues (histoires animées virales). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description fixe et courte des personnages et du décor, réutilisée pour générer TOUTES les images dans le même style","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots percutants en majuscules avec chiffres et mots-clés","say":"narration voix off de 1 à 2 phrases qui fait avancer l histoire","img":"description visuelle de la scène en français : décor, personnages, action, émotion, lumière"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : la PREMIÈRE scène est un hook qui stoppe le scroll en 3 secondes (question choc, situation impossible, chiffre énorme) ; tension croissante entre les scènes ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes ; texte à l écran très court et percutant ; français naturel sans aucune faute.';
+
+  async function generateVideoProject() {
+    if (videoBusy) return;
+    var topicEl = $('video-topic');
+    var topic = topicEl ? topicEl.value.trim() : '';
+    if (!topic) { toast('Écris le sujet de ta vidéo.'); return; }
+    videoBusy = true;
+    var btn = $('btn-video-generate');
+    var status = $('video-status');
+    var style = currentVideoStyle();
+    var seconds = currentVideoSeconds();
+    if (btn) btn.disabled = true;
+    if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit ton histoire virale… (15 à 40 s)'; }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: VIDEO_SYSTEM },
+          { role: 'user', content: 'Sujet : ' + topic + '\nStyle : ' + VIDEO_STYLES[style] + '\nDurée : ' + seconds + ' secondes\n\nÉcris cette vidéo TikTok.' }
+        ],
+        temperature: 0.8,
+        signal: null,
+        onDelta: function (chunk) { out += chunk; }
+      });
+    } catch (eVid) {
+      videoBusy = false;
+      if (btn) btn.disabled = false;
+      if (status) status.classList.add('hidden');
+      toast('⚠️ Le moteur gratuit n\u2019a pas répondu — réessaie dans ~30 secondes.');
+      return;
+    }
+    videoBusy = false;
+    if (btn) btn.disabled = false;
+    if (status) status.classList.add('hidden');
+    var parsed = null;
+    try {
+      var pi = out.indexOf('{');
+      var pj = out.lastIndexOf('}');
+      if (pi !== -1 && pj > pi) parsed = JSON.parse(out.slice(pi, pj + 1));
+    } catch (eJson) { parsed = null; }
+    var scenes = [];
+    if (parsed && parsed.scenes && parsed.scenes.length) {
+      for (var i = 0; i < parsed.scenes.length && scenes.length < 8; i++) {
+        var sc = parsed.scenes[i] || {};
+        var text = String(sc.text || '').trim();
+        var say = String(sc.say || '').trim();
+        var imgD = String(sc.img || '').trim();
+        if (text && say) scenes.push({ text: text, say: say, img: imgD });
+      }
+    }
+    if (scenes.length < 3) { toast('⚠️ Script raté — réessaie.'); return; }
+    var hashtags = [];
+    if (parsed && Array.isArray(parsed.hashtags)) {
+      for (var h = 0; h < parsed.hashtags.length && hashtags.length < 8; h++) {
+        var tag = String(parsed.hashtags[h] || '').replace(/\s+/g, '');
+        if (!tag) continue;
+        if (tag.charAt(0) !== '#') tag = '#' + tag;
+        hashtags.push(tag);
+      }
+    }
+    var project = {
+      id: 'v' + Date.now().toString(36),
+      topic: topic,
+      style: style,
+      seconds: seconds,
+      title: String(parsed && parsed.title ? parsed.title : topic).slice(0, 60),
+      character: String(parsed && parsed.character ? parsed.character : ''),
+      scenes: scenes,
+      caption: String(parsed && parsed.caption ? parsed.caption : topic).slice(0, 200),
+      hashtags: hashtags,
+      createdAt: Date.now()
+    };
+    var list = loadVideos();
+    list.unshift(project);
+    saveVideos(list);
+    videoCache[project.id] = [];
+    for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);
+    if (topicEl) topicEl.value = '';
+    renderVideosList();
+    openVideoViewer(project.id);
+    buzz(8);
+    toast('🎬 Histoire prête !');
+    if (videoImgsOn) await generateVideoImages(project.id);
+  }
+
+  function buildVideoImagePrompt(p, i) {
+    var style = 'Rendu 3D animé type film d animation moderne, personnages cartoon expressifs, éclairage cinématographique, image verticale.';
+    var who = p.character ? ' Personnages et décor fixes : ' + p.character + '.' : '';
+    var scene = (p.scenes[i] && p.scenes[i].img) ? p.scenes[i].img : p.topic;
+    return style + who + ' Scène ' + (i + 1) + ' : ' + scene;
+  }
+
+  async function generateVideoImages(id) {
+    if (videoImgsBusy) return;
+    var p = videoById(id);
+    if (!p) return;
+    if (!I || typeof I.generateImage !== 'function') { toast('⚠️ Génération d images indisponible ici.'); return; }
+    videoImgsBusy = true;
+    var status = $('video-status');
+    var urls = videoCache[id] || (videoCache[id] = p.scenes.map(function () { return null; }));
+    for (var i = 0; i < p.scenes.length; i++) {
+      if (urls[i]) continue;
+      if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Image ' + (i + 1) + '/' + p.scenes.length + ' en cours… (~45 s par image, garde l app ouverte)'; }
+      try {
+        var res = await I.generateImage(buildVideoImagePrompt(p, i), { width: 720, height: 1280 });
+        urls[i] = res.objectUrl || res.url;
+        if (videoViewer.project && videoViewer.project.id === id) {
+          videoViewer.images[i] = videoApi().loadImages([urls[i]])[0];
+          paintVideoPoster();
+          renderVideoScenes();
+        }
+      } catch (eImg) { /* scène sans image : fond coloré élégant */ }
+    }
+    videoImgsBusy = false;
+    if (status) status.classList.add('hidden');
+    if (videoViewer.project && videoViewer.project.id === id) {
+      paintVideoPoster();
+      renderVideoScenes();
+    }
+    toast('🎨 Images prêtes !');
+  }
+
+  async function regenerateVideoSceneImage(sceneIdx) {
+    var p = videoViewer.project;
+    if (!p) return;
+    if (!I || typeof I.generateImage !== 'function') { toast('⚠️ Génération d images indisponible ici.'); return; }
+    if (videoImgsBusy) { toast('⏳ Des images sont déjà en cours — patiente un instant.'); return; }
+    videoImgsBusy = true;
+    var status = $('video-status');
+    if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Nouvelle image pour la scène ' + (sceneIdx + 1) + '… (~45 s)'; }
+    var urls = videoCache[p.id] || (videoCache[p.id] = p.scenes.map(function () { return null; }));
+    try {
+      var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { width: 720, height: 1280 });
+      urls[sceneIdx] = res.objectUrl || res.url;
+      if (videoViewer.project && videoViewer.project.id === p.id) {
+        videoViewer.images[sceneIdx] = videoApi().loadImages([urls[sceneIdx]])[0];
+        paintVideoPoster();
+        renderVideoScenes();
+      }
+      toast('🎨 Image régénérée !');
+    } catch (eImg) { toast('⚠️ Image ratée — réessaie dans ~45 s.'); }
+    videoImgsBusy = false;
+    if (status) status.classList.add('hidden');
+  }
+
+  function openVideoViewer(id) {
+    var p = videoById(id);
+    if (!p) return;
+    stopVideoPlay();
+    videoViewer.project = p;
+    var urls = videoCache[id] || (videoCache[id] = p.scenes.map(function () { return null; }));
+    var V = videoApi();
+    videoViewer.images = V ? V.loadImages(urls) : [];
+    renderVideoViewer();
+    var box = $('video-viewer');
+    try { if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScr) {}
+  }
+
+  function renderVideoViewer() {
+    var box = $('video-viewer');
+    var p = videoViewer.project;
+    if (!box || !p) return;
+    box.classList.remove('hidden');
+    box.innerHTML =
+      '<div class="video-stage"><canvas id="video-canvas" width="720" height="1280" role="img" aria-label="Aperçu de la vidéo"></canvas></div>' +
+      '<div class="fiche-card-actions">' +
+      '<button class="chip" type="button" data-vact="play" id="btn-video-play">▶️ Aperçu</button>' +
+      '<button class="chip" type="button" data-vact="export">⬇️ Enregistrer / Partager</button>' +
+      '<button class="chip" type="button" data-vact="copy">📋 Légende + hashtags</button>' +
+      '<button class="chip" type="button" data-vact="close">✖ Fermer</button>' +
+      '</div>' +
+      '<div id="video-scenes" class="video-scenes"></div>' +
+      '<div class="video-caption"><strong>' + H.escapeHtml(p.caption || '') + '</strong>' + (p.hashtags && p.hashtags.length ? ' <span class="video-tags">' + H.escapeHtml(p.hashtags.join(' ')) + '</span>' : '') + '</div>';
+    renderVideoScenes();
+    paintVideoPoster();
+  }
+
+  function renderVideoScenes() {
+    var box = $('video-scenes');
+    var p = videoViewer.project;
+    if (!box || !p) return;
+    var urls = videoCache[p.id] || [];
+    var html = '';
+    for (var i = 0; i < p.scenes.length; i++) {
+      var has = urls[i] ? '✅ image prête' : (videoImgsOn ? '🎨 image en attente' : '🖼️ fond coloré');
+      html += '<div class="video-scene"><div class="video-scene-head"><span class="video-scene-num">Scène ' + (i + 1) + '</span><span class="video-scene-img">' + has + '</span>' +
+        (urls[i] ? '' : '<button class="chip video-scene-regen" type="button" data-vact="regen-img" data-scene="' + i + '" aria-label="Régénérer l image de cette scène">🎨</button>') + '</div>' +
+        '<div class="video-scene-text">' + H.escapeHtml(p.scenes[i].text) + '</div>' +
+        '<div class="video-scene-say">' + H.escapeHtml(p.scenes[i].say) + '</div></div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function paintVideoPoster() {
+    var V = videoApi();
+    var canvas = $('video-canvas');
+    var p = videoViewer.project;
+    if (!V || !canvas || !p || videoViewer.playing) return;
+    var ctx = canvas.getContext('2d');
+    V.drawFrame(ctx, p, 1, videoViewer.images);
+  }
+
+  function paintPlayBtn() {
+    var btn = $('btn-video-play');
+    if (btn) btn.textContent = videoViewer.playing ? '⏸ Stop' : '▶️ Aperçu';
+  }
+
+  function stopVideoPlay() {
+    if (videoViewer.stopFn) { try { videoViewer.stopFn(); } catch (eStop) {} }
+    videoViewer.stopFn = null;
+    videoViewer.playing = false;
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
+    paintPlayBtn();
+  }
+
+  function speakVideoScene(i) {
+    try {
+      if (!videoVoiceOn || !window.speechSynthesis) return;
+      var p = videoViewer.project;
+      var s = p && p.scenes ? p.scenes[i] : null;
+      if (!s || !s.say) return;
+      var u = new SpeechSynthesisUtterance(s.say);
+      u.lang = 'fr-FR';
+      u.rate = 1.05;
+      speechSynthesis.speak(u);
+    } catch (eSpeak) {}
+  }
+
+  function highlightVideoScene(i) {
+    var box = $('video-scenes');
+    if (!box) return;
+    var items = box.querySelectorAll('.video-scene');
+    for (var k = 0; k < items.length; k++) items[k].classList.toggle('video-scene--on', k === i);
+  }
+
+  function playVideoProject() {
+    var V = videoApi();
+    var canvas = $('video-canvas');
+    var p = videoViewer.project;
+    if (!V || !canvas || !p) return;
+    if (videoViewer.playing) { stopVideoPlay(); return; }
+    if (videoViewer.exporting) { toast('⏳ Export en cours — patiente…'); return; }
+    videoViewer.playing = true;
+    paintPlayBtn();
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
+    videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
+      onScene: function (i) { speakVideoScene(i); highlightVideoScene(i); },
+      onDone: function () { videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); }
+    });
+  }
+
+  async function exportVideoProject() {
+    var V = videoApi();
+    var p = videoViewer.project;
+    if (!V || !p) return;
+    if (videoViewer.exporting) { toast('⏳ Export déjà en cours…'); return; }
+    if (videoViewer.playing) stopVideoPlay();
+    videoViewer.exporting = true;
+    var status = $('video-status');
+    var slug = String(p.title || p.topic).toLowerCase().replace(/[^a-z0-9\u00c0-\u017f]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'video';
+    if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Enregistrement… (' + Math.round(V.totalDuration(p) / 1000) + ' s, garde l écran allumé)'; }
+    try {
+      var canvas = document.createElement('canvas');
+      canvas.width = V.WIDTH;
+      canvas.height = V.HEIGHT;
+      var blob = await V.record(canvas, p, videoViewer.images, {
+        onProgress: function (pc) { if (status) status.textContent = '🎬 Enregistrement… ' + pc + '%'; }
+      });
+      var ext = (blob.type && blob.type.indexOf('mp4') !== -1) ? 'mp4' : 'webm';
+      var file = null;
+      try { file = new File([blob], 'prism-' + slug + '.' + ext, { type: blob.type || 'video/webm' }); } catch (eFile) { file = null; }
+      var shared = false;
+      if (file && navigator.share && navigator.canShare) {
+        try {
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: p.title || 'Ma vidéo Prism' });
+            shared = true;
+            toast('📤 Vidéo partagée ! Publie-la sur TikTok.');
+          }
+        } catch (eShare) { shared = false; }
+      }
+      if (!shared) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'prism-' + slug + '.' + ext;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 8000);
+        toast('🎬 Vidéo enregistrée ! Importe-la dans TikTok.');
+      }
+    } catch (eExp) {
+      toast('⚠️ Export impossible sur ce navigateur — essaie depuis Chrome.');
+    }
+    videoViewer.exporting = false;
+    if (status) status.classList.add('hidden');
+  }
+
+  function copyVideoCaption() {
+    var p = videoViewer.project;
+    if (!p) return;
+    var text = (p.caption || '') + (p.hashtags && p.hashtags.length ? '\n\n' + p.hashtags.join(' ') : '');
+    copyFicheText(text);
+    toast('📋 Légende + hashtags copiés !');
+  }
+
+  function renderVideosList() {
+    var list = loadVideos();
+    var badge = $('videos-count');
+    if (badge) badge.textContent = list.length + (list.length > 1 ? ' vidéos' : ' vidéo');
+    var box = $('videos-list');
+    if (!box) return;
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      html += '<div class="fiche-card" data-video-id="' + H.escapeHtml(v.id) + '">' +
+        '<strong>🎬 ' + H.escapeHtml(v.title || v.topic) + '</strong>' +
+        '<small>' + (v.scenes ? v.scenes.length : '?') + ' scènes · ' + (v.seconds || 30) + ' s</small>' +
+        '<div class="fiche-card-actions">' +
+        '<button class="chip" type="button" data-vact="open">▶️ Ouvrir</button>' +
+        '<button class="chip" type="button" data-vact="del">🗑️</button>' +
+        '</div></div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function deleteVideo(id) {
+    var list = loadVideos();
+    var next = [];
+    for (var i = 0; i < list.length; i++) { if (list[i].id !== id) next.push(list[i]); }
+    saveVideos(next);
+    delete videoCache[id];
+    if (videoViewer.project && videoViewer.project.id === id) {
+      stopVideoPlay();
+      videoViewer.project = null;
+      var box = $('video-viewer');
+      if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+    }
+    renderVideosList();
+    toast('🗑️ Vidéo supprimée.');
+  }
+
+  function bindVideoActions() {
+    var zones = [$('video-viewer'), $('videos-list')];
+    for (var z = 0; z < zones.length; z++) {
+      if (!zones[z]) continue;
+      zones[z].addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('[data-vact]') : null;
+        if (!btn) return;
+        var act = btn.getAttribute('data-vact');
+        var card = btn.closest('[data-video-id]');
+        var id = card ? card.getAttribute('data-video-id') : (videoViewer.project ? videoViewer.project.id : null);
+        if (act === 'open') { openVideoViewer(id); }
+        else if (act === 'del') { deleteVideo(id); }
+        else if (act === 'play') { playVideoProject(); }
+        else if (act === 'export') { exportVideoProject(); }
+        else if (act === 'copy') { copyVideoCaption(); }
+        else if (act === 'regen-img') { var scn = parseInt(btn.getAttribute('data-scene'), 10); if (!isNaN(scn)) regenerateVideoSceneImage(scn); }
+        else if (act === 'close') {
+          stopVideoPlay();
+          videoViewer.project = null;
+          var viewerBox = $('video-viewer');
+          if (viewerBox) { viewerBox.classList.add('hidden'); viewerBox.innerHTML = ''; }
+        }
+      });
+    }
+  }
+
+  function bindVideoForm() {
+    var videoGenBtn = $('btn-video-generate');
+    if (videoGenBtn) videoGenBtn.addEventListener('click', generateVideoProject);
+    var videoStyles = $('video-styles');
+    if (videoStyles) videoStyles.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-video-style]');
+      if (!b) return;
+      var chips = videoStyles.querySelectorAll('.fiche-level');
+      for (var c = 0; c < chips.length; c++) chips[c].classList.remove('fiche-level--on');
+      b.classList.add('fiche-level--on');
+    });
+    var videoDurations = $('video-durations');
+    if (videoDurations) videoDurations.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-video-duration]');
+      if (!b) return;
+      var chips = videoDurations.querySelectorAll('.fiche-level');
+      for (var c2 = 0; c2 < chips.length; c2++) chips[c2].classList.remove('fiche-level--on');
+      b.classList.add('fiche-level--on');
+    });
+    var videoImgsBtn = $('btn-video-imgs');
+    if (videoImgsBtn) videoImgsBtn.addEventListener('click', function () {
+      videoImgsOn = !videoImgsOn;
+      videoImgsBtn.classList.toggle('chip--selected', videoImgsOn);
+      videoImgsBtn.textContent = videoImgsOn ? '🎨 Images IA : activées' : '🎨 Images IA : désactivées';
+    });
+    var videoVoiceBtn = $('btn-video-voice');
+    if (videoVoiceBtn) videoVoiceBtn.addEventListener('click', function () {
+      videoVoiceOn = !videoVoiceOn;
+      videoVoiceBtn.classList.toggle('chip--selected', videoVoiceOn);
+      videoVoiceBtn.textContent = videoVoiceOn ? '🔊 Voix : activée' : '🔊 Voix : désactivée';
+      if (!videoVoiceOn) { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eVsp) {} }
+    });
+    bindVideoActions();
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && videoViewer.playing) stopVideoPlay();
+    });
   }
 
   function exportAllFichesMd() {
