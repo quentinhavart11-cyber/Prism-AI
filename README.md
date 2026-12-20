@@ -23,6 +23,8 @@
 - Bible de continuité commune : même héros, décor, accessoires, lumière et palette sur toutes les images, les poses et les parties suivantes.
 - Graines de génération stables, légendes avec appel à l’action et hashtags pertinents pour faciliter le partage.
 - Hook de 1,8 s, durée totale respectée et transitions animées synchronisées avec la narration.
+- Profils de voix narrateur, héros, mystère et science, avec audios de scène synchronisés à l’aperçu et à l’export.
+- Héros fruits convertis en personnages humanoïdes, avec leurs couleurs et leurs feuilles caractéristiques.
 
 ### Confort & personnalisation
 - **4 thèmes** : 🔥 Braise, 🌊 Océan, 🌲 Forêt, 🌸 Rose

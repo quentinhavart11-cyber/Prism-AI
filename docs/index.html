@@ -479,7 +479,13 @@
           <button class="chip" id="btn-video-surprise" type="button">🎲 Histoire surprise</button>
         </div>
         <div class="fiche-photo-row" id="video-voice-row">
-          <select id="video-voice" class="video-voice-select" aria-label="Voix de la narration"></select>
+          <select id="video-voice-profile" class="video-voice-select" aria-label="Style de voix de la narration">
+            <option value="narrateur">Narrateur chaud</option>
+            <option value="hero">Héros énergique</option>
+            <option value="mystere">Mystère</option>
+            <option value="science">Science claire</option>
+          </select>
+          <select id="video-voice" class="video-voice-select" aria-label="Voix du système"></select>
           <button class="chip" id="btn-video-voice-test" type="button">🎧 Tester la voix</button>
         </div>
         <button class="btn-primary" id="btn-video-generate" type="button">🎬 Créer ma vidéo</button>

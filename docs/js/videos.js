@@ -763,8 +763,9 @@ function sceneEmotion(s) {
   function drawFruitCharacter(ctx, si, inScene, s, o) {
     var S = o.S;
     var th = o.th;
-    var headR = o.headR;
-    var bx = 0, by = -S * 0.52, brx = S * 0.30, bry = S * 0.42;
+    var headR = S * 0.26;
+    var headY = -S * 1.00;
+    var bx = 0, by = -S * 0.48, brx = S * 0.20, bry = S * 0.30;
     ctx.save();
     ctx.translate(o.cx, o.feetY);
     ctx.rotate(o.lean);
@@ -772,10 +773,10 @@ function sceneEmotion(s) {
     ctx.globalAlpha = o.enter;
 
     /* jambes courtes + baskets */
-    ctx.fillStyle = '#4a3527';
+    ctx.fillStyle = th.c3;
     var legSwing = o.act === 'courir' ? Math.sin(inScene / 90) * S * 0.06 : 0;
-    ell(ctx, -S * 0.10 + legSwing, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
-    ell(ctx, S * 0.10 - legSwing, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
+    ell(ctx, -S * 0.10 + legSwing, -S * 0.14, S * 0.075, S * 0.20); ctx.fill();
+    ell(ctx, S * 0.10 - legSwing, -S * 0.14, S * 0.075, S * 0.20); ctx.fill();
     ctx.fillStyle = '#f5f5f2';
     ell(ctx, -S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
     ell(ctx, S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
@@ -833,7 +834,7 @@ function sceneEmotion(s) {
 
     /* tige + feuilles au sommet, qui suivent le mouvement */
     ctx.save();
-    ctx.translate(0, by - bry * 0.94);
+    ctx.translate(0, headY - headR * 0.90);
     ctx.rotate(o.hairSway);
     ctx.strokeStyle = '#6b4a2f';
     ctx.lineWidth = S * 0.035;
@@ -895,14 +896,22 @@ function sceneEmotion(s) {
       ctx.moveTo(exx, eyy);
       ctx.lineTo(hxx, hyy);
       ctx.stroke();
-      ctx.fillStyle = th.hand;
+      ctx.fillStyle = th.a;
       ell(ctx, hxx, hyy, S * 0.052, S * 0.052); ctx.fill();
     }
 
-    /* visage directement sur le fruit, facon AI Fruit Story */
+    /* visage humanoïde */
     ctx.save();
-    ctx.translate(0, by - bry * 0.10);
+    ctx.translate(0, headY);
     ctx.rotate(o.headTilt * 0.6);
+    ctx.fillStyle = th.a;
+    ctx.beginPath();
+    if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 0, headR, headR * 1.05, 0, 0, Math.PI * 2);
+    else ctx.arc(0, 0, headR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = th.b;
+    ell(ctx, -headR * 0.98, 0, headR * 0.12, headR * 0.18); ctx.fill();
+    ell(ctx, headR * 0.98, 0, headR * 0.12, headR * 0.18); ctx.fill();
 
     /* sourcils expressifs selon l emotion */
     var browY = -headR * 0.50;

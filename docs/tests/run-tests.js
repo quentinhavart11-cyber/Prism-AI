@@ -3400,7 +3400,7 @@ test('v197 : heros IA en priorite + detourage pro + fruit de secours qualite stu
   assert.ok(vid.includes('anti-halo vert') && vid.includes('px[q + 3] = 190'), 'detaillage pro : plus de halo vert, bords adoucis');
   assert.ok(vid.split('function drawFruitCharacter').length - 1 === 1, 'personnage fruit de secours redessine (sans doublon)');
   assert.ok(vid.includes('graines dorees') && vid.includes('calice de feuilles') && vid.includes('rayures vert fonce'), 'details de fruits : fraise, pasteque');
-  assert.ok(vid.includes('visage directement sur le fruit') && vid.includes('bras avec coudes'), 'facon AI Fruit Story : visage sur le fruit + bras animes');
+  assert.ok(vid.includes('visage humanoïde') && vid.includes('bras avec coudes'), 'personnage humanoïde : tête distincte + bras animes');
   assert.ok(vid.includes('sourcils expressifs selon l emotion') && vid.includes('double reflet'), 'visage expressif : sourcils + yeux brillants');
   assert.ok(vid.split("hi: '").length - 1 >= 4, 'reflet de lumiere pour chaque fruit');
   assert.ok(vid.includes('drawFruitCharacter(ctx, si, inScene, s, {'), 'mode fruit branche dans le moteur');
@@ -3486,7 +3486,7 @@ test('v201 : voix par scene synchronisee + poussiere d action + images plus rapi
   assert.ok(app.split('function fetchSceneAudioBlob').length - 1 === 1 && app.split('function preloadSceneAudio').length - 1 === 1, 'voix par scene : fetch + preload dedies (sans doublon)');
   assert.ok(app.split('function playSceneAudio').length - 1 === 1 && app.includes('if (playSceneAudio(i)) return;'), 'lecture : voix de scene jouee au bon moment');
   assert.ok(app.includes('var sceneAudioCache') && app.includes('videoViewer.sceneAudio.pause()'), 'cache et arret de la voix de scene');
-  assert.ok(app.includes('var sceneReady') && app.includes('if (!sceneReady) loadNarrationAudio(p)'), 'audio histoire complete en secours seulement');
+  assert.ok(app.includes('var sceneReady') && app.includes('if (!sceneReady && (!p.sceneDurations || !p.sceneDurations.length)) loadNarrationAudio(p)'), 'narration complete reservee aux anciennes videos');
   assert.ok(app.includes('preloadSceneAudio(p); } catch (ePsa)') && app.split('preloadSceneAudio(project)').length - 1 === 2, 'voix par scene prechargee a l ouverture + a la creation');
   assert.ok(app.includes("fetchAudioForText(s && s.say ? s.say : '', 1200)"), 'voix de scene : seuil adapté aux phrases courtes');
   assert.ok(vid.includes('nuage de poussiere a l atterrissage') && vid.includes('poussiere sous les pieds'), 'poussiere d action : saut + course');
@@ -3651,6 +3651,44 @@ test('v205 : le rendu suit le nouveau timing et les poses se fondent', () => {
       { text: 'LA SUITE', say: 'Maintenant, je comprends.', img: '' }
     ]
   }, 1800, []);
+});
+
+test('v206 : les profils de voix sont intégrés et les audios de scène sont mixés au bon temps', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(app.includes('VIDEO_VOICE_PROFILES'));
+  assert.ok(app.includes("narrateur: { ai: 'onyx'") && app.includes("hero: { ai: 'nova'"));
+  assert.ok(app.includes("mystere: { ai: 'coral'") && app.includes("science: { ai: 'sage'"));
+  assert.ok(app.includes('prism-video-voice-profile') && app.includes('resetVideoVoiceAudio'));
+  assert.ok(app.includes('profileVoice') && app.includes('narrSceneNodes'));
+  assert.ok(app.includes('V.sceneStart(p, narrIdx)'));
+  assert.ok(html.includes('id="video-voice-profile"') && html.includes('id="video-voice"'));
+});
+
+test('v206 : les héros fruits sont humanoïdes dans les prompts et le fallback', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const vid = fs.readFileSync(path.join(__dirname, '..', 'js', 'videos.js'), 'utf8');
+  assert.ok(app.includes('pas une fraise ronde') && app.includes('pas une mangue ronde'));
+  assert.ok(app.includes('pas une pastèque ronde') && app.includes('pas un avocat en forme de poire'));
+  assert.ok(app.includes('CORPS HUMANOÏDE COMPLET'));
+  assert.ok(vid.includes('var headY = -S * 1.00') && vid.includes('ctx.translate(0, headY)'));
+  assert.ok(vid.includes('var headR = S * 0.26') && vid.includes('ctx.fillStyle = th.c3'));
+  const V = require(path.join(__dirname, '..', 'js', 'videos.js'));
+  const gradient = { addColorStop() {} };
+  const ctx = new Proxy({
+    measureText: (value) => ({ width: String(value).length * 12 }),
+    createLinearGradient: () => gradient,
+    createRadialGradient: () => gradient
+  }, {
+    get(target, prop) { return prop in target ? target[prop] : function () {}; },
+    set(target, prop, value) { target[prop] = value; return true; }
+  });
+  for (const hero of ['fraise', 'mangue', 'pasteque', 'avocat', 'akira']) {
+    V.setHeroKey(hero);
+    V.drawFrame(ctx, { title: hero, scenes: [{ text: 'HÉROS', say: 'Je suis humanoïde.', img: '' }] }, 0, []);
+  }
 });
 
 console.log('\n========================================');
