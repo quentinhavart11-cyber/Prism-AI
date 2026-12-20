@@ -403,7 +403,139 @@
     ctx.restore();
   }
 
-    /* Camera vivante : balancement organique permanent (jamais fige). */
+    /* Personnage anime temps reel : respirant, clignant, bouche synchronisee
+     sur la narration. Present dans CHAQUE scene, devant les decors IA. */
+  function ell(ctx, x, y, rx, ry) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, ry / Math.max(1, rx));
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1, rx), 0, Math.PI * 2);
+    ctx.restore();
+  }
+  function drawCharacter(ctx, si, inScene, s) {
+    var S = WIDTH * 0.36;
+    var bob = Math.sin(inScene / 300 + si) * S * 0.02;
+    var lean = Math.sin(inScene / 640 + si * 1.3) * 0.045;
+    var cx = WIDTH * 0.5 + Math.sin(inScene / 1100 + si * 0.8) * S * 0.06;
+    var feetY = HEIGHT * 0.70 + bob;
+    var headR = S * 0.34;
+    var headY = feetY - S * 0.98;
+    var blink = (inScene % 3200) < 130;
+    var words = String((s && s.say) || '').split(' ').filter(function (w) { return w; });
+    var speaking = words.length > 0;
+    var wordLen = speaking ? SCENE_MS / words.length : SCENE_MS;
+    var wIdx = Math.min(words.length - 1, Math.floor(inScene / wordLen));
+    var wPos = speaking ? (inScene - wIdx * wordLen) / wordLen : 0;
+    var mouth = speaking ? (wPos < 0.85 ? 0.25 + 0.75 * Math.abs(Math.sin(inScene / 95 + wIdx)) : 0.12) : 0.08;
+
+    /* ombre au sol */
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ell(ctx, cx, feetY + S * 0.03, S * 0.34, S * 0.08);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(cx, feetY);
+    ctx.rotate(lean);
+
+    /* jambes */
+    ctx.fillStyle = '#33507a';
+    ell(ctx, -S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
+    ell(ctx, S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
+    /* baskets */
+    ctx.fillStyle = '#f5f5f2';
+    ell(ctx, -S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
+    ell(ctx, S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
+
+    /* corps (sweat a capuche bleu marine) */
+    var bodyG = ctx.createLinearGradient(-S * 0.2, 0, S * 0.2, 0);
+    bodyG.addColorStop(0, '#3d5a8a');
+    bodyG.addColorStop(0.5, '#2b3f63');
+    bodyG.addColorStop(1, '#22344f');
+    ctx.fillStyle = bodyG;
+    ell(ctx, 0, -S * 0.36, S * 0.20, S * 0.26); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillRect(-S * 0.015, -S * 0.58, S * 0.03, S * 0.40);
+
+    /* bras avec balancement */
+    var armSwing = Math.sin(inScene / 420 + si) * 0.16;
+    ctx.strokeStyle = '#2b3f63';
+    ctx.lineWidth = S * 0.075;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-S * 0.17, -S * 0.50);
+    ctx.lineTo(-S * 0.21 + Math.sin(armSwing) * S * 0.05, -S * 0.26 + Math.cos(armSwing) * S * 0.03);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(S * 0.17, -S * 0.50);
+    ctx.lineTo(S * 0.21 - Math.sin(armSwing) * S * 0.05, -S * 0.26 - Math.cos(armSwing) * S * 0.03);
+    ctx.stroke();
+    /* mains */
+    ctx.fillStyle = '#f3c79f';
+    ell(ctx, -S * 0.21 + Math.sin(armSwing) * S * 0.05, -S * 0.24, S * 0.045, S * 0.045); ctx.fill();
+    ell(ctx, S * 0.21 - Math.sin(armSwing) * S * 0.05, -S * 0.24, S * 0.045, S * 0.045); ctx.fill();
+
+    /* tete */
+    var headG = ctx.createLinearGradient(-headR, 0, headR, 0);
+    headG.addColorStop(0, '#f7d0aa');
+    headG.addColorStop(1, '#eab887');
+    ctx.fillStyle = headG;
+    ctx.beginPath();
+    ctx.arc(0, headY - feetY, headR, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* cheveux */
+    ctx.fillStyle = '#3a2a20';
+    ctx.beginPath();
+    ctx.arc(0, headY - feetY - headR * 0.12, headR * 0.98, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.fill();
+    ell(ctx, 0, headY - feetY - headR * 0.52, headR * 0.92, headR * 0.42); ctx.fill();
+
+    /* yeux */
+    var eyeY = headY - feetY + headR * 0.05;
+    var eyeH = blink ? headR * 0.03 : headR * 0.24;
+    ctx.fillStyle = '#ffffff';
+    ell(ctx, -headR * 0.34, eyeY, headR * 0.20, Math.max(1, eyeH)); ctx.fill();
+    ell(ctx, headR * 0.34, eyeY, headR * 0.20, Math.max(1, eyeH)); ctx.fill();
+    if (!blink) {
+      ctx.fillStyle = '#22303f';
+      ell(ctx, -headR * 0.34, eyeY + headR * 0.02, headR * 0.11, eyeH * 0.85); ctx.fill();
+      ell(ctx, headR * 0.34, eyeY + headR * 0.02, headR * 0.11, eyeH * 0.85); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ell(ctx, -headR * 0.30, eyeY - headR * 0.04, headR * 0.05, headR * 0.05); ctx.fill();
+      ell(ctx, headR * 0.38, eyeY - headR * 0.04, headR * 0.05, headR * 0.05); ctx.fill();
+    }
+    /* sourcils */
+    ctx.strokeStyle = '#3a2a20';
+    ctx.lineWidth = headR * 0.07;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-headR * 0.5, eyeY - headR * 0.34);
+    ctx.lineTo(-headR * 0.18, eyeY - headR * 0.40);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(headR * 0.18, eyeY - headR * 0.40);
+    ctx.lineTo(headR * 0.5, eyeY - headR * 0.34);
+    ctx.stroke();
+
+    /* bouche synchronisee sur la narration */
+    var mouthY = headY - feetY + headR * 0.52;
+    if (mouth > 0.1) {
+      ctx.fillStyle = '#7c2f35';
+      ell(ctx, 0, mouthY, headR * (0.12 + 0.12 * mouth), headR * (0.03 + 0.14 * mouth)); ctx.fill();
+      ctx.fillStyle = '#e2686e';
+      ell(ctx, 0, mouthY + headR * 0.05 * mouth, headR * 0.10 * mouth, headR * 0.05 * mouth); ctx.fill();
+    } else {
+      ctx.strokeStyle = '#8a4a3a';
+      ctx.lineWidth = headR * 0.05;
+      ctx.beginPath();
+      ctx.arc(0, mouthY - headR * 0.04, headR * 0.14, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* Camera vivante : balancement organique permanent (jamais fige). */
   function swayX(si, inScene) { return Math.sin(inScene / 820 + si * 1.7) * 5; }
   function swayY(si, inScene) { return Math.cos(inScene / 1140 + si) * 4; }
   function drawShot(ctx, image, si, inScene, prog, zoom) {
@@ -468,6 +600,7 @@
     drawParticles(ctx, si, inScene);
     drawLightSweep(ctx, inScene);
 
+    drawCharacter(ctx, si, inScene, s);
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);
     drawBigText(ctx, s.text, inScene);
@@ -599,6 +732,7 @@
     drawSceneBackdrop: drawSceneBackdrop,
     setMotionImages: setMotionImages,
     setMotionImages2: setMotionImages2,
+    drawCharacter: drawCharacter,
     HL_COLOR: HL_COLOR,
     totalDuration: totalDuration,
     sceneAt: sceneAt,
