@@ -416,6 +416,8 @@
   /* Plans B (2e keyframe) : coupe + fondu a mi-scene, comme un vrai montage. */
   var motionImages = [];
   function setMotionImages(list) { motionImages = Array.isArray(list) ? list : []; }
+  var motion2Images = [];
+  function setMotionImages2(list) { motion2Images = Array.isArray(list) ? list : []; }
 
   function drawFrame(ctx, project, tMs, images) {
     var scenes = sceneList(project);
@@ -440,15 +442,19 @@
     if (img && img.complete && img.naturalWidth > 8) {
       var motion = motionImages && motionImages[si];
       var motionReady = motion && motion.complete && motion.naturalWidth > 8;
-      var halfMs = SCENE_MS * 0.55;
-      var mIn = inScene - halfMs;
-      if (motionReady && mIn >= 0) {
-        drawShot(ctx, img, si, inScene, inScene / SCENE_MS, punch);
-        if (mIn < TRANS_MS) ctx.globalAlpha = Math.min(1, mIn / TRANS_MS);
-        drawShot(ctx, motion, si, inScene, inScene / SCENE_MS, punch);
-        if (mIn < TRANS_MS) ctx.globalAlpha = 1;
-      } else {
-        drawShot(ctx, img, si, inScene, inScene / SCENE_MS, punch);
+      var motion2 = motion2Images && motion2Images[si];
+      var motion2Ready = motion2 && motion2.complete && motion2.naturalWidth > 8;
+      var cutA = SCENE_MS / 3;
+      var cutB = SCENE_MS / 3 * 2;
+      var frame = img;
+      if (motion2Ready && inScene >= cutB) frame = motion2;
+      else if (motionReady && inScene >= cutA) frame = motion;
+      var cutDist = Math.min(Math.abs(inScene - cutA), Math.abs(inScene - cutB));
+      var impact = (motionReady || motion2Ready) && cutDist < 90 ? 1 - cutDist / 90 : 0;
+      drawShot(ctx, frame, si, inScene, inScene / SCENE_MS, punch * (1 + 0.07 * impact));
+      if (impact > 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.5 * impact).toFixed(3) + ')';
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
       }
     } else {
       drawSceneBackdrop(ctx, si);
@@ -592,6 +598,7 @@
     PALETTE: PALETTE,
     drawSceneBackdrop: drawSceneBackdrop,
     setMotionImages: setMotionImages,
+    setMotionImages2: setMotionImages2,
     HL_COLOR: HL_COLOR,
     totalDuration: totalDuration,
     sceneAt: sceneAt,
