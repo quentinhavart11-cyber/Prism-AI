@@ -5891,7 +5891,42 @@
     { t: "Tout le monde croit que les piranhas dévorent tout", s: "mythe" },
     { t: "Tout le monde croit qu on utilise 10 % de son cerveau", s: "mythe" },
     { t: "Tout le monde croit que Napoléon était petit", s: "mythe" },
-    { t: "Tout le monde croit que la Grande Muraille se voit de l espace", s: "mythe" }
+    { t: "Tout le monde croit que la Grande Muraille se voit de l espace", s: "mythe" },
+    { t: "Le voisin du 3e étage n'existe pas. Tout le monde l'a pourtant vu", s: "histoire" },
+    { t: "Toute la ville a oublié qui je suis en une seule nuit", s: "histoire" },
+    { t: "J'ai pris l'ascenseur interdit du 13e étage", s: "histoire" },
+    { t: "La même seconde de ma journée se répète depuis 3 jours", s: "histoire" },
+    { t: "Le gagnant du concours est mort il y a 10 ans", s: "histoire" },
+    { t: "On m'a offert 1 million d'euros pour oublier une soirée", s: "histoire" },
+    { t: "Top 3 des messages laissés par des naufrages", s: "top" },
+    { t: "Top 3 des objets interdits en avion (le 1er choque)", s: "top" },
+    { t: "Top 3 des tests que ton cerveau rate à tous les coups", s: "top" },
+    { t: "Top 3 des phares maudits de l'histoire", s: "top" },
+    { t: "Top 3 des tableaux les plus chers du monde", s: "top" },
+    { t: "Top 3 des records du monde battus par des enfants", s: "top" },
+    { t: "L'astuce pour lire 2 fois plus vite (prouvée)", s: "astuce" },
+    { t: "Comment mémoriser un cours pendant ton sommeil", s: "astuce" },
+    { t: "L'astuce des orateurs pour ne plus jamais trembler", s: "astuce" },
+    { t: "Tricher avec ton cerveau pour te lever à 6 h sans fatigue", s: "astuce" },
+    { t: "La méthode des profs particuliers pour tout comprendre", s: "astuce" },
+    { t: "Tout le monde croit que les taupes sont aveugles", s: "mythe" },
+    { t: "Tout le monde croit que le sucre rend hyperactif", s: "mythe" },
+    { t: "Tout le monde croit qu'une grenouille reste dans l'eau qui chauffe", s: "mythe" },
+    { t: "Tout le monde croit que la carotte améliore la vue la nuit", s: "mythe" },
+    { t: "Tout le monde croit que le verre est un liquide très lent", s: "mythe" },
+    { t: "Le gardien de nuit a filmé ce couloir à 3 h 13", s: "frisson" },
+    { t: "Ce que les plongeurs voient au fond des grottes bleues", s: "frisson" },
+    { t: "L'hôtel refuse de louer la chambre 422 depuis 1987", s: "frisson" },
+    { t: "Les appels venaient de l'intérieur de la maison", s: "frisson" },
+    { t: "Le village où personne ne dort depuis 3 semaines", s: "frisson" },
+    { t: "Ce que la caméra a capté dans la forêt sans oiseaux", s: "frisson" },
+    { t: "Ton corps contient vraiment des traces d'or", s: "science" },
+    { t: "Les tardigrades survivent dans le vide de l'espace", s: "science" },
+    { t: "Il pleut des diamants sur Neptune et Uranus", s: "science" },
+    { t: "Ton cerveau brûle 20 % de toute ton énergie", s: "science" },
+    { t: "L'eau que tu bois est plus vieille que le Soleil", s: "science" },
+    { t: "Sur Vénus, un jour dure plus qu'une année entière", s: "science" },
+    { t: "Il existe un lac qui pétrifie ce qui y touche", s: "science" }
   ];
 
   function surpriseVideo() {
@@ -5942,7 +5977,11 @@
       { t: 'C est devenu *énorme*', s: 'Très vite, c est devenu énorme.' },
       { t: 'Je ne devais *rien* dire', s: 'On m a interdit d en parler.' },
       { t: 'Ils ont découvert *la vérité*', s: 'Puis ils ont découvert la vérité.' },
-      { t: 'Tout s accélère *maintenant*', s: 'Et maintenant, tout s accélère.' }
+      { t: 'Tout s accélère *maintenant*', s: 'Et maintenant, tout s accélère.' },
+      { t: 'Le twist que *personne* n attendait', s: 'Puis le twist que personne n attendait est arrivé.' },
+      { t: 'Il avait tout *prévu* depuis le début', s: 'Il avait tout prévu depuis le tout début.' },
+      { t: 'Le choix le plus *dur* de ma vie', s: 'Et là, il a fallu faire le choix le plus dur.' },
+      { t: 'Ce que j ai trouvé dans la *boîte*', s: 'Et dans la boîte, il y avait quelque chose d inattendu.' }
     ],
     top: [
       { t: 'Le numéro *3* va te choquer', s: 'Commençons par le numéro trois.' },
@@ -5967,6 +6006,26 @@
       { t: 'Même les experts se *trompent*', s: 'Même les experts se sont trompés.' },
       { t: 'La preuve est *flagrante*', s: 'La preuve est flagrante.' },
       { t: 'La vérité fait le *buzz*', s: 'Et la vérité va faire le buzz.' }
+    ],
+    frisson: [
+      { t: 'Il ne fallait *pas* regarder', s: 'Il ne fallait surtout pas regarder.' },
+      { t: 'La porte s est *ouverte* toute seule', s: 'Et la porte s est ouverte toute seule.' },
+      { t: 'Quelque chose *bouge* dans le noir', s: 'Quelque chose bouge dans le noir.' },
+      { t: 'Le voisin ne répond *jamais*', s: 'Le voisin ne repond jamais depuis ce soir.' },
+      { t: 'La vidéo de *3 h 13*', s: 'La vidéo de surveillance montre l impensable à 3 h 13.' },
+      { t: 'Personne ne croit *la preuve*', s: 'Personne ne croit la preuve pourtant bien réelle.' },
+      { t: 'Le dernier *message* du gardien', s: 'Le dernier message du gardien reste sans réponse.' },
+      { t: 'La vérité fait *froid* dans le dos', s: 'Et la vérité donne froid dans le dos.' }
+    ],
+    science: [
+      { t: 'Le chiffre que *personne* ne croit', s: 'Le chiffre que personne ne croit est prouvé.' },
+      { t: 'Ton corps cache *de l or*', s: 'Ton corps cache des traces d or bien réelles.' },
+      { t: 'Survivre dans *l espace* vide', s: 'Certains être survivent dans le vide de l espace.' },
+      { t: 'Il pleut des *diamants* là-bas', s: 'Là-bas, il pleut littéralement des diamants.' },
+      { t: '*20 %* de ton énergie', s: 'Ton cerveau consomme vingt pour cent de ton énergie.' },
+      { t: 'L eau plus *vieille* que le soleil', s: 'L eau que tu bois est peut-être plus vieille que le soleil.' },
+      { t: 'Un jour plus long qu une *année*', s: 'Là-bas, un jour dure plus qu une année entière.' },
+      { t: 'La science vient de *confirmer*', s: 'Et la science vient de le confirmer.' }
     ]
   };
   var LOCAL_VIDEO_SUITE = [
@@ -6008,7 +6067,7 @@
     if (scenes.length < target) {
       var subject = String(topic || 'une histoire incroyable').trim().slice(0, 90) || 'une histoire incroyable';
       var pool = [];
-      var pools = [LOCAL_VIDEO_BEATS[style], LOCAL_VIDEO_BEATS.histoire, LOCAL_VIDEO_BEATS.top, LOCAL_VIDEO_BEATS.astuce, LOCAL_VIDEO_BEATS.mythe, LOCAL_VIDEO_SUITE];
+      var pools = [LOCAL_VIDEO_BEATS[style], LOCAL_VIDEO_BEATS.histoire, LOCAL_VIDEO_BEATS.top, LOCAL_VIDEO_BEATS.astuce, LOCAL_VIDEO_BEATS.mythe, LOCAL_VIDEO_BEATS.frisson, LOCAL_VIDEO_BEATS.science, LOCAL_VIDEO_SUITE];
       for (var p2 = 0; p2 < pools.length; p2++) {
         if (pools[p2]) { for (var b2 = 0; b2 < pools[p2].length; b2++) pool.push(pools[p2][b2]); }
       }
@@ -6272,7 +6331,7 @@
     return (n === 15 || n === 60) ? n : 30;
   }
 
-  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + gros chiffres + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {\"title\":\"titre court de la vidéo\",\"character\":\"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar\",\"scenes\":[{\"text\":\"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES contenant un chiffre choc mis entre *étoiles* (ils seront affichés en jaune ; exemples : *78 000 MILLIARDS* d euros, *97%* des gens, *1 SUR 8*),\"say\":\"narration voix off de 1 à 2 phrases qui fait avancer l histoire, phrases de 12 mots maximum\",\"img\":\"description visuelle de la scène en français : décor, personnages nommés, action, émotion, lumière cinématographique\"}],\"caption\":\"légende TikTok courte qui donne envie de commenter\",\"hashtags\":[\"#motcle\"]} Règles d or : la PREMIÈRE scène est un hook qui stoppe le scroll en 3 secondes (chiffre ÉNORME ou question impossible) ; CHAQUE scène contient un chiffre précis et choquant (sommes en euros, pourcentages, durées, records, comparaisons saisissantes) mis en avant dans le texte à l écran ; tension croissante avec un rebondissement au milieu ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes ; renvoie EXACTEMENT le nombre de scènes demandé dans le message, jamais moins ; le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique ; histoire drama crédible et vraiment travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + gros chiffres + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES contenant un chiffre choc mis entre *étoiles* (ils seront affichés en jaune ; exemples : *78 000 MILLIARDS* d euros, *97%* des gens, *1 SUR 8*)","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor précis, personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : structure en 3 ACTES — le hook (scène 1) stoppe le scroll en 3 secondes avec un chiffre ÉNORME ou une question impossible ; l ESCALADE (scènes du milieu) monte la tension scène après scène, chaque scène révèle un élément nouveau (détail, indice, obstacle, révélation) et contient un chiffre précis et choquant ; le TWIST au milieu change tout (trahison, vérité cachée, retournement) ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; le personnage principal a un CONFLIT clair (il risque quelque chose de précis) et un adversaire ou un obstacle nommé ; varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) pour un vrai jeu d acteur ; jamais deux scènes qui disent la même chose ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes ; renvoie EXACTEMENT le nombre de scènes demandé dans le message, jamais moins ; le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique ; histoire drama crédible et vraiment travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
 
   async function generateVideoProject() {
     if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
