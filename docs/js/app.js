@@ -7784,12 +7784,55 @@
     });
   }
 
+  function videoExportTimeout(promise, timeoutMs) {
+    if (VE && typeof VE.withTimeout === 'function') return VE.withTimeout(promise, timeoutMs);
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        reject(new Error('timeout'));
+      }, Math.max(0, Number(timeoutMs) || 0));
+      Promise.resolve(promise).then(function (value) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      }, function (error) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(error);
+      });
+    });
+  }
+  function videoExportAudioTask(task, deadline) {
+    var remaining = Math.max(0, deadline - Date.now());
+    if (!remaining) return Promise.resolve(null);
+    var promise = typeof task === 'function' ? Promise.resolve().then(task) : Promise.resolve(task);
+    return videoExportTimeout(promise, remaining).catch(function () { return null; });
+  }
+  function finishVideoExport() {
+    videoViewer.exporting = false;
+    videoWakeSync();
+    var status = $('video-status');
+    if (status) status.classList.add('hidden');
+  }
+  function videoExportErrorMessage(error) {
+    return error && error.message === 'timeout' ? '⚠️ Export trop long — réessaie dans Chrome ou Edge.' : '⚠️ Export impossible sur ce navigateur — essaie depuis Chrome.';
+  }
+  function handleVideoExportFailure(error) {
+    finishVideoExport();
+    toast(videoExportErrorMessage(error));
+  }
+
   async function exportVideoProject(options) {
     options = options || {};
     var capcut = options.capcut === true;
     var V = videoApi();
     var p = videoViewer.project;
-    if (!V || !p) return;
+    if (!p) { toast('⚠️ Ouvre une vidéo avant de l’exporter.'); return; }
+    if (!V) { toast('⚠️ Moteur vidéo indisponible — recharge l’application.'); return; }
     if (typeof V.normalizeSceneDurations === 'function') p.sceneDurations = V.normalizeSceneDurations(p);
     if (videoViewer.exporting) { toast('⏳ Export déjà en cours…'); return; }
     if (videoViewer.playing) stopVideoPlay();
@@ -7797,20 +7840,22 @@
     videoWakeSync();
     var status = $('video-status');
     var slug = String(p.title || p.topic).toLowerCase().replace(/[^a-z0-9\u00c0-\u017f]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'video';
-    if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Enregistrement… (' + Math.round(V.totalDuration(p) / 1000) + ' s, garde l écran allumé)'; }
+    if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Préparation de l export…'; }
+    toast('🎬 Préparation de l export…');
     try {
+      var preparationDeadline = Date.now() + 2500;
       var canvas = document.createElement('canvas');
       canvas.width = V.WIDTH;
       canvas.height = V.HEIGHT;
-      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.images, 6000);
+      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await videoExportAudioTask(function () { return V.whenLoaded(videoViewer.images, 6000); }, preparationDeadline);
       if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
-      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motionImages, 3000);
+      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await videoExportAudioTask(function () { return V.whenLoaded(videoViewer.motionImages, 3000); }, preparationDeadline);
       if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
     if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
     if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
-      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motion2Images, 2000);
-      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.spriteImages, p.art === 'salade2fruit' ? 6000 : 2000);
+      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await videoExportAudioTask(function () { return V.whenLoaded(videoViewer.motion2Images, 2000); }, preparationDeadline);
+      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await videoExportAudioTask(function () { return V.whenLoaded(videoViewer.spriteImages, p.art === 'salade2fruit' ? 6000 : 2000); }, preparationDeadline);
       var audioTrack = null;
       var srcNode = null;
       var sndNode = null;
@@ -7818,6 +7863,7 @@
       var ACx = window.AudioContext || window.webkitAudioContext;
       var dest = null;
       var acx = null;
+      var audioDeadline = Date.now() + 2200;
       if (typeof ACx === 'function') {
         try {
           acx = new ACx();
@@ -7830,10 +7876,13 @@
             var sceneArr = sceneAudioCache[p.id] || [];
             async function addNarrationBlob(blob, at, maxDurationMs, fitRate, prosody) {
               if (!blob) return;
-              var buffer = await blob.arrayBuffer();
-              var decoded = await new Promise(function (resolve, reject) {
-                try { var pr = acx.decodeAudioData(buffer, resolve, reject); if (pr && pr.then) pr.then(resolve, reject); } catch (eDecodeNarration) { reject(eDecodeNarration); }
-              });
+              var buffer = await videoExportAudioTask(function () { return blob.arrayBuffer(); }, audioDeadline);
+              if (!buffer) return;
+              var decoded = await videoExportAudioTask(function () {
+                return new Promise(function (resolve, reject) {
+                  try { var pr = acx.decodeAudioData(buffer, resolve, reject); if (pr && pr.then) pr.then(resolve, reject); } catch (eDecodeNarration) { reject(eDecodeNarration); }
+                });
+              }, audioDeadline);
               if (!decoded) return;
               var node = acx.createBufferSource();
               node.buffer = decoded;
@@ -7851,7 +7900,9 @@
                 var sceneStartMs = typeof V.sceneStart === 'function' ? V.sceneStart(p, narrIdx) : narrIdx * V.SCENE_MS;
                 var dialogueLines = videoDialogueLines(p.scenes[narrIdx]);
                 if (dialogueLines.length > 1) {
-                  var lineBlobs = await Promise.all(dialogueLines.map(function (line) { return fetchDialogueLineAudioBlob(line); }));
+                  var lineBlobs = await videoExportAudioTask(function () {
+                    return Promise.all(dialogueLines.map(function (line) { return fetchDialogueLineAudioBlob(line); }));
+                  }, audioDeadline) || [];
                   var sceneDurationMs = typeof V.sceneDuration === 'function' ? V.sceneDuration(p, narrIdx) : V.SCENE_MS;
                   var dialogueTiming = typeof V.dialogueTiming === 'function' ? V.dialogueTiming(p, p.scenes[narrIdx], 0, sceneDurationMs) : null;
                   for (var lineIdx = 0; lineIdx < dialogueLines.length; lineIdx++) {
@@ -7861,18 +7912,20 @@
                   }
                 } else {
                   var sceneBlob = sceneArr[narrIdx] && sceneArr[narrIdx].blob;
-                  if (!sceneBlob) sceneBlob = await fetchSceneAudioBlob(p, narrIdx);
+                  if (!sceneBlob) sceneBlob = await videoExportAudioTask(function () { return fetchSceneAudioBlob(p, narrIdx); }, audioDeadline);
                   await addNarrationBlob(sceneBlob, sceneStartMs / 1000, 0, false, videoSceneProsody(p.scenes[narrIdx]));
                 }
               } catch (eSceneMix) {}
             }
           } else {
-            var narrBlob = await fetchNarrationBlob(p);
+            var narrBlob = await videoExportAudioTask(function () { return fetchNarrationBlob(p); }, audioDeadline);
             if (narrBlob) {
-              var narrBuf = await narrBlob.arrayBuffer();
-              var narrDecoded = await new Promise(function (resolve, reject) {
-                try { var pr = acx.decodeAudioData(narrBuf, resolve, reject); if (pr && pr.then) pr.then(resolve, reject); } catch (eDec) { reject(eDec); }
-              });
+              var narrBuf = await videoExportAudioTask(function () { return narrBlob.arrayBuffer(); }, audioDeadline);
+              var narrDecoded = narrBuf ? await videoExportAudioTask(function () {
+                return new Promise(function (resolve, reject) {
+                  try { var pr = acx.decodeAudioData(narrBuf, resolve, reject); if (pr && pr.then) pr.then(resolve, reject); } catch (eDec) { reject(eDec); }
+                });
+              }, audioDeadline) : null;
               if (narrDecoded) {
                 srcNode = acx.createBufferSource();
                 srcNode.buffer = narrDecoded;
@@ -7883,7 +7936,7 @@
           }
         } catch (eMix) { srcNode = null; narrSceneNodes = []; }
         try {
-          var soundBuf = await buildSoundtrack(p);
+          var soundBuf = await videoExportAudioTask(function () { return buildSoundtrack(p); }, Date.now() + 1200);
           if (soundBuf) {
             sndNode = acx.createBufferSource();
             sndNode.buffer = soundBuf;
@@ -7893,7 +7946,7 @@
         } catch (eSnd4) { sndNode = null; }
         if (dest.stream.getAudioTracks && dest.stream.getAudioTracks().length) audioTrack = dest.stream.getAudioTracks()[0];
       }
-      var blob = await V.record(canvas, p, videoViewer.images, {
+      var recordPromise = V.record(canvas, p, videoViewer.images, {
         audioTrack: audioTrack,
         preferMp4: capcut,
         onStart: function () {
@@ -7905,12 +7958,13 @@
         },
         onProgress: function (pc) { if (status) status.textContent = '🎬 Enregistrement… ' + pc + '%'; }
       });
+      var recordTimeout = (typeof V.totalDuration === 'function' ? V.totalDuration(p) : 5000) + 5000;
+      var blob = await videoExportTimeout(recordPromise, Math.max(5000, recordTimeout));
+      if (!blob || !blob.size) throw new Error('empty-video');
       var ext = (blob.type && blob.type.indexOf('mp4') !== -1) ? 'mp4' : 'webm';
       if (capcut) {
         await downloadCapcutPackage(p, blob, slug, canvas, V);
-        videoViewer.exporting = false;
-        videoWakeSync();
-        if (status) status.classList.add('hidden');
+        finishVideoExport();
         return;
       }
       var file = null;
@@ -7937,11 +7991,9 @@
         toast('🎬 Vidéo enregistrée ! Importe-la dans CapCut, TikTok ou Shorts.');
       }
     } catch (eExp) {
-      toast('⚠️ Export impossible sur ce navigateur — essaie depuis Chrome.');
+      toast(videoExportErrorMessage(eExp));
     }
-    videoViewer.exporting = false;
-    videoWakeSync();
-    if (status) status.classList.add('hidden');
+    finishVideoExport();
   }
 
   function downloadVideoBlob(blob, filename) {
@@ -7969,30 +8021,10 @@
     });
   }
 
-  async function downloadCapcutPackage(p, blob, slug, canvas, V) {
+  async function downloadCapcutPackage(p, blob, slug) {
     var ext = blob.type && blob.type.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
-    if (!VE || !window.PrismZip) {
-      downloadVideoBlob(blob, 'prism-' + slug + '.' + ext);
-      toast('🎬 Vidéo enregistrée. Recharge Prism pour obtenir le paquet CapCut complet.');
-      return;
-    }
-    var base = VE.fileBase(p.title || p.topic) || slug;
-    var files = {};
-    files[base + '.' + ext] = await videoBlobBytes(blob);
-    files['subtitles.srt'] = VE.srt(p);
-    files['publication.txt'] = VE.publicationText(p);
-    files['LISEZ-MOI-CapCut.txt'] = VE.capcutGuide(ext);
-    var cover = await new Promise(function (resolve) {
-      try {
-        V.drawFrame(canvas.getContext('2d'), p, 1, videoViewer.images);
-        if (typeof canvas.toBlob === 'function') canvas.toBlob(resolve, 'image/png');
-        else resolve(null);
-      } catch (eCover) { resolve(null); }
-    });
-    if (cover) files['cover.png'] = await videoBlobBytes(cover);
-    var zipped = window.PrismZip.zip(files);
-    downloadVideoBlob(new Blob([zipped], { type: 'application/zip' }), base + '-capcut.zip');
-    toast(ext === 'mp4' ? '📦 Paquet CapCut MP4 téléchargé : vidéo, SRT, couverture et kit.' : '📦 Paquet CapCut WebM téléchargé. Lis le guide pour convertir en MP4 si nécessaire.');
+    downloadVideoBlob(blob, 'prism-' + slug + '.' + ext);
+    toast(ext === 'mp4' ? '🎬 Vidéo MP4 téléchargée — importe-la directement dans CapCut.' : '🎬 Vidéo WebM téléchargée — importe-la directement dans CapCut.');
   }
 
   function exportCapcutProject() {
@@ -8222,8 +8254,8 @@
         if (act === 'open') { openVideoViewer(id); }
         else if (act === 'del') { deleteVideo(id); }
         else if (act === 'play') { playVideoProject(); }
-        else if (act === 'export') { exportVideoProject(); }
-        else if (act === 'export-capcut') { exportCapcutProject(); }
+        else if (act === 'export') { exportVideoProject().catch(handleVideoExportFailure); }
+        else if (act === 'export-capcut') { exportCapcutProject().catch(handleVideoExportFailure); }
         else if (act === 'remix-salade') { remixVideoSalade(id); }
         else if (act === 'next-part') { continueVideoSeries(id); }
         else if (act === 'use-title') { useVideoTitle(parseInt(btn.getAttribute('data-title-index'), 10)); }

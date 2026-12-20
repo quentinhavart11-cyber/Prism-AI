@@ -226,6 +226,15 @@ async function run() {
     }
   });
 
+  await test('timeout d export → rejet borné', async () => {
+    const VE = require(path.join(__dirname, '..', 'js', 'video-export.js'));
+    const value = await VE.withTimeout(Promise.resolve('video'), 100);
+    assert.strictEqual(value, 'video');
+    const error = await VE.withTimeout(new Promise(() => {}), 20).then(() => null, (reason) => reason);
+    assert.ok(error instanceof Error);
+    assert.strictEqual(error.message, 'timeout');
+  });
+
   console.log('\n— Résultat —');
   console.log('  ' + passed + ' réussis, ' + failed + ' échoués');
   if (failed > 0) {
