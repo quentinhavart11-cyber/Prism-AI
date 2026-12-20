@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prism AI — Prototype Akira 3D</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, "Segoe UI", Arial, sans-serif; background: #090b16; color: #f7f7fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 20% 0%, #282044 0, #090b16 48%); }
+    button, a { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .55; }
+    .page { width: min(1120px, 94vw); margin: 0 auto; padding: 28px 0 48px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    .brand { color: #ffd60a; font-weight: 900; letter-spacing: .08em; }
+    .reference { color: #c9c9d8; text-decoration: none; border-bottom: 1px solid #625d78; }
+    .reference:hover { color: #ffd60a; }
+    .layout { display: grid; grid-template-columns: minmax(280px, 390px) minmax(280px, 1fr); gap: 32px; align-items: start; }
+    .stage { position: sticky; top: 20px; }
+    canvas { display: block; width: 100%; height: auto; border-radius: 22px; background: #11152a; box-shadow: 0 24px 70px #0009; }
+    .panel { padding-top: 12px; }
+    h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 44px); line-height: 1.05; }
+    h1 span { color: #ffd60a; }
+    .intro { max-width: 620px; color: #b9b9cb; line-height: 1.55; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 16px; }
+    .btn { border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 800; }
+    .btn-primary { background: #ffd60a; color: #17130a; }
+    .btn-secondary { background: #292b40; color: #fff; }
+    .btn-play { background: #7357ff; color: #fff; }
+    .status { min-height: 48px; padding: 12px 14px; border: 1px solid #34364e; border-radius: 12px; background: #111424; color: #d7d7e5; line-height: 1.45; }
+    .status strong { color: #ffd60a; }
+    .scenes { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+    .scenes li { padding: 12px 14px; border: 1px solid #2d3048; border-radius: 12px; background: #11142988; }
+    .scenes strong { display: block; color: #ffd60a; margin-bottom: 4px; }
+    .scenes small { color: #9999ae; }
+    .note { margin-top: 20px; color: #8f8fa5; font-size: 13px; line-height: 1.5; }
+    @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .stage { position: static; max-width: 390px; margin: 0 auto; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="topbar">
+      <div class="brand">PRISM AI · PROTOTYPE</div>
+      <a class="reference" href="https://youtu.be/S2iBYO0L6hY" target="_blank" rel="noopener noreferrer">Référence visuelle</a>
+    </div>
+    <div class="layout">
+      <section class="stage" aria-label="Aperçu de la vidéo">
+        <canvas id="prototype-canvas" width="720" height="1280"></canvas>
+      </section>
+      <section class="panel">
+        <h1>Akira <span>le danseur</span></h1>
+        <p class="intro">Prototype isolé pour retrouver le rendu 3D semi-réaliste de la référence : Akira doré, cheveux verts en pointes, corps humanoïde, club nocturne et plans verticaux.</p>
+        <div class="actions">
+          <button class="btn btn-primary" id="btn-generate" type="button">Générer les 8 plans IA</button>
+          <button class="btn btn-secondary" id="btn-voice" type="button">Générer la voix IA</button>
+          <button class="btn btn-secondary" id="btn-voice-test" type="button">Tester la voix</button>
+          <button class="btn btn-play" id="btn-play" type="button" disabled>Lecture</button>
+          <button class="btn btn-secondary" id="btn-restart" type="button" disabled>Recommencer</button>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite">Génère les plans avant la lecture. La voix IA est facultative et utilisera une voix système si elle est indisponible.</p>
+        <ol class="scenes" id="scene-list"></ol>
+        <p class="note">Deux plans par scène sont générés avec le même personnage et le même décor. Le prototype ne modifie pas le moteur vidéo principal.</p>
+      </section>
+    </div>
+  </main>
+  <script src="js/imagegen.js"></script>
+  <script src="js/prototype-video.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var api = window.PrismVideoPrototype;
+      var canvas = document.getElementById('prototype-canvas');
+      var ctx = canvas.getContext('2d');
+      var statusEl = document.getElementById('status');
+      var generateBtn = document.getElementById('btn-generate');
+      var voiceBtn = document.getElementById('btn-voice');
+      var voiceTestBtn = document.getElementById('btn-voice-test');
+      var playBtn = document.getElementById('btn-play');
+      var restartBtn = document.getElementById('btn-restart');
+      var images = [];
+      var voiceUrls = [];
+      var currentAudio = null;
+      var generatingImages = false;
+      var generatingVoice = false;
+      var player;
+
+      function setStatus(message) { statusEl.textContent = message; }
+      function loadImage(url) {
+        return new Promise(function (resolve, reject) {
+          var img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = function () { resolve(img); };
+          img.onerror = function () { reject(new Error('image-load')); };
+          img.src = url;
+        });
+      }
+      function stopVoice() {
+        if (currentAudio) {
+          try { currentAudio.pause(); } catch (e) {}
+          currentAudio = null;
+        }
+        if (window.speechSynthesis) {
+          try { window.speechSynthesis.cancel(); } catch (eCancel) {}
+        }
+      }
+      function systemVoice(text) {
+        if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+        var utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'fr-FR';
+        utterance.rate = 1.02;
+        utterance.pitch = 1;
+        var voices = window.speechSynthesis.getVoices() || [];
+        for (var i = 0; i < voices.length; i++) {
+          if (voices[i].lang && voices[i].lang.toLowerCase().indexOf('fr') === 0) {
+            utterance.voice = voices[i];
+            break;
+          }
+        }
+        window.speechSynthesis.speak(utterance);
+      }
+      function playVoiceScene(index, duration) {
+        stopVoice();
+        var scene = api.SCENES[index];
+        if (!scene) return;
+        if (voiceUrls[index]) {
+          var audio = new Audio(voiceUrls[index]);
+          currentAudio = audio;
+          audio.onloadedmetadata = function () {
+            if (currentAudio !== audio) return;
+            var target = duration / 1000 * 0.88;
+            if (audio.duration > target) audio.playbackRate = Math.min(1.6, audio.duration / target);
+            audio.play().catch(function () {
+              if (currentAudio === audio) {
+                currentAudio = null;
+                systemVoice(scene.say);
+              }
+            });
+          };
+          audio.onerror = function () {
+            if (currentAudio === audio) {
+              currentAudio = null;
+              systemVoice(scene.say);
+            }
+          };
+        } else {
+          systemVoice(scene.say);
+        }
+      }
+      async function generateImages() {
+        if (generatingImages || !window.PrismImage) return;
+        generatingImages = true;
+        if (player) player.pause();
+        stopVoice();
+        playBtn.textContent = 'Lecture';
+        generateBtn.disabled = true;
+        playBtn.disabled = true;
+        restartBtn.disabled = true;
+        images.length = 0;
+        for (var i = 0; i < api.SCENES.length; i++) images.push([]);
+        setStatus('Génération des plans IA… gardez cette page ouverte.');
+        for (var sceneIndex = 0; sceneIndex < api.SCENES.length; sceneIndex++) {
+          for (var keyframe = 0; keyframe < 2; keyframe++) {
+            setStatus('Scène ' + (sceneIndex + 1) + '/4 · plan ' + (keyframe + 1) + '/2');
+            try {
+              var result = await window.PrismImage.generateImage(api.buildPrompt(sceneIndex, keyframe === 1), {
+                seed: 731942,
+                width: 720,
+                height: 1280,
+                maxSide: 1280,
+                spacingMs: 6000,
+                model: 'flux',
+                timeoutMs: 90000
+              });
+              var url = result.objectUrl || result.url;
+              images[sceneIndex][keyframe] = await loadImage(url);
+              api.drawFrame(ctx, 0, images);
+            } catch (error) {
+              setStatus('Plan ' + (sceneIndex + 1) + '.' + (keyframe + 1) + ' indisponible. Tu pourras relancer la génération.');
+            }
+          }
+        }
+        generatingImages = false;
+        generateBtn.disabled = false;
+        playBtn.disabled = false;
+        restartBtn.disabled = false;
+        setStatus('Génération terminée. Lance la lecture pour voir le prototype.');
+      }
+      async function generateVoice() {
+        if (generatingVoice) return;
+        generatingVoice = true;
+        stopVoice();
+        for (var old = 0; old < voiceUrls.length; old++) {
+          if (voiceUrls[old]) URL.revokeObjectURL(voiceUrls[old]);
+        }
+        voiceUrls = [];
+        voiceBtn.disabled = true;
+        setStatus('Génération de la voix IA unique…');
+        for (var i = 0; i < api.SCENES.length; i++) {
+          var controller = new AbortController();
+          var timer = setTimeout(function () { controller.abort(); }, 25000);
+          try {
+            var response = await fetch('https://text.pollinations.ai/openai', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: api.SCENES[i].say }], voice: 'onyx' })
+            });
+            if (!response.ok) throw new Error('voice-http');
+            var blob = await response.blob();
+            if (!blob.size || blob.size < 1000) throw new Error('voice-empty');
+            voiceUrls[i] = URL.createObjectURL(blob);
+          } catch (error) {
+            setStatus('Voix IA indisponible pour la scène ' + (i + 1) + '. Le repli système reste actif.');
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+        generatingVoice = false;
+        voiceBtn.disabled = false;
+        setStatus('Voix IA préparée lorsque disponible. Tu peux lancer la lecture.');
+      }
+      player = api.createPlayer(canvas, {
+        images: images,
+        onPlay: function () { setStatus('Lecture du prototype Akira…'); },
+        onScene: function (timing) { playVoiceScene(timing.index, timing.duration); },
+        onPause: stopVoice,
+        onDone: function () {
+          stopVoice();
+          playBtn.textContent = 'Lecture';
+          setStatus('Prototype terminé. Tu peux le recommencer.');
+        }
+      });
+      var sceneList = document.getElementById('scene-list');
+      for (var s = 0; s < api.SCENES.length; s++) {
+        var item = document.createElement('li');
+        var title = document.createElement('strong');
+        title.textContent = (s + 1) + '. ' + api.SCENES[s].text.replace(/\*/g, '');
+        var detail = document.createElement('small');
+        detail.textContent = api.SCENES[s].say + ' · ' + (api.DURATIONS[s] / 1000) + ' s';
+        item.appendChild(title);
+        item.appendChild(detail);
+        sceneList.appendChild(item);
+      }
+      generateBtn.addEventListener('click', generateImages);
+      voiceBtn.addEventListener('click', generateVoice);
+      voiceTestBtn.addEventListener('click', function () { playVoiceScene(0, api.DURATIONS[0]); });
+      playBtn.addEventListener('click', function () {
+        if (player.isPlaying()) {
+          player.pause();
+          playBtn.textContent = 'Lecture';
+        } else {
+          player.play();
+          playBtn.textContent = 'Pause';
+        }
+      });
+      restartBtn.addEventListener('click', function () {
+        player.restart();
+        playBtn.textContent = 'Pause';
+      });
+      api.drawFrame(ctx, 0, images);
+    })();
+  </script>
+</body>
+</html>
