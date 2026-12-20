@@ -306,7 +306,7 @@
     var lines = {
       hook: subject + ' : ' + hero + ' veut comprendre ce qui se passe vraiment.',
       setup: hero + ' examine les éléments disponibles, sans conclusion trop rapide.',
-      indice: 'Un détail nouveau contredit la première explication de ' + hero + '.',
+      indice: 'Un détail nouveau contredit la première explication.',
       obstacle: companion + ' signale un obstacle : il faut une nouvelle preuve avant d’agir.',
       escalade: hero + ' doit agir vite pour éviter que la situation empire.',
       twist: 'Une révélation change la donne : ' + companion + ' avait raison de poser la question.',
@@ -323,6 +323,33 @@
     if (continuity.style === 'science' && key === 'resolution') line = 'Les résultats disponibles soutiennent une explication, à vérifier encore.';
     if (lines[key] && beat && beat.text && key !== 'hook' && key !== 'cliffhanger') line = short(beat.text, 42) + ' : ' + line;
     return clean(line, 220);
+  }
+
+  function storyBeat(beat, continuity) {
+    var cast = continuityCast(continuity);
+    var hero = cast[0].name;
+    var companion = cast[1].name;
+    var subject = clean(continuity.topic, 60) || 'cette situation';
+    var style = continuity.style || 'histoire';
+    var evidence = style === 'science' ? 'résultats de l’expérience' : (style === 'mythe' ? 'preuves disponibles' : (style === 'top' ? 'éléments vérifiables' : (style === 'astuce' ? 'résultats du test' : 'éléments disponibles')));
+    var key = norm(beat && beat.beat);
+    var beats = {
+      hook: { text: subject.toUpperCase() + ' ?', say: subject + ' : ' + hero + ' découvre une anomalie et veut en comprendre la cause.', action: 'découvre une anomalie', emotion: 'curieux' },
+      setup: { text: 'Objectif : *comprendre*', say: hero + ' veut vérifier les éléments disponibles, avec ' + companion + '.', action: 'examine les preuves', emotion: 'déterminé' },
+      indice: { text: 'Un *indice* contredit', say: 'Un indice nouveau contredit la première explication.', action: 'compare deux indices', emotion: 'surpris' },
+      obstacle: { text: 'Le *piège* se referme', say: companion + ' signale un danger : il faut une nouvelle preuve avant d’avancer.', action: 'recule devant le danger', emotion: 'inquiet' },
+      escalade: { text: 'Le *temps* manque', say: hero + ' doit agir vite pour éviter que la situation empire.', action: 'court contre la montre', emotion: 'déterminé' },
+      twist: { text: 'Le *mensonge* est révélé', say: 'Une révélation change la donne : ' + companion + ' avait raison de poser la question.', action: 'découvre la vérité', emotion: 'choqué' },
+      choix: { text: 'Il faut *choisir*', say: hero + ' doit choisir entre fuir et affronter le danger pour comprendre « ' + subject + ' ».', action: 'choisit une issue difficile', emotion: 'hésitant' },
+      revelation: { text: 'Une *révélation* change tout', say: 'Une information nouvelle oblige ' + hero + ' à reconsidérer son plan.', action: 'reconsidère son plan', emotion: 'choqué' },
+      resolution: { text: 'La *vérité* se révèle', say: 'Les ' + evidence + ' permettent enfin d’expliquer la situation.', action: 'présente la preuve', emotion: 'soulagé' },
+      verification: { text: 'Dernière *vérification*', say: 'Une dernière vérification confirme la résolution avant la suite.', action: 'vérifie la conclusion', emotion: 'soulagé' },
+      cliffhanger: { text: 'La *suite* commence', say: 'La situation est comprise, mais « ' + subject + ' » ouvre une nouvelle question.', action: 'annonce la suite', emotion: 'surpris' }
+    };
+    var selected = beats[key];
+    if (!selected) return null;
+    selected.beat = beat.beat;
+    return selected;
   }
 
   function makeScene(beat, continuity) {
@@ -363,7 +390,7 @@
     var usedBeats = {};
     var repeatCount = 0;
     for (var i = 0; i < total; i++) {
-      var beat = beatAt(i, total, continuity.style, !!options.isSuite);
+      var beat = Object.assign({}, beatAt(i, total, continuity.style, !!options.isSuite));
       if (i === 0 && !options.isSuite) {
         beat = hookFor(continuity.topic, continuity.style);
       }
@@ -375,7 +402,11 @@
         beat = variantForBeat(beat, repeatCount);
       }
       usedBeats[beatKey] = occurrence + 1;
-      if (!isRepeat) beat.say = topicSay(beat, continuity, i, total);
+      if (!isRepeat) {
+        var enhanced = storyBeat(beat, continuity);
+        if (enhanced) beat = enhanced;
+        else beat.say = topicSay(beat, continuity, i, total);
+      }
       var candidate = makeScene(beat, continuity);
       var variantAttempts = 0;
       while (duplicateInScenes(candidate, scenes) && variantAttempts < REPEAT_VARIANTS.length * 2) {

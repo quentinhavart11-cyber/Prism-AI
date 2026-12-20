@@ -150,6 +150,7 @@
   }
   function drawBackdropProps(ctx, si, s, base) {
     var t = sceneTags(s);
+    var motion = s && s._inScene ? s._inScene : 0;
     var has = function (arr) { for (var i = 0; i < arr.length; i++) { if (t.indexOf(arr[i]) !== -1) return true; } return false; };
     var y0 = HEIGHT * 0.66;
     var dark = 'rgba(8, 12, 20, 0.5)';
@@ -158,7 +159,7 @@
       for (var b = 0; b < 7; b++) {
         var bw = WIDTH * (0.10 + ((b * 37 + si * 13) % 9) / 90);
         var bh = HEIGHT * (0.10 + ((b * 53 + si * 29) % 13) / 95);
-        var bx = (b - 3) * WIDTH * 0.15 + WIDTH * 0.06;
+        var bx = (b - 3) * WIDTH * 0.15 + WIDTH * 0.06 + Math.sin(motion / 900 + b) * 4;
         ctx.fillStyle = b % 2 ? dark : mid;
         ctx.fillRect(bx, y0 - bh, bw, HEIGHT - y0 + bh);
         ctx.fillStyle = 'rgba(255, 214, 10, 0.25)';
@@ -166,7 +167,7 @@
       }
     } else if (has(['foret', 'arbre', 'jungle', 'bois', 'montagne', 'campagne'])) {
       for (var tr = 0; tr < 9; tr++) {
-        var tx = (tr - 4) * WIDTH * 0.13 + WIDTH * 0.08 + ((tr * 31 + si * 17) % 20);
+        var tx = (tr - 4) * WIDTH * 0.13 + WIDTH * 0.08 + ((tr * 31 + si * 17) % 20) + Math.sin(motion / 700 + tr) * 5;
         var thh = HEIGHT * (0.12 + ((tr * 41 + si * 23) % 10) / 80);
         ctx.fillStyle = tr % 2 ? dark : mid;
         ctx.beginPath();
@@ -179,8 +180,8 @@
     } else if (has(['nuit', 'etoile', 'lune', 'ciel', 'espace', 'reve', 'galaxie'])) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
       for (var st = 0; st < 26; st++) {
-        var sx = (st * 97 + si * 61) % WIDTH;
-        var sy = (st * 173 + si * 43) % (HEIGHT * 0.55);
+        var sx = (st * 97 + si * 61 + motion * 0.012 * (1 + st % 3)) % WIDTH;
+        var sy = (st * 173 + si * 43 + motion * 0.006) % (HEIGHT * 0.55);
         ctx.fillRect(sx, sy, 2.5, 2.5);
       }
       ctx.fillStyle = 'rgba(255, 244, 214, 0.85)';
@@ -196,7 +197,7 @@
       for (var wv = 0; wv < 5; wv++) {
         ctx.beginPath();
         ctx.moveTo(0, y0 + wv * 34);
-        for (var px = 0; px <= WIDTH; px += 36) ctx.lineTo(px, y0 + wv * 34 + Math.sin(px / 60 + wv + si) * 8);
+        for (var px = 0; px <= WIDTH; px += 36) ctx.lineTo(px, y0 + wv * 34 + Math.sin(px / 60 + wv + si + motion / 500) * 8);
         ctx.lineTo(WIDTH, HEIGHT);
         ctx.lineTo(0, HEIGHT);
         ctx.closePath();
@@ -205,7 +206,7 @@
     } else if (has(['maison', 'chambre', 'salon', 'ecole', 'classe', 'interieur', 'piece', 'couloir'])) {
       ctx.fillStyle = mid;
       ctx.fillRect(0, y0, WIDTH, HEIGHT - y0);
-      ctx.fillStyle = 'rgba(255, 236, 170, 0.28)';
+      ctx.fillStyle = 'rgba(255, 236, 170, ' + (0.28 + Math.sin(motion / 300) * 0.03).toFixed(3) + ')';
       ctx.fillRect(WIDTH * 0.62, HEIGHT * 0.18, WIDTH * 0.26, HEIGHT * 0.2);
       ctx.strokeStyle = 'rgba(8, 12, 20, 0.6)';
       ctx.lineWidth = 8;
@@ -1014,6 +1015,13 @@ function sceneEmotion(s) {
     ctx.restore();
   }
 
+  function visemeForWord(word, index) {
+    var value = String(word || '').toLowerCase();
+    if (/[ou]/.test(value)) return 2;
+    if (/[ei]/.test(value)) return 1;
+    return index % 3;
+  }
+
   function drawCharacter(ctx, si, inScene, s, options) {
     options = options || {};
     var actorKey = options.hero || heroKey;
@@ -1035,16 +1043,16 @@ function sceneEmotion(s) {
     var emph = speaking && strong && wPos < 0.4 ? (1 - wPos / 0.4) : 0;
     var jump = emph * S * 0.05;
     var feetY = (options.feetY == null ? HEIGHT * 0.70 : options.feetY) + bob - jump;
-    var headR = S * 0.34;
-    var blink = (inScene % 3200) < 130;
+    var headR = fruitColors(actorKey) ? S * 0.34 : S * 0.28;
+    var blink = ((inScene + (options.blinkOffset || 0)) % 3200) < 130;
     var mouth = speaking ? (wPos < 0.85 ? 0.25 + 0.75 * Math.abs(Math.sin(inScene / 95 + wIdx)) : 0.12) : 0.08;
-    var mouthShape = speaking ? (wIdx + Math.floor(wPos * 3)) % 3 : -1;
+    var mouthShape = speaking ? visemeForWord(raw, wIdx) : -1;
     var headNod = speaking && wPos < 0.35 ? Math.sin(wPos * Math.PI) * 0.05 : 0;
     var headTilt = lean * 0.7 + headNod + Math.sin(inScene / 900 + si * 2.2) * 0.02;
     var hairSway = Math.sin(inScene / 380 + si * 1.6) * 0.05 + emph * 0.12;
     var squash = 1 + Math.sin(inScene / 300 + si) * 0.018 + emph * 0.03;
-    var pupilDX = Math.sin(inScene / 1700 + si * 2.1) * headR * 0.07;
-    var pupilDY = Math.cos(inScene / 2300 + si) * headR * 0.04;
+    var pupilDX = options.lookX == null ? Math.sin(inScene / 1700 + si * 2.1) * headR * 0.07 : options.lookX;
+    var pupilDY = options.lookY == null ? Math.cos(inScene / 2300 + si) * headR * 0.04 : options.lookY;
     var pS = emo === 'peur' ? 0.72 : 1;
     var act = sceneAction(s);
     if (act === 'courir') lean += 0.10;
@@ -1062,7 +1070,7 @@ function sceneEmotion(s) {
     var skinB = th ? th.b : (akira ? '#d9942e' : '#eab887');
     var handC = th ? th.hand : (akira ? '#f4c44e' : '#f3c79f');
     var pantsColor = th ? th.c3 : (akira ? '#202020' : '#33507a');
-    var shirtColors = th ? [th.c1, th.c2, th.c3] : (akira ? ['#f4f1ea', '#d8d8d8', '#b9b9b9'] : ['#3d5a8a', '#2b3f63', '#22344f']);
+    var shirtColors = th ? [th.c1, th.c2, th.c3] : (akira ? ['#f4f1ea', '#d8d8d8', '#b9b9b9'] : (actorKey === 'heroine' ? ['#f7a8c4', '#e77da9', '#b95782'] : ['#3d5a8a', '#2b3f63', '#22344f']));
 
     drawActionFX(ctx, act, inScene, cx, feetY, S);
     /* entree animee : pop avec ease-out au debut de chaque scene */
@@ -1214,6 +1222,9 @@ function sceneEmotion(s) {
     ell(ctx, -S * 0.19 + Math.sin(armSwing) * S * 0.05, -S * 0.215, S * 0.02, S * 0.02); ctx.fill();
     ell(ctx, S * 0.19 - Math.sin(armSwing) * S * 0.05 + raise * S * 0.06, -S * 0.215 - raise * S * 0.22, S * 0.02, S * 0.02); ctx.fill();
 
+    ctx.fillStyle = skinB;
+    ell(ctx, 0, -S * 0.69, S * 0.075, S * 0.12); ctx.fill();
+
     /* tete : groupe entier (tilt + hochement de narration) */
     ctx.save();
     ctx.translate(0, -S * 0.98);
@@ -1244,7 +1255,8 @@ function sceneEmotion(s) {
     headG.addColorStop(1, skinB);
     ctx.fillStyle = headG;
     ctx.beginPath();
-    ctx.arc(0, 0, headR, 0, Math.PI * 2);
+    if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 0, headR * 0.90, headR * 1.08, 0, 0, Math.PI * 2);
+    else ctx.arc(0, 0, headR, 0, Math.PI * 2);
     ctx.fill();
 
     if (th) {
@@ -1284,7 +1296,7 @@ function sceneEmotion(s) {
       }
     } else {
       /* cheveux : casque + meches qui suivent le mouvement */
-      ctx.fillStyle = '#3a2a20';
+      ctx.fillStyle = actorKey === 'heroine' ? '#241b2d' : '#3a2a20';
       ctx.beginPath();
       ctx.arc(0, -headR * 0.12, headR * 0.98, Math.PI * 1.02, Math.PI * 1.98);
       ctx.fill();
@@ -1300,6 +1312,11 @@ function sceneEmotion(s) {
         ctx.closePath();
         ctx.fill();
         ctx.restore();
+      }
+      if (actorKey === 'heroine') {
+        ctx.fillStyle = '#241b2d';
+        ell(ctx, -headR * 0.82, headR * 0.30, headR * 0.18, headR * 0.68); ctx.fill();
+        ell(ctx, headR * 0.82, headR * 0.30, headR * 0.18, headR * 0.68); ctx.fill();
       }
     }
 
@@ -1528,22 +1545,6 @@ function sceneEmotion(s) {
     }
   }
 
-  function drawPendingScene(ctx, si, inScene, s) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(8, 12, 22, 0.28)';
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    var dots = '.'.repeat(1 + Math.floor(inScene / 500) % 3);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '800 30px ' + FONT_STACK;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('GÉNÉRATION IA EN COURS' + dots, WIDTH / 2, HEIGHT * 0.48);
-    ctx.font = '500 23px ' + FONT_STACK;
-    ctx.fillStyle = 'rgba(255,255,255,0.72)';
-    ctx.fillText('Le décor et le personnage arrivent…', WIDTH / 2, HEIGHT * 0.48 + 48);
-    ctx.restore();
-  }
-
   function castForProject(project, scene) {
     var cast = (project && project.cast) || (scene && scene.cast);
     if ((!cast || cast.length < 2) && global.PrismVideoStory && typeof global.PrismVideoStory.castForHero === 'function') {
@@ -1592,6 +1593,47 @@ function sceneEmotion(s) {
     };
   }
 
+  function cinemaShot(project, scene, si, inScene, sceneMs) {
+    var timing = dialogueTiming(project, scene, inScene, sceneMs);
+    var phase = timing ? timing.localMs / Math.max(1, timing.lineMs) : (inScene % 2400) / 2400;
+    var wide = timing ? phase < 0.26 : si % 2 === 0;
+    var speaker = timing ? timing.speaker : (si % 2 ? 'companion' : 'hero');
+    return {
+      wide: wide,
+      speaker: speaker,
+      phase: phase,
+      timing: timing,
+      focusX: speaker === 'companion' ? WIDTH * 0.73 : WIDTH * 0.27,
+      focusY: HEIGHT * 0.47,
+      zoom: wide ? 1.025 : 1.28
+    };
+  }
+
+  function applyCinemaCamera(ctx, shot, inScene) {
+    var zoom = shot.zoom + (shot.wide ? 0 : shot.phase * 0.035);
+    var driftX = Math.sin(inScene / 620) * (shot.wide ? 3 : 6);
+    var driftY = Math.cos(inScene / 730) * 3;
+    ctx.translate(WIDTH / 2 + driftX, HEIGHT * 0.46 + driftY);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-(shot.wide ? WIDTH / 2 : shot.focusX), -shot.focusY);
+  }
+
+  function drawReactionBubble(ctx, x, y, scene) {
+    var emotion = sceneEmotion(scene);
+    var icon = emotion === 'peur' ? '!' : (emotion === 'wow' ? '?' : (emotion === 'hype' ? '♪' : '…'));
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.beginPath();
+    ctx.arc(x, y, 25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#24202e';
+    ctx.font = '900 28px ' + FONT_STACK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(icon, x, y + 1);
+    ctx.restore();
+  }
+
   function drawActorTag(ctx, name, x, y, active) {
     var label = String(name || '').toUpperCase();
     ctx.save();
@@ -1606,27 +1648,31 @@ function sceneEmotion(s) {
     ctx.restore();
   }
 
-  function drawDialogueCast(ctx, project, si, inScene, sceneMs, scene) {
+  function drawDialogueCast(ctx, project, si, inScene, sceneMs, scene, shot) {
     var cast = castForProject(project, scene);
-    var timing = dialogueTiming(project, scene, inScene, sceneMs);
-    var multiple = cast.length > 1;
+    shot = shot || cinemaShot(project, scene, si, inScene, sceneMs);
+    var timing = shot.timing || dialogueTiming(project, scene, inScene, sceneMs);
     for (var i = 0; i < cast.length; i++) {
       var actor = cast[i] || {};
       var active = timing ? timing.line.speaker === actor.speaker : i === 0;
-      var x = multiple ? WIDTH * (i === 0 ? 0.27 : 0.73) : WIDTH * 0.5;
+      if (!shot.wide && !active) continue;
+      var x = cast.length > 1 ? WIDTH * (i === 0 ? 0.27 : 0.73) : WIDTH * 0.5;
       x += Math.sin(inScene / 730 + i * 2.1) * WIDTH * 0.012;
       var actorTime = active && timing ? timing.localMs : inScene;
-      drawCharacter(ctx, si, actorTime, scene, {
+      drawCharacter(ctx, si + i * 1.37, actorTime, scene, {
         hero: actor.hero || (i === 0 ? heroKey : 'citron'),
         cx: x,
         feetY: HEIGHT * 0.72,
-        scale: multiple ? 0.25 : 0.36,
+        scale: shot.wide ? 0.25 : 0.34,
         duration: timing ? timing.lineMs : sceneMs,
         text: active && timing ? timing.line.text : '',
         speaking: active,
-        allowSprites: false
+        allowSprites: false,
+        blinkOffset: i * 730,
+        lookX: shot.wide && !active ? (i === 0 ? 1 : -1) * 8 : 0
       });
-      drawActorTag(ctx, actor.name, x, HEIGHT * 0.77, active);
+      drawActorTag(ctx, actor.name, x, shot.wide ? HEIGHT * 0.77 : HEIGHT * 0.84, active);
+      if (shot.wide && !active) drawReactionBubble(ctx, x + (i === 0 ? -1 : 1) * WIDTH * 0.09, HEIGHT * 0.59, scene);
     }
     return timing;
   }
@@ -1645,6 +1691,11 @@ function sceneEmotion(s) {
     var sceneMs = timing.duration;
     var inScene = timing.inScene;
     var prog = timing.progress;
+    s._sceneMs = sceneMs;
+    s._inScene = inScene;
+    var cinema = cinemaShot(project, s, si, inScene, sceneMs);
+    ctx.save();
+    applyCinemaCamera(ctx, cinema, inScene);
 
     /* Secousse de camera a chaque coupe, facon impact anime. */
     var cutA = sceneMs / 3;
@@ -1663,6 +1714,7 @@ function sceneEmotion(s) {
     var hasImg = aiBackgrounds && !!(img && img.complete && img.naturalWidth > 8);
     var inTrans = si > 0 && inScene < TRANS_MS;
     if (inTrans) {
+      if (scenes[si - 1]) scenes[si - 1]._inScene = inScene;
       var prevImg = images ? images[si - 1] : null;
       if (aiBackgrounds && prevImg && prevImg.complete && prevImg.naturalWidth > 8) drawShot(ctx, prevImg, si - 1, inScene, 1, 1);
       else { drawSceneBackdrop(ctx, si - 1, scenes[si - 1]); }
@@ -1697,8 +1749,8 @@ function sceneEmotion(s) {
     drawShockwave(ctx, si, inScene);
     drawSpeedLines(ctx, si, inScene);
 
-    s._sceneMs = sceneMs;
-    var dialogue = drawDialogueCast(ctx, project, si, inScene, sceneMs, s);
+    var dialogue = drawDialogueCast(ctx, project, si, inScene, sceneMs, s, cinema);
+    ctx.restore();
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);
     drawBigText(ctx, s.text, inScene);
@@ -1838,9 +1890,12 @@ function sceneEmotion(s) {
     setArtKey: setArtKey,
     fruitColors: fruitColors,
     drawCharacter: drawCharacter,
+    visemeForWord: visemeForWord,
     castForProject: castForProject,
     dialogueLinesFor: dialogueLinesFor,
     dialogueTiming: dialogueTiming,
+    cinemaShot: cinemaShot,
+    applyCinemaCamera: applyCinemaCamera,
     drawDialogueCast: drawDialogueCast,
     HL_COLOR: HL_COLOR,
     totalDuration: totalDuration,
