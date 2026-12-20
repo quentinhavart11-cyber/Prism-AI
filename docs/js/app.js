@@ -6285,11 +6285,21 @@
     if (videoImgsOn) await generateVideoImages(project.id);
   }
 
+  /* Vocabulaire de plans façon Runway / Kling : un cadrage different par scene. */
+  var VIDEO_SHOTS = [
+    'plan large cinématographique, décor majestueux',
+    'gros plan dramatique sur le visage, émotion intense',
+    'plan moyen dynamique, action en plein mouvement',
+    'contre-plongée héroïque, perspective impressionnante',
+    'plan serré de tension, lumière rasante du soir',
+    'plan d ensemble spectaculaire, grande profondeur de champ'
+  ];
   function buildVideoImagePrompt(p, i) {
-    var style = 'Rendu 3D animé type film d animation moderne, personnages cartoon expressifs, éclairage cinématographique, image verticale.';
+    var style = 'Rendu 3D animé de qualité cinéma, type film d animation moderne, personnages cartoon expressifs, éclairage volumétrique, profondeur de champ, image verticale.';
+    var shot = VIDEO_SHOTS[((i % VIDEO_SHOTS.length) + VIDEO_SHOTS.length) % VIDEO_SHOTS.length];
     var who = p.character ? ' Personnages et décor fixes, toujours bien visibles au premier plan : ' + p.character + '.' : ' Personnage principal récurrent bien visible au premier plan, en rapport avec le sujet.';
     var scene = (p.scenes[i] && p.scenes[i].img) ? p.scenes[i].img : p.topic;
-    return style + who + ' Scène ' + (i + 1) + ' : ' + scene;
+    return style + ' ' + shot + '.' + who + ' Scène ' + (i + 1) + ' : ' + scene;
   }
 
   async function generateVideoImages(id) {
