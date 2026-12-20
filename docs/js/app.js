@@ -1176,7 +1176,7 @@
         };
         img.onerror = function () {
           var raw = String(reader.result || '');
-          if (/^data:image\/(jpeg|png|webp|gif)[;,]/.test(raw)) { cb(raw); return; }
+          if (/^data:image\//.test(raw)) { cb(raw); return; }
           cb(null);
         };
         img.src = String(reader.result || '');
@@ -1211,13 +1211,17 @@
     var total = Math.min(list.length, room);
     if (list.length > room) toast('15 photos maximum \u2014 seules les ' + room + ' premi\u00e8res ont \u00e9t\u00e9 ajout\u00e9es.');
     var added = 0;
+    var processed = 0;
     for (var ai = 0; ai < total; ai++) {
       (function (file) {
         downscaleImage(file, function (dataUrl) {
-          if (!dataUrl) return;
-          addAttachment(dataUrl);
-          added++;
-          if (added === total) toast('\ud83d\udcf7 ' + added + ' photo' + (added > 1 ? 's' : '') + ' pr\u00eate' + (added > 1 ? 's' : '') + ' \u2014 \u00e9cris ta question et envoie.');
+          processed++;
+          if (dataUrl) { addAttachment(dataUrl); added++; }
+          if (processed === total) {
+            if (!added) { toast('⚠️ Impossible de lire ces images — réessaie avec d’autres photos (JPG ou PNG).'); return; }
+            if (added < total) toast(added + ' photo' + (added > 1 ? 's' : '') + ' ajoutée(s) sur ' + total + ' — les autres étaient illisibles.');
+            toast('\ud83d\udcf7 ' + added + ' photo' + (added > 1 ? 's' : '') + ' pr\u00eate' + (added > 1 ? 's' : '') + ' \u2014 \u00e9cris ta question et envoie.');
+          }
         }, 800, 0.72);
       })(list[ai]);
     }
@@ -4935,14 +4939,17 @@
     var total = Math.min(list.length, room);
     if (list.length > room) toast(EXPOSE_PHOTOS_MAX + ' photos maximum \u2014 seules les ' + room + ' premi\u00e8res ont \u00e9t\u00e9 ajout\u00e9es.');
     var added = 0;
+    var processed = 0;
     for (var ai = 0; ai < total; ai++) {
       (function (file) {
         downscaleImage(file, function (dataUrl) {
-          if (!dataUrl) return;
-          exposeAttachs.push(dataUrl);
-          added++;
-          renderExposeAttachs();
-          if (added === total) toast('\ud83d\udcf7 ' + added + ' photo' + (added > 1 ? 's' : '') + ' ajout\u00e9e' + (added > 1 ? 's' : '') + ' \u2014 Prism b\u00e2tira l\u2019expos\u00e9 dessus.');
+          processed++;
+          if (dataUrl) { exposeAttachs.push(dataUrl); added++; renderExposeAttachs(); }
+          if (processed === total) {
+            if (!added) { toast('⚠️ Impossible de lire ces images — réessaie avec d’autres photos (JPG ou PNG).'); return; }
+            if (added < total) toast(added + ' photo' + (added > 1 ? 's' : '') + ' ajoutée(s) sur ' + total + ' — les autres étaient illisibles.');
+            toast('\ud83d\udcf7 ' + added + ' photo' + (added > 1 ? 's' : '') + ' ajout\u00e9e' + (added > 1 ? 's' : '') + ' \u2014 Prism b\u00e2tira l\u2019expos\u00e9 dessus.');
+          }
         }, 800, 0.72);
       })(list[ai]);
     }
@@ -6040,7 +6047,7 @@
     scenes.push({ text: 'La suite est encore plus *fou*', say: 'La suite est encore plus folle — abonne toi pour la partie suivante.', img: subject });
     return {
       title: subject.slice(0, 60),
-      character: 'Personnages et décor cohérents en rendu 3D animé',
+      character: VIDEO_HERO,
       scenes: scenes,
       caption: subject + ' 👀 La suite en partie 2 ?',
       hashtags: localHashtags(subject),
@@ -6219,7 +6226,7 @@
     return (n === 15 || n === 60) ? n : 30;
   }
 
-  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + gros chiffres + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {\"title\":\"titre court de la vidéo\",\"character\":\"description fixe et courte des personnages et du décor, réutilisée pour générer TOUTES les images dans le même style 3D animé cinématographique\",\"scenes\":[{\"text\":\"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES contenant un chiffre choc mis entre *étoiles* (ils seront affichés en jaune ; exemples : *78 000 MILLIARDS* d euros, *97%* des gens, *1 SUR 8*),\"say\":\"narration voix off de 1 à 2 phrases qui fait avancer l histoire, phrases de 12 mots maximum\",\"img\":\"description visuelle de la scène en français : décor, personnages nommés, action, émotion, lumière cinématographique\"}],\"caption\":\"légende TikTok courte qui donne envie de commenter\",\"hashtags\":[\"#motcle\"]} Règles d or : la PREMIÈRE scène est un hook qui stoppe le scroll en 3 secondes (chiffre ÉNORME ou question impossible) ; CHAQUE scène contient un chiffre précis et choquant (sommes en euros, pourcentages, durées, records, comparaisons saisissantes) mis en avant dans le texte à l écran ; tension croissante avec un rebondissement au milieu ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes ; renvoie EXACTEMENT le nombre de scènes demandé dans le message, jamais moins ; histoire drama crédible et vraiment travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + gros chiffres + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {\"title\":\"titre court de la vidéo\",\"character\":\"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar\",\"scenes\":[{\"text\":\"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES contenant un chiffre choc mis entre *étoiles* (ils seront affichés en jaune ; exemples : *78 000 MILLIARDS* d euros, *97%* des gens, *1 SUR 8*),\"say\":\"narration voix off de 1 à 2 phrases qui fait avancer l histoire, phrases de 12 mots maximum\",\"img\":\"description visuelle de la scène en français : décor, personnages nommés, action, émotion, lumière cinématographique\"}],\"caption\":\"légende TikTok courte qui donne envie de commenter\",\"hashtags\":[\"#motcle\"]} Règles d or : la PREMIÈRE scène est un hook qui stoppe le scroll en 3 secondes (chiffre ÉNORME ou question impossible) ; CHAQUE scène contient un chiffre précis et choquant (sommes en euros, pourcentages, durées, records, comparaisons saisissantes) mis en avant dans le texte à l écran ; tension croissante avec un rebondissement au milieu ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes ; renvoie EXACTEMENT le nombre de scènes demandé dans le message, jamais moins ; le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique ; histoire drama crédible et vraiment travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
 
   async function generateVideoProject() {
     if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
@@ -6266,7 +6273,7 @@
       style: style,
       seconds: seconds,
       title: String(parsed && parsed.title ? parsed.title : topic).slice(0, 60),
-      character: String(parsed && parsed.character ? parsed.character : ''),
+      character: videoCharacterOf({ character: parsed && parsed.character ? parsed.character : '' }),
       scenes: scenes,
       caption: String(parsed && parsed.caption ? parsed.caption : topic).slice(0, 200),
       hashtags: hashtags,
@@ -6294,12 +6301,18 @@
     'plan serré de tension, lumière rasante du soir',
     'plan d ensemble spectaculaire, grande profondeur de champ'
   ];
+  var VIDEO_HERO = 'un jeune garçon de dessin animé 3D style Pixar moderne, grosse tête cartoon, très grands yeux expressifs brillants, sourcils épais, peau claire, cheveux bruns courts, sweat à capuche bleu marine, jean bleu, baskets blanches';
+  function videoCharacterOf(p) {
+    var c = String(p && p.character ? p.character : '').trim();
+    if (c.length < 30) return VIDEO_HERO;
+    return c;
+  }
   function buildVideoImagePrompt(p, i) {
-    var style = 'Rendu 3D animé de qualité cinéma, type film d animation moderne, personnages cartoon expressifs, éclairage volumétrique, profondeur de champ, image verticale.';
+    var hero = videoCharacterOf(p);
+    var style = 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon aux grands yeux expressifs, éclairage volumétrique doux, profondeur de champ, image verticale TikTok.';
     var shot = VIDEO_SHOTS[((i % VIDEO_SHOTS.length) + VIDEO_SHOTS.length) % VIDEO_SHOTS.length];
-    var who = p.character ? ' Personnages et décor fixes, toujours bien visibles au premier plan : ' + p.character + '.' : ' Personnage principal récurrent bien visible au premier plan, en rapport avec le sujet.';
     var scene = (p.scenes[i] && p.scenes[i].img) ? p.scenes[i].img : p.topic;
-    return style + ' ' + shot + '.' + who + ' Scène ' + (i + 1) + ' : ' + scene;
+    return 'Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. Ce personnage est TOUJOURS bien visible au premier plan de l image. ' + style + ' ' + shot + '. Scène ' + (i + 1) + ' : ' + scene;
   }
 
   async function generateVideoImages(id) {
@@ -6863,7 +6876,7 @@
       style: prev.style || 'histoire',
       seconds: prev.seconds || 30,
       title: (baseTitle + ' — Partie ' + part).slice(0, 60),
-      character: prev.character || '',
+      character: videoCharacterOf(prev),
       scenes: scenes,
       caption: String(parsed && parsed.caption ? parsed.caption : baseTitle).slice(0, 200),
       hashtags: hashtags.length ? hashtags : (prev.hashtags || []).slice(),
