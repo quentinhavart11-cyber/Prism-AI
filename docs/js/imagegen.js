@@ -116,7 +116,7 @@
     var signal = opts && opts.signal;
     var now = Date.now();
     var wait = 0;
-    if (blockedUntil > now) wait = blockedUntil - now;
+    if (blockedUntil > now && (!opts || opts.rateRetries !== 0)) wait = blockedUntil - now;
     else if (lastRequestAt && now - lastRequestAt < spacing) wait = spacing - (now - lastRequestAt);
     if (wait > 0) return delayAbortable(wait, signal);
     return Promise.resolve();
@@ -124,12 +124,14 @@
 
   async function generateImageOnce(prompt, opts) {
     opts = opts || {};
+    var maxAttempts = Math.max(1, Number(opts.maxAttempts) || MAX_ATTEMPTS);
+    var maxRateWaits = typeof opts.rateRetries === 'number' ? opts.rateRetries : 2;
     await waitFreeSlot(opts);
     lastRequestAt = Date.now();
     var lastErr = null;
     var rateWaits = 0;
     var seed = Number(opts.seed) || Math.floor(Math.random() * 1000000000);
-    for (var attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
       if (attempt > 0) seed = Math.floor(Math.random() * 1000000000);
       var useModel = attempt === 0 ? (opts.model || 'flux') : (attempt === 1 ? 'flux' : 'turbo');
       var url = buildUrl(prompt, Object.assign({}, opts, { seed: seed, model: useModel }));
@@ -140,7 +142,7 @@
         if (err && err.imageRate) {
           blockedUntil = Date.now() + (err.retryAfterSeconds || 45) * 1000;
           if (opts.signal && opts.signal.aborted) throw err;
-          if (++rateWaits > 2) throw err;
+          if (++rateWaits > maxRateWaits) throw err;
           try { await delayAbortable(Math.min(err.retryAfterSeconds || 45, 90) * 1000, opts.signal); } catch (eWait) { throw err; }
           attempt--;
           continue;
