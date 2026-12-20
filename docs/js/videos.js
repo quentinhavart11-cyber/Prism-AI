@@ -54,7 +54,7 @@
       for (var s = 0; s < count; s++) shortDurations.push(shortBase + (s < shortRemainder ? 1 : 0));
       return shortDurations;
     }
-    var hook = Math.max(1000, Math.min(1800, Math.round(total * 0.12)));
+    var hook = Math.max(2400, Math.min(3600, Math.round(total * 0.18)));
     var remaining = total - hook;
     var base = Math.floor(remaining / (count - 1));
     var durations = [hook];
@@ -1335,7 +1335,7 @@ function sceneEmotion(s) {
     var emph = speaking && strong && wPos < 0.4 ? (1 - wPos / 0.4) : 0;
     var jump = emph * S * 0.05;
     var feetY = (options.feetY == null ? HEIGHT * 0.70 : options.feetY) + bob - jump;
-    var headR = fruitColors(actorKey) ? S * 0.34 : (shadow ? S * 0.14 : S * 0.20);
+    var headR = fruitColors(actorKey) ? S * 0.34 : (shadow ? S * 0.14 : S * 0.17);
     var headY = shadow ? -S * 0.94 : -S * 0.98;
     var blink = ((inScene + (options.blinkOffset || 0)) % 3200) < 130;
     var mouth = speaking ? (wPos < 0.85 ? 0.25 + 0.75 * Math.abs(Math.sin(inScene / 95 + wIdx)) : 0.12) : 0.08;
@@ -1666,8 +1666,8 @@ function sceneEmotion(s) {
 
     /* yeux grands et vivants : pupilles mobiles, reflets, etoile */
     var eyeY = headR * 0.05;
-    var eyeW = headR * (shadow ? 0.12 : 0.16);
-    var eyeH0 = emo === 'peur' ? headR * 0.26 : (emo === 'wow' ? headR * 0.23 : (emo === 'colere' ? headR * 0.12 : (emo === 'sad' ? headR * 0.14 : headR * 0.18)));
+    var eyeW = headR * (shadow ? 0.12 : (th ? 0.16 : 0.12));
+    var eyeH0 = emo === 'peur' ? headR * (th ? 0.26 : 0.20) : (emo === 'wow' ? headR * (th ? 0.23 : 0.18) : (emo === 'colere' ? headR * 0.12 : (emo === 'sad' ? headR * 0.14 : headR * (th ? 0.18 : 0.14))));
     if (shadow) eyeH0 *= 0.72;
     var eyeH = blink ? headR * 0.03 : eyeH0;
     ctx.fillStyle = '#ffffff';
@@ -2051,7 +2051,7 @@ function sceneEmotion(s) {
         duration: timing ? timing.lineMs : sceneMs,
         text: active && timing ? timing.line.text : '',
         speaking: active,
-        allowSprites: false,
+        allowSprites: true,
         blinkOffset: i * 730,
         lookX: shot.wide && !active ? (i === 0 ? 1 : -1) * 8 : 0
       });
