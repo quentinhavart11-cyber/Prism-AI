@@ -6309,7 +6309,7 @@
   }
   function buildVideoImagePrompt(p, i) {
     var hero = videoCharacterOf(p);
-    var style = 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon aux grands yeux expressifs, éclairage volumétrique doux, profondeur de champ, image verticale TikTok.';
+    var style = 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, profondeur de champ, image verticale TikTok.';
     var shot = VIDEO_SHOTS[((i % VIDEO_SHOTS.length) + VIDEO_SHOTS.length) % VIDEO_SHOTS.length];
     var scene = (p.scenes[i] && p.scenes[i].img) ? p.scenes[i].img : p.topic;
     return 'Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. Ce personnage est TOUJOURS bien visible au premier plan de l image. ' + style + ' ' + shot + '. Scène ' + (i + 1) + ' : ' + scene;
@@ -6358,7 +6358,26 @@
             paintVideoPoster();
             renderVideoScenes();
           }
-        } catch (eImg2) { /* scène sans image : fond coloré élégant */ }
+        } catch (eImg2) { /* scène sans image : décor dessiné */ }
+      }
+    }
+    var stillMissing3 = [];
+    for (var m5 = 0; m5 < p.scenes.length; m5++) { if (!urls[m5]) stillMissing3.push(m5); }
+    if (stillMissing3.length) {
+      await new Promise(function (r3) { setTimeout(r3, 20000); });
+      if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Dernière passe pour ' + stillMissing3.length + ' image(s)…'; }
+      for (var m6 = 0; m6 < stillMissing3.length; m6++) {
+        var i3 = stillMissing3[m6];
+        try {
+          var res3 = await I.generateImage(buildVideoImagePrompt(p, i3), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
+          urls[i3] = res3.objectUrl || res3.url;
+          persistVideoImages(id, null, res3.url, i3);
+          if (videoViewer.project && videoViewer.project.id === id) {
+            videoViewer.images[i3] = videoApi().loadImages([urls[i3]])[0];
+            paintVideoPoster();
+            renderVideoScenes();
+          }
+        } catch (eImg3) { /* scène sans image : décor dessiné */ }
       }
     }
     videoImgsBusy = false;
