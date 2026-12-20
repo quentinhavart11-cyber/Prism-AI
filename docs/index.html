@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=179">
+  <link rel="stylesheet" href="css/style.css?v=180">
 </head>
 <body>
   <div class="bg-glow bg-glow--ember" aria-hidden="true"></div>
@@ -46,7 +46,7 @@
     <div class="brand" id="brand">
       <img class="brand-logo" src="icons/logo-alpha.png" alt="Logo Prism AI" width="26" height="26">
       <h1 class="brand-title" id="topbar-title">Prism AI</h1>
-      <span class="topbar-ver" id="topbar-ver" title="Version de Prism AI">v179</span>
+      <span class="topbar-ver" id="topbar-ver" title="Version de Prism AI">v180</span>
     </div>
     <button class="chip chip-ico topbar-chip hidden" id="btn-home-chat" type="button" title="Retour au menu principal" aria-label="Retour au menu principal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
     <button class="chip chip-mode topbar-chip hidden" id="btn-mode" type="button" title="Choisir un mode : Simple, Prisme, Devoirs, Code, Escouade" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L3 20h18z"/><line x1="12" y1="4" x2="12" y2="20"/></svg><span class="chip-mode-label">Prisme</span><svg class="chip-mode-caret" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
@@ -385,7 +385,7 @@
       </div>
 
       </div>
-      <p class="version-badge">Prism AI · v179 · moteur gratuit en ligne · installable (PWA) · sans clé, sans compte</p>
+      <p class="version-badge">Prism AI · v180 · moteur gratuit en ligne · installable (PWA) · sans clé, sans compte</p>
     </section>
 
     <section id="view-download" class="view hidden" aria-label="Télécharger l'application">
@@ -434,36 +434,38 @@
         <button class="chip" id="btn-cr-new" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="6"/></svg> Coder ma premiere creation</button>
       </div>
       <div id="creations-grid" class="creations-grid"></div>
-
-      <div class="video-block">
+    </section>
+    <section id="view-videos" class="view hidden" aria-label="Vidéos TikTok">
+      <div class="cr-top">
         <div class="cr-head">
-          <h3>🎬 Vidéos TikTok</h3>
+          <h2>🎬 Mes vidéos TikTok</h2>
           <span class="cr-badge" id="videos-count">0 vidéo</span>
         </div>
-        <p class="cr-sub">Donne un sujet : Prism écrit une histoire à suspense qui accroche en 3 secondes (le format des vidéos à des millions de vues), crée l’image de chaque scène, puis assemble une vraie vidéo verticale à enregistrer et publier.</p>
-        <div class="fiche-form">
-          <input type="text" id="video-topic" placeholder="Ex : Je me suis réveillé en 2526, l’élève le plus riche du monde…" maxlength="120" autocomplete="off" spellcheck="false" aria-label="Sujet de la vidéo">
-          <div class="fiche-levels" id="video-styles" role="group" aria-label="Style de vidéo">
-            <button class="chip fiche-level fiche-level--on" data-video-style="histoire" type="button">📖 Histoire</button>
-            <button class="chip fiche-level" data-video-style="top" type="button">🏆 Top 3</button>
-            <button class="chip fiche-level" data-video-style="astuce" type="button">💡 Astuce</button>
-            <button class="chip fiche-level" data-video-style="mythe" type="button">🧐 Mythe ?</button>
-          </div>
-          <div class="fiche-levels" id="video-durations" role="group" aria-label="Durée de la vidéo">
-            <button class="chip fiche-level" data-video-duration="15" type="button">15 s</button>
-            <button class="chip fiche-level fiche-level--on" data-video-duration="30" type="button">30 s</button>
-          </div>
-          <div class="fiche-photo-row">
-            <button class="chip chip--selected" id="btn-video-imgs" type="button">🎨 Images IA : activées</button>
-            <button class="chip chip--selected" id="btn-video-voice" type="button">🔊 Voix : activée</button>
-            <button class="chip" id="btn-video-surprise" type="button">🎲 Histoire surprise</button>
-          </div>
-          <button class="btn-primary" id="btn-video-generate" type="button">🎬 Créer ma vidéo</button>
-        </div>
-        <div id="video-status" class="fiche-status hidden" role="status" aria-live="polite"></div>
-        <div id="video-viewer" class="video-viewer hidden"></div>
-        <div id="videos-list" class="creations-grid" aria-label="Mes vidéos"></div>
+        <p class="cr-sub">Ton espace vidéos, sans limite : Prism écrit une histoire qui accroche en 3 secondes, crée les images de chaque scène, ajoute les sous-titres karaoké, puis assemble une vraie vidéo verticale à partager. Enchaîne les parties pour construire une série.</p>
       </div>
+      <div class="fiche-form">
+        <input type="text" id="video-topic" placeholder="Ex : Je me suis réveillé en 2526, l’élève le plus riche du monde…" maxlength="120" autocomplete="off" spellcheck="false" aria-label="Sujet de la vidéo">
+        <div class="fiche-levels" id="video-styles" role="group" aria-label="Style de vidéo">
+          <button class="chip fiche-level fiche-level--on" data-video-style="histoire" type="button">📖 Histoire</button>
+          <button class="chip fiche-level" data-video-style="top" type="button">🏆 Top 3</button>
+          <button class="chip fiche-level" data-video-style="astuce" type="button">💡 Astuce</button>
+          <button class="chip fiche-level" data-video-style="mythe" type="button">🧐 Mythe ?</button>
+        </div>
+        <div class="fiche-levels" id="video-durations" role="group" aria-label="Durée de la vidéo">
+          <button class="chip fiche-level" data-video-duration="15" type="button">15 s</button>
+          <button class="chip fiche-level fiche-level--on" data-video-duration="30" type="button">30 s</button>
+          <button class="chip fiche-level" data-video-duration="60" type="button">60 s</button>
+        </div>
+        <div class="fiche-photo-row">
+          <button class="chip chip--selected" id="btn-video-imgs" type="button">🎨 Images IA : activées</button>
+          <button class="chip chip--selected" id="btn-video-voice" type="button">🔊 Voix : activée</button>
+          <button class="chip" id="btn-video-surprise" type="button">🎲 Histoire surprise</button>
+        </div>
+        <button class="btn-primary" id="btn-video-generate" type="button">🎬 Créer ma vidéo</button>
+      </div>
+      <div id="video-status" class="fiche-status hidden" role="status" aria-live="polite"></div>
+      <div id="video-viewer" class="video-viewer hidden"></div>
+      <div id="videos-list" class="creations-grid" aria-label="Mes vidéos"></div>
     </section>
     <section id="view-revisions" class="view hidden" aria-label="Fiches de révision">
       <div class="cr-top">
@@ -577,23 +579,24 @@
   <div id="print-area" class="print-area" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/parser.js?v=179" defer></script>
-  <script src="js/highlight.js?v=179" defer></script>
-  <script src="js/store.js?v=179" defer></script>
-  <script src="js/mistral.js?v=179" defer></script>
-  <script src="js/runner.js?v=179" defer></script>
-  <script src="js/agent.js?v=179" defer></script>
-  <script src="js/local.js?v=179" defer></script>
-  <script src="js/free.js?v=179" defer></script>
-  <script src="js/search.js?v=179" defer></script>
-  <script src="js/imagegen.js?v=179" defer></script>
-  <script src="js/slides.js?v=179" defer></script>
-  <script src="js/zip.js?v=179" defer></script>
+  <script src="js/parser.js?v=180" defer></script>
+  <script src="js/highlight.js?v=180" defer></script>
+  <script src="js/store.js?v=180" defer></script>
+  <script src="js/mistral.js?v=180" defer></script>
+  <script src="js/runner.js?v=180" defer></script>
+  <script src="js/agent.js?v=180" defer></script>
+  <script src="js/local.js?v=180" defer></script>
+  <script src="js/free.js?v=180" defer></script>
+  <script src="js/search.js?v=180" defer></script>
+  <script src="js/imagegen.js?v=180" defer></script>
+  <script src="js/slides.js?v=180" defer></script>
+  <script src="js/zip.js?v=180" defer></script>
   <nav class="tabbar" id="tabbar" aria-label="Navigation principale">
     <button class="tab" id="tab-conv" data-nav="#" type="button"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="tab-label">Chats</span></button>
     <button class="tab tab--action" id="tab-new" data-nav="new" type="button" aria-label="Nouvelle conversation"><span class="tab-ico tab-ico--plus">＋</span><span class="tab-label">Nouveau</span></button>
     <button class="tab" id="tab-download" data-nav="#/download" type="button"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span><span class="tab-label">Installer</span></button>
     <button class="tab" id="tab-studio" data-nav="#/studio" type="button"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span><span class="tab-label">Créations</span></button>
+    <button class="tab" id="tab-videos" data-nav="#/videos" type="button"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span><span class="tab-label">Vidéos</span></button>
     <button class="tab" id="tab-settings" data-nav="#/settings" type="button"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="tab-label">Réglages</span></button>
     <button class="tab" id="tab-revisions" data-nav="#/revisions" type="button"><span class="tab-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span class="tab-label">Fiches</span></button>
   </nav>
@@ -610,7 +613,7 @@
       </div>
     </div>
   </div>
-  <script src="js/videos.js?v=179" defer></script>
-  <script src="js/app.js?v=179" defer></script>
+  <script src="js/videos.js?v=180" defer></script>
+  <script src="js/app.js?v=180" defer></script>
 </body>
 </html>

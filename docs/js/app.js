@@ -544,6 +544,7 @@
 
   function showView(name) {
     stopOralSpeech();
+    if (name !== 'videos' && typeof stopVideoPlay === 'function') stopVideoPlay();
     $('view-conversations').classList.toggle('hidden', name !== 'conversations');
     $('view-chat').classList.toggle('hidden', name !== 'chat');
     $('view-settings').classList.toggle('hidden', name !== 'settings');
@@ -552,6 +553,7 @@
     $('view-download').classList.toggle('hidden', name !== 'download');
     if ($('view-studio')) $('view-studio').classList.toggle('hidden', name !== 'studio');
     if ($('view-revisions')) $('view-revisions').classList.toggle('hidden', name !== 'revisions');
+    if ($('view-videos')) $('view-videos').classList.toggle('hidden', name !== 'videos');
     $('btn-back').classList.toggle('hidden', name === 'conversations');
     $('btn-settings').classList.toggle('hidden', name === 'settings');
     $('btn-export').classList.toggle('hidden', name !== 'chat');
@@ -566,6 +568,7 @@
     closeAllMenus();
     var titles = { conversations: 'Prism AI', chat: '', settings: 'Réglages', help: 'Guide', download: 'Télécharger', studio: '🖼️ Créations' };
     titles.revisions = '📚 Fiches';
+    titles.videos = '📺 Vidéos';
     $('topbar-title').textContent = titles[name];
     $('btn-new-conversation').classList.toggle('hidden', name !== 'conversations');
     var topbarEl = $('topbar');
@@ -583,6 +586,7 @@
         : name === 'download' ? 'tab-download'
         : name === 'studio' ? 'tab-studio'
         : name === 'revisions' ? 'tab-revisions'
+        : name === 'videos' ? 'tab-videos'
         : 'tab-conv';
       var tabs = tabbar.querySelectorAll('.tab');
       for (var t = 0; t < tabs.length; t++) {
@@ -616,6 +620,9 @@
       state.activeId = null;
       showView('studio');
       renderCreations();
+    } else if (hash === '#/videos') {
+      state.activeId = null;
+      showView('videos');
       renderVideosList();
     } else if (hash === '#/revisions') {
       state.activeId = null;
@@ -1167,7 +1174,11 @@
           }
           render(maxDim, quality);
         };
-        img.onerror = function () { cb(null); };
+        img.onerror = function () {
+          var raw = String(reader.result || '');
+          if (/^data:image\/(jpeg|png|webp|gif)[;,]/.test(raw)) { cb(raw); return; }
+          cb(null);
+        };
         img.src = String(reader.result || '');
       };
       reader.onerror = function () { cb(null); };
@@ -2719,6 +2730,17 @@
   }
   var lastPlanText = '';
   var FICHE_PHOTOS_MAX = 8;
+  function snapshotFiles(input) {
+    var out = [];
+    try {
+      var fl = input && input.files;
+      if (fl && typeof fl.length === 'number') {
+        for (var i = 0; i < fl.length; i++) { if (fl[i]) out.push(fl[i]); }
+      }
+    } catch (eSnap) { out = []; }
+    return out;
+  }
+
   function pickImageFiles(fileList, max, emptyLabel) {
     var all = [];
     var i, f, name;
@@ -2727,7 +2749,7 @@
         f = fileList[i];
         if (!f) continue;
         name = String(f.name || '').toLowerCase();
-        if (/^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/.test(name) || !f.type) all.push(f);
+        if (/^image\//.test(f.type || '') || /\.(jpe?g|jfif|pjp|pjpeg|png|webp|avif|gif|bmp|heic|heif)$/.test(name) || !f.type) all.push(f);
       }
       if (!all.length) {
         for (i = 0; i < fileList.length; i++) { if (fileList[i]) all.push(fileList[i]); }
@@ -2778,7 +2800,7 @@
           processed++;
           if (dataUrl) { ficheAttachs.push(dataUrl); added++; renderFichePhotoStrip(); }
           if (processed === total) {
-            if (!added) { toast('⚠️ Impossible de lire ces images — réessaie avec d\u2019autres photos.'); return; }
+            if (!added) { toast('⚠️ Impossible de lire ces images — réessaie avec d\u2019autres photos (JPG ou PNG).'); return; }
             buzz(8);
             toast('📷 ' + added + ' photo' + (added > 1 ? 's ajoutées' : ' ajoutée') + ' — Prism lit ton cours…');
             runFicheScan();
@@ -3359,7 +3381,7 @@
     if (exposeCamBtn && exposeCamInput) {
       exposeCamBtn.addEventListener('click', function () { exposeCamInput.click(); });
       exposeCamInput.addEventListener('change', function () {
-        var f = exposeCamInput.files && exposeCamInput.files[0];
+        var f = snapshotFiles(exposeCamInput)[0];
         exposeCamInput.value = '';
         if (f) addExposePhotos([f]);
       });
@@ -3369,7 +3391,7 @@
     if (exposePickBtn && exposePickInput) {
       exposePickBtn.addEventListener('click', function () { exposePickInput.click(); });
       exposePickInput.addEventListener('change', function () {
-        var files = exposePickInput.files;
+        var files = snapshotFiles(exposePickInput);
         exposePickInput.value = '';
         if (files && files.length) addExposePhotos(files);
       });
@@ -3432,7 +3454,7 @@
     if (ficheScanBtn && ficheScanInput) {
       ficheScanBtn.addEventListener('click', function () { ficheScanInput.click(); });
       ficheScanInput.addEventListener('change', function () {
-        var file = ficheScanInput.files && ficheScanInput.files[0];
+        var file = snapshotFiles(ficheScanInput)[0];
         ficheScanInput.value = '';
         if (file) scanCourseToFiche(file);
       });
@@ -3442,7 +3464,7 @@
     if (fichePickBtn && fichePickInput) {
       fichePickBtn.addEventListener('click', function () { fichePickInput.click(); });
       fichePickInput.addEventListener('change', function () {
-        var files = fichePickInput.files;
+        var files = snapshotFiles(fichePickInput);
         fichePickInput.value = '';
         if (files && files.length) scanCourseToFiche(files);
       });
@@ -3873,7 +3895,7 @@
     if (attachBtn && attachFile) {
       attachBtn.addEventListener('click', function () { attachFile.click(); });
       attachFile.addEventListener('change', function () {
-        var files = attachFile.files || [];
+        var files = snapshotFiles(attachFile);
         attachFile.value = '';
         intakeImageFiles(files);
       });
@@ -3883,7 +3905,7 @@
     if (cameraBtn && cameraFile) {
       cameraBtn.addEventListener('click', function () { cameraFile.click(); });
       cameraFile.addEventListener('change', function () {
-        var f = cameraFile.files && cameraFile.files[0];
+        var f = snapshotFiles(cameraFile)[0];
         cameraFile.value = '';
         if (!f) return;
         if (String(f.type || '').indexOf('image/') !== 0) { toast('Choisis une image (JPG, PNG, WebP).'); return; }
@@ -4083,7 +4105,7 @@
     if (dataImportBtn && dataImportInput) {
       dataImportBtn.addEventListener('click', function () { dataImportInput.click(); });
       dataImportInput.addEventListener('change', function () {
-        var f = dataImportInput.files && dataImportInput.files[0];
+        var f = snapshotFiles(dataImportInput)[0];
         dataImportInput.value = '';
         importAllDataFile(f);
       });
@@ -4224,7 +4246,7 @@
     if (!btn || !input) return;
     btn.addEventListener('click', function () { input.click(); });
     input.addEventListener('change', function () {
-      var file = input.files && input.files[0];
+      var file = snapshotFiles(input)[0];
       input.value = '';
       if (!file) return;
       if (file.size > 200 * 1024) { toast('Fichier trop lourd (200 Ko max).'); return; }
@@ -5897,8 +5919,10 @@
     } catch (eLoad) { return []; }
   }
   function saveVideos(list) {
-    var safe = Array.isArray(list) ? list.slice(0, 20) : [];
-    try { localStorage.setItem(VIDEOS_KEY, JSON.stringify(safe)); } catch (eSave) {}
+    var safe = Array.isArray(list) ? list.slice() : [];
+    while (safe.length) {
+      try { localStorage.setItem(VIDEOS_KEY, JSON.stringify(safe)); return; } catch (eSave) { safe.shift(); }
+    }
   }
   function videoById(id) {
     var list = loadVideos();
@@ -5913,10 +5937,10 @@
   function currentVideoSeconds() {
     var on = document.querySelector('#video-durations .fiche-level--on');
     var n = on ? parseInt(on.getAttribute('data-video-duration'), 10) : 30;
-    return n === 15 ? 15 : 30;
+    return (n === 15 || n === 60) ? n : 30;
   }
 
-  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok à des millions de vues (histoires animées virales). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description fixe et courte des personnages et du décor, réutilisée pour générer TOUTES les images dans le même style","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots percutants en majuscules avec chiffres et mots-clés","say":"narration voix off de 1 à 2 phrases qui fait avancer l histoire","img":"description visuelle de la scène en français : décor, personnages, action, émotion, lumière"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : la PREMIÈRE scène est un hook qui stoppe le scroll en 3 secondes (question choc, situation impossible, chiffre énorme) ; tension croissante entre les scènes ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes ; texte à l écran très court et percutant, avec 1 ou 2 mots-clés essentiels mis entre *étoiles* (ils seront affichés en jaune) ; say : narration courte et rythmée, phrases de 12 mots maximum pour les sous-titres ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok à des millions de vues (histoires animées virales). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description fixe et courte des personnages et du décor, réutilisée pour générer TOUTES les images dans le même style","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots percutants en majuscules avec chiffres et mots-clés","say":"narration voix off de 1 à 2 phrases qui fait avancer l histoire","img":"description visuelle de la scène en français : décor, personnages, action, émotion, lumière"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : la PREMIÈRE scène est un hook qui stoppe le scroll en 3 secondes (question choc, situation impossible, chiffre énorme) ; tension croissante entre les scènes ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 12 scènes pour 60 secondes ; texte à l écran très court et percutant, avec 1 ou 2 mots-clés essentiels mis entre *étoiles* (ils seront affichés en jaune) ; say : narration courte et rythmée, phrases de 12 mots maximum pour les sous-titres ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
 
   async function generateVideoProject() {
     if (videoBusy) return;
@@ -5959,7 +5983,7 @@
     } catch (eJson) { parsed = null; }
     var scenes = [];
     if (parsed && parsed.scenes && parsed.scenes.length) {
-      for (var i = 0; i < parsed.scenes.length && scenes.length < 8; i++) {
+      for (var i = 0; i < parsed.scenes.length && scenes.length < 13; i++) {
         var sc = parsed.scenes[i] || {};
         var text = String(sc.text || '').trim();
         var say = String(sc.say || '').trim();
@@ -6085,6 +6109,7 @@
       '<div class="fiche-card-actions">' +
       '<button class="chip" type="button" data-vact="play" id="btn-video-play">▶️ Aperçu</button>' +
       '<button class="chip" type="button" data-vact="export">⬇️ Enregistrer / Partager</button>' +
+      '<button class="chip" type="button" data-vact="next-part">➡️ Partie suivante</button>' +
       '<button class="chip" type="button" data-vact="copy">📋 Légende + hashtags</button>' +
       '<button class="chip" type="button" data-vact="close">✖ Fermer</button>' +
       '</div>' +
@@ -6235,7 +6260,7 @@
       var v = list[i];
       html += '<div class="fiche-card" data-video-id="' + H.escapeHtml(v.id) + '">' +
         '<strong>🎬 ' + H.escapeHtml(v.title || v.topic) + '</strong>' +
-        '<small>' + (v.scenes ? v.scenes.length : '?') + ' scènes · ' + (v.seconds || 30) + ' s</small>' +
+        '<small>' + (v.scenes ? v.scenes.length : '?') + ' scènes · ' + (v.seconds || 30) + ' s' + (v.part > 1 ? ' · Partie ' + v.part : '') + '</small>' +
         '<div class="fiche-card-actions">' +
         '<button class="chip" type="button" data-vact="open">▶️ Ouvrir</button>' +
         '<button class="chip" type="button" data-vact="del">🗑️</button>' +
@@ -6260,6 +6285,93 @@
     toast('🗑️ Vidéo supprimée.');
   }
 
+  async function continueVideoSeries(prevId) {
+    if (videoBusy) return;
+    var prev = videoById(prevId);
+    if (!prev || !prev.scenes || !prev.scenes.length) return;
+    videoBusy = true;
+    var btn = $('btn-video-generate');
+    var status = $('video-status');
+    var part = (prev.part || 1) + 1;
+    if (btn) btn.disabled = true;
+    if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit la partie ' + part + '… (15 à 40 s)'; }
+    var recap = '';
+    for (var r = 0; r < prev.scenes.length; r++) {
+      recap += '- ' + prev.scenes[r].text + ' (' + prev.scenes[r].say + ')\n';
+    }
+    var out = '';
+    try {
+      await F.streamFree({
+        messages: [
+          { role: 'system', content: VIDEO_SYSTEM },
+          { role: 'user', content: 'Suite directe de cette série TikTok (partie ' + part + '), mêmes personnages, même style. Titre : « ' + (prev.title || prev.topic) + ' ».\nRésumé des parties précédentes :\n' + recap + '\nReprends l histoire exactement où elle s est arrêtée, réponds au cliffhanger, garde la tension du début à la fin et termine par un NOUVEAU cliffhanger. Durée : ' + (prev.seconds || 30) + ' secondes.' }
+        ],
+        temperature: 0.8,
+        signal: null,
+        onDelta: function (chunk) { out += chunk; }
+      });
+    } catch (eNext) {
+      videoBusy = false;
+      if (btn) btn.disabled = false;
+      if (status) status.classList.add('hidden');
+      toast('⚠️ Le moteur gratuit n\u2019a pas répondu — réessaie dans ~30 secondes.');
+      return;
+    }
+    videoBusy = false;
+    if (btn) btn.disabled = false;
+    if (status) status.classList.add('hidden');
+    var parsed = null;
+    try {
+      var pi = out.indexOf('{');
+      var pj = out.lastIndexOf('}');
+      if (pi !== -1 && pj > pi) parsed = JSON.parse(out.slice(pi, pj + 1));
+    } catch (eJson) { parsed = null; }
+    var scenes = [];
+    if (parsed && parsed.scenes && parsed.scenes.length) {
+      for (var i = 0; i < parsed.scenes.length && scenes.length < 13; i++) {
+        var sc = parsed.scenes[i] || {};
+        var text = String(sc.text || '').trim();
+        var say = String(sc.say || '').trim();
+        if (text && say) scenes.push({ text: text, say: say, img: String(sc.img || '').trim() });
+      }
+    }
+    if (scenes.length < 3) { toast('⚠️ Suite ratée — réessaie.'); return; }
+    var hashtags = [];
+    if (parsed && Array.isArray(parsed.hashtags)) {
+      for (var h = 0; h < parsed.hashtags.length && hashtags.length < 8; h++) {
+        var tag = String(parsed.hashtags[h] || '').replace(/\s+/g, '');
+        if (!tag) continue;
+        if (tag.charAt(0) !== '#') tag = '#' + tag;
+        hashtags.push(tag);
+      }
+    }
+    var baseTitle = String(prev.title || prev.topic || '').replace(/\s*[—-]\s*Partie \d+$/i, '');
+    var project = {
+      id: 'v' + Date.now().toString(36),
+      topic: prev.topic,
+      style: prev.style || 'histoire',
+      seconds: prev.seconds || 30,
+      title: (baseTitle + ' — Partie ' + part).slice(0, 60),
+      character: prev.character || '',
+      scenes: scenes,
+      caption: String(parsed && parsed.caption ? parsed.caption : baseTitle).slice(0, 200),
+      hashtags: hashtags.length ? hashtags : (prev.hashtags || []).slice(),
+      createdAt: Date.now(),
+      part: part,
+      seriesId: prev.seriesId || prev.id
+    };
+    var list = loadVideos();
+    list.unshift(project);
+    saveVideos(list);
+    videoCache[project.id] = [];
+    for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);
+    renderVideosList();
+    openVideoViewer(project.id);
+    buzz(8);
+    toast('🎬 Partie ' + part + ' prête !');
+    if (videoImgsOn) await generateVideoImages(project.id);
+  }
+
   function bindVideoActions() {
     var zones = [$('video-viewer'), $('videos-list')];
     for (var z = 0; z < zones.length; z++) {
@@ -6274,6 +6386,7 @@
         else if (act === 'del') { deleteVideo(id); }
         else if (act === 'play') { playVideoProject(); }
         else if (act === 'export') { exportVideoProject(); }
+        else if (act === 'next-part') { continueVideoSeries(id); }
         else if (act === 'copy') { copyVideoCaption(); }
         else if (act === 'regen-img') { var scn = parseInt(btn.getAttribute('data-scene'), 10); if (!isNaN(scn)) regenerateVideoSceneImage(scn); }
         else if (act === 'close') {
