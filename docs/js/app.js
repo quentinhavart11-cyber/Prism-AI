@@ -6884,10 +6884,10 @@
   }
 
   var VIDEO_VOICE_PROFILES = {
-    narrateur: { ai: 'onyx', rate: 0.96, pitch: 1.0, volume: 1 },
-    hero: { ai: 'nova', rate: 1.08, pitch: 1.12, volume: 1 },
-    mystere: { ai: 'coral', rate: 0.88, pitch: 0.84, volume: 0.95 },
-    science: { ai: 'sage', rate: 1.0, pitch: 1.0, volume: 1 }
+    narrateur: { ai: 'onyx', googleSpeed: 1.06, googlePitch: 0.94, rate: 0.96, pitch: 1.0, volume: 1 },
+    hero: { ai: 'nova', googleSpeed: 1.12, googlePitch: 0.90, rate: 1.08, pitch: 1.12, volume: 1 },
+    mystere: { ai: 'coral', googleSpeed: 0.94, googlePitch: 0.86, rate: 0.88, pitch: 0.84, volume: 0.95 },
+    science: { ai: 'sage', googleSpeed: 1.0, googlePitch: 1.0, rate: 1.0, pitch: 1.0, volume: 1 }
   };
   function currentVideoVoiceProfile() {
     var key = 'narrateur';
@@ -6999,6 +6999,94 @@
       }
     } catch (eLines) {}
   }
+  function testVideoVoice() {
+    var text = 'Salut, c est Prism ! Bienvenue dans une nouvelle histoire incroyable. Tu es pret ? Alors c est parti !';
+    var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
+    if (!voiceApi || typeof Audio === 'undefined') {
+      speakVideoLines(text);
+      return;
+    }
+    var profile = videoVoiceProfile();
+    try {
+      if (videoViewer.sceneAudio) videoViewer.sceneAudio.pause();
+      var au = new Audio(voiceApi.buildGoogleUrl(text, {
+        lang: 'fr',
+        speed: profile.googleSpeed || 1.04,
+        pitch: profile.googlePitch || 0.96
+      }));
+      videoViewer.sceneAudio = au;
+      au.onended = function () { if (videoViewer.sceneAudio === au) videoViewer.sceneAudio = null; };
+      au.play().catch(function () { speakVideoLines(text); });
+    } catch (eTestVoice) {
+      speakVideoLines(text);
+    }
+  }
+  function speakSystemVideoScene(s) {
+    if (!s || !window.speechSynthesis) return;
+    try { speechSynthesis.cancel(); } catch (eCx) {}
+    speakVideoLines(s.say);
+  }
+  function speakVideoSceneFallback(s) {
+    if (!s || !videoVoiceOn) return;
+    var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
+    if (voiceApi && typeof Audio !== 'undefined') {
+      try {
+        var au = new Audio(voiceApi.buildDirectGoogleUrl(s.say, { lang: 'fr' }));
+        videoViewer.sceneAudio = au;
+        au.onended = function () { if (videoViewer.sceneAudio === au) videoViewer.sceneAudio = null; };
+        au.onerror = function () {
+          if (videoViewer.sceneAudio === au) {
+            videoViewer.sceneAudio = null;
+            speakSystemVideoScene(s);
+          }
+        };
+        au.play().catch(function () {
+          if (videoViewer.sceneAudio === au) {
+            videoViewer.sceneAudio = null;
+            speakSystemVideoScene(s);
+          }
+        });
+        return;
+      } catch (eDirectGoogle) {}
+    }
+    speakSystemVideoScene(s);
+  }
+  function playGoogleSceneAudio(i) {
+    var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
+    var p = videoViewer.project;
+    var s = p && p.scenes ? p.scenes[i] : null;
+    if (!voiceApi || !s || !s.say || typeof Audio === 'undefined') return false;
+    var profile = videoVoiceProfile();
+    try {
+      if (videoViewer.sceneAudio) videoViewer.sceneAudio.pause();
+      var au = new Audio(voiceApi.buildGoogleUrl(s.say, {
+        lang: 'fr',
+        speed: profile.googleSpeed || 1.04,
+        pitch: profile.googlePitch || 0.96
+      }));
+      videoViewer.sceneAudio = au;
+      videoViewer.audioReady = false;
+      au.onplaying = function () { videoViewer.audioReady = true; };
+      au.onended = function () { if (videoViewer.sceneAudio === au) videoViewer.sceneAudio = null; };
+      au.onerror = function () {
+        if (videoViewer.sceneAudio === au) {
+          videoViewer.sceneAudio = null;
+          videoViewer.audioReady = false;
+          speakVideoSceneFallback(s);
+        }
+      };
+      au.play().catch(function () {
+        if (videoViewer.sceneAudio === au) {
+          videoViewer.sceneAudio = null;
+          videoViewer.audioReady = false;
+          speakVideoSceneFallback(s);
+        }
+      });
+      return true;
+    } catch (eGoogle) {
+      return false;
+    }
+  }
   function speakVideoScene(i) {
     try {
       if (!videoVoiceOn) return;
@@ -7007,9 +7095,8 @@
       var s = p && p.scenes ? p.scenes[i] : null;
       if (!s || !s.say) return;
       if (playSceneAudio(i)) return;
-      if (!window.speechSynthesis) return;
-      try { speechSynthesis.cancel(); } catch (eCx) {}
-      speakVideoLines(s.say);
+      if (playGoogleSceneAudio(i)) return;
+      speakVideoSceneFallback(s);
     } catch (eSpeak) {}
   }
 
@@ -7040,6 +7127,18 @@
   async function fetchAudioForText(t, minSize) {
     if (!t || typeof fetch !== 'function') return null;
     var min = minSize || 2000;
+    var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
+    var googleProfile = videoVoiceProfile();
+    if (voiceApi && typeof voiceApi.fetchGoogleAudio === 'function') {
+      var googleBlob = await voiceApi.fetchGoogleAudio(t, {
+        lang: 'fr',
+        speed: googleProfile.googleSpeed || 1.04,
+        pitch: googleProfile.googlePitch || 0.96,
+        minSize: min,
+        timeoutMs: 30000
+      });
+      if (googleBlob) return googleBlob;
+    }
     var tries = [
       { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'onyx' }) },
       { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'coral' }) },
@@ -7617,7 +7716,7 @@
     var videoVoiceTestBtn = $('btn-video-voice-test');
     if (videoVoiceTestBtn) videoVoiceTestBtn.addEventListener('click', function () {
       try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eVt) {}
-      speakVideoLines('Salut, c est Prism ! Bienvenue dans une nouvelle histoire incroyable. Tu es pret ? Alors c est parti !');
+      testVideoVoice();
     });
     bindVideoActions();
     document.addEventListener('visibilitychange', function () {
