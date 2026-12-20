@@ -58,7 +58,7 @@
     var out = [];
     for (var i = 0; i < source.length && out.length < 3; i++) {
       var item = source[i] || {};
-      var text = clean(typeof item === 'string' ? item : (item.text || item.say || item.line), 180);
+      var text = limitWords(clean(typeof item === 'string' ? item : (item.text || item.say || item.line), 180), 14);
       if (!text) continue;
       var speaker = item.speaker === 'companion' || item.speaker === 'second' || item.name === cast[1].name ? 'companion' : 'hero';
       var actor = speaker === 'companion' ? cast[1] : cast[0];
@@ -108,8 +108,8 @@
     var cast = continuityCast(continuity);
     var existing = normalizeDialogue(scene && scene.dialogue, continuity);
     if (!genericDialogue(existing)) return existing;
-    var heroText = clean(scene && scene.heroLine ? scene.heroLine : (scene && scene.say), 180).replace(/\*/g, '') || 'Que va-t-on découvrir ?';
-    var companionText = contextualResponse(scene, previous);
+    var heroText = limitWords(clean(scene && scene.heroLine ? scene.heroLine : (scene && scene.say), 180).replace(/\*/g, ''), 14) || 'Que va-t-on découvrir ?';
+    var companionText = limitWords(contextualResponse(scene, previous), 14);
     for (var i = 0; i < existing.length; i++) {
       var line = existing[i];
       if (isGenericLine(line.text)) continue;
@@ -134,6 +134,15 @@
     var out = String(value == null ? '' : value).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
     if (max && out.length > max) out = out.slice(0, max - 1).trim() + '…';
     return out;
+  }
+
+  function limitWords(value, max) {
+    var out = clean(value);
+    if (!max) return out;
+    var words = out.split(' ');
+    if (words.length <= max) return out;
+    var ending = /[!?]$/.test(out) ? out.charAt(out.length - 1) : '…';
+    return words.slice(0, max).join(' ').replace(/[\s,;:—–-]+$/, '') + ending;
   }
 
   function short(value, max) {
@@ -366,6 +375,14 @@
           ? 'Les résultats disponibles soutiennent l’explication de « ' + data.subject + ' », à vérifier encore.'
           : 'Les preuves disponibles corrigent l’idée reçue, sans transformer une fiction en fait vérifié.';
       }
+      if (beat.beat === 'hook' && continuity.style === 'histoire' && !options.isSuite) {
+        beat.text = limitWords(data.subject, 5).replace(/…$/, '') + ' : *secret*';
+      } else {
+        beat.text = limitWords(beat.text.replace(/\*/g, ''), 7);
+      }
+      beat.say = limitWords(beat.say, 24);
+      beat.hero = limitWords(beat.hero, 14);
+      beat.companion = limitWords(beat.companion, 14);
       var scene = makeScene(beat, continuity);
       scene.dialogue = [
         { speaker: 'hero', name: cast[0].name, text: beat.hero },
@@ -600,8 +617,8 @@
       var candidate = null;
       if (text && say) {
         candidate = {
-          text: text,
-          say: say,
+          text: limitWords(text, 8),
+          say: limitWords(say, 24),
           img: clean(sc.img, 500) || fallback[i].img,
           beat: clean(sc.beat, 40) || fallback[i].beat,
           emotion: clean(sc.emotion, 30) || fallback[i].emotion,
