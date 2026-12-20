@@ -6260,7 +6260,7 @@
   }
   function seedSpriteUrls(p) {
     var out = [];
-    for (var i = 0; i < 3; i++) out.push((p.spriteUrls && p.spriteUrls[i]) || null);
+    for (var i = 0; i < 5; i++) out.push((p.spriteUrls && p.spriteUrls[i]) || null);
     return out;
   }
   function persistVideoSprite(id, remoteUrl, idx) {
@@ -6460,8 +6460,8 @@
   var VIDEO_HERO = 'un jeune garçon de dessin animé 3D style Pixar moderne, grosse tête cartoon, très grands yeux expressifs brillants, sourcils épais, peau claire, cheveux bruns courts, sweat à capuche bleu marine, jean bleu, baskets blanches';
   /* Heros facon salade2fruit (AI Fruit Story) : fiche personnage reutilisee mot pour mot dans toutes les scenes. */
   var VIDEO_HEROES = {
-    heros: { label: '\ud83d\udc66 Gar\u00e7on', desc: 'un garcon de 12 ans de dessin anime moderne semi-realiste, cheveux bruns ebouriffes tres detailles, tres grands yeux marron brillants avec gros reflets, sourcils expressifs, taches de rousseur, sweat a capuche bleu marine, jean, baskets blanches, visage tres expressif et naturel' },
-    heroine: { label: '\ud83d\udc67 Fille', desc: 'une fille de 12 ans de dessin anime moderne semi-realiste, longs cheveux noirs avec meches violettes tres detailles, tres grands yeux verts brillants avec gros reflets, sourcils expressifs, veste rose, jupe, baskets, visage tres expressif et naturel' },
+    heros: { label: '\ud83d\udc66 Gar\u00e7on', desc: 'un garcon de 12 ans de dessin anime moderne semi-realiste, cheveux bruns ebouriffes tres detailles, tres grands yeux marron brillants avec gros reflets, sourcils expressifs, taches de rousseur, sweat a capuche bleu marine, jean, baskets blanches, visage tres expressif et naturel, qualite de rendu studio de film d animation recente, ombres douces sur le visage, couleurs riches et lumineuses' },
+    heroine: { label: '\ud83d\udc67 Fille', desc: 'une fille de 12 ans de dessin anime moderne semi-realiste, longs cheveux noirs avec meches violettes tres detailles, tres grands yeux verts brillants avec gros reflets, sourcils expressifs, veste rose, jupe, baskets, visage tres expressif et naturel, qualite de rendu studio de film d animation recente, ombres douces sur le visage, couleurs riches et lumineuses' },
     fraise: { label: '\ud83c\udf53 Fraise', desc: 'une fraise anthropomorphe de dessin anime 3D style Pixar, corps de fraise rouge brillant couvert de petites graines dorees, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte et tige sur la tete, petits bras et petites jambes, expressions tres exagerees' },
     mangue: { label: '\ud83e\udd6d Mangue', desc: 'une mangue anthropomorphe de dessin anime 3D style Pixar, corps de mangue orange et jaune tout rond, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
     pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une pasteque anthropomorphe de dessin anime 3D style Pixar, corps de pasteque vert raye tout rond, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite boucle de liane verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
@@ -6470,9 +6470,9 @@
   };
   /* Styles d art : manga anime japonais, 3D cartoon, case de BD coloree. */
   var VIDEO_ARTS = {
-    manga: { label: '\ud83c\udfa8 Manga', style: 'Illustration anime manga japonaise de qualite cinema, style Ghibli et shonen moderne, traits nets et propres, couleurs lumineuses avec ombres marquees, grands yeux brillants avec reflets, arriere-plans peints tres detaills, lumiere de crepuscule cinematographique, image verticale TikTok.', sprite: 'Illustration anime manga japonaise haute qualite, traits nets, cell shading propre, grands yeux brillants avec gros reflets, cheveux detaills qui bougent, couleurs saturees, rendu studio d animation japonaise, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, lumiere uniforme.' },
-    anime3d: { label: '\ud83e\udd16 3D Cartoon', style: 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, grande profondeur de champ, image verticale TikTok.', sprite: 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, lumiere uniforme.' },
-    bd: { label: '\ud83d\udcd6 BD', style: 'Case de bande dessinee franco-belge coloree de haute qualite, encrage net, aplats de couleurs franches, trames subtiles, personnage expressif style ecole de Bruxelles, decor dessine a la main tres detaill, image verticale TikTok.', sprite: 'Case de bande dessinee franco-belge coloree, encrage net, aplats de couleurs franches, personnage expressif entier en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, lumiere uniforme.' }
+    manga: { label: '\ud83c\udfa8 Manga', style: 'Illustration anime manga japonaise de qualite cinema, style Ghibli et shonen moderne, traits nets et propres, couleurs lumineuses avec ombres marquees, grands yeux brillants avec reflets, arriere-plans peints tres detaills, lumiere de crepuscule cinematographique, image verticale TikTok.', sprite: 'Illustration anime manga japonaise haute qualite, traits nets, cell shading propre, grands yeux brillants avec gros reflets, cheveux detaills qui bougent, couleurs saturees, rendu studio d animation japonaise, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
+    anime3d: { label: '\ud83e\udd16 3D Cartoon', style: 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, grande profondeur de champ, image verticale TikTok.', sprite: 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
+    bd: { label: '\ud83d\udcd6 BD', style: 'Case de bande dessinee franco-belge coloree de haute qualite, encrage net, aplats de couleurs franches, trames subtiles, personnage expressif style ecole de Bruxelles, decor dessine a la main tres detaill, image verticale TikTok.', sprite: 'Case de bande dessinee franco-belge coloree, encrage net, aplats de couleurs franches, personnage expressif entier en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' }
   };
   function currentVideoArt() {
     var on = document.querySelector('#video-arts .fiche-level--on');
@@ -6528,9 +6528,11 @@
     var poses = [
       'Pose neutre de heros : debout, poings serres le long du corps, regard determine vers le spectateur, expression intense.',
       'Pose de dialogue : bouche GRANDE OUVERTE en train de crier une replique, expression tres vivante, un bras pointe vers l avant.',
-      'Pose de surprise : yeux tres ecarquilles, bouche ouverte en O, les deux bras releves vers le haut, corps en arriere.'
+      'Pose de surprise : yeux tres ecarquilles, bouche ouverte en O, les deux bras releves vers le haut, corps en arriere.',
+      'Pose d action : poing leve vers le ciel, corps lance vers l avant, expression de determination totale.',
+      'Pose triste : epaules basses, tete inclinee vers le sol, bras le long du corps, regard humide.'
     ];
-    return hero + '. ' + base + ' ' + poses[poseIdx % 3];
+    return hero + '. ' + base + ' ' + poses[poseIdx % 5];
   }
 
   /* Poses du personnage generees EN PREMIER : le vrai heros IA apparait des les premieres secondes. */
@@ -6539,7 +6541,7 @@
     if (!p) return;
     var spriteUrls = spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p));
     var sTodo = [];
-    for (var sp = 0; sp < 3; sp++) { if (!spriteUrls[sp]) sTodo.push(sp); }
+    for (var sp = 0; sp < 5; sp++) { if (!spriteUrls[sp]) sTodo.push(sp); }
     if (!sTodo.length) return;
     if (status) { status.classList.remove('hidden'); status.textContent = '\ud83c\udfad Poses du personnage \u2014 0/' + sTodo.length + '\u2026'; }
     var sDone = 0;
@@ -6559,7 +6561,7 @@
       if (videoViewer.project && videoViewer.project.id === id) {
         var sArr = videoViewer.spriteImages;
         if (!Array.isArray(sArr)) sArr = [];
-        while (sArr.length < 3) sArr.push(null);
+        while (sArr.length < 5) sArr.push(null);
         sArr[spIdx] = videoApi().loadImages([spriteUrls[spIdx]])[0];
         videoViewer.spriteImages = sArr;
         if (videoApi() && typeof videoApi().setCharacterSprites === 'function') videoApi().setCharacterSprites(videoViewer.spriteImages);
@@ -6801,7 +6803,7 @@
   }
 
   /* Voix naturelle : on note chaque voix fr et on garde la meilleure (Nature, Online, Premium, Google...). */
-  var VIDEO_VOICE_BONUS = [['Natural', 7], ['Nature', 7], ['Online', 6], ['Premium', 5], ['Enhanced', 4], ['Google', 3], ['Denise', 3], ['Thomas', 3], ['Audrey', 3], ['Am\u00e9lie', 3], ['Amelie', 3], ['Hortense', 3], ['Marie', 2], ['Paul', 2], ['Siri', 2]];
+  var VIDEO_VOICE_BONUS = [['Natural', 7], ['Nature', 7], ['Online', 6], ['Premium', 5], ['Enhanced', 4], ['Google', 3], ['Denise', 3], ['Thomas', 3], ['Audrey', 3], ['Am\u00e9lie', 3], ['Amelie', 3], ['Hortense', 3], ['Marie', 2], ['Paul', 2], ['Siri', 2], ['Charline', 4], ['Henri', 4], ['Eloise', 4], ['Vivienne', 4], ['Remy', 4], ['J\u00e9r\u00f4me', 3], ['Claude', 3], ['Google fran\u00e7ais', 5], ['Sage', 3], ['Coral', 3], ['Ash', 2]];
   function scoreVideoVoice(v) {
     var name = String(v && v.name ? v.name : '');
     var score = 0;
@@ -6920,6 +6922,8 @@
     if (!t || typeof fetch !== 'function') return null;
     var tries = [
       { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'onyx' }) },
+      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'coral' }) },
+      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'sage' }) },
       { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'fable' }) },
       { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'nova' }) },
       { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=onyx', method: 'GET', body: null },
