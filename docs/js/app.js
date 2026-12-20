@@ -6237,6 +6237,24 @@
       saveVideos(all);
     } catch (ePersist3) { /* non bloquant */ }
   }
+  function seedSpriteUrls(p) {
+    var out = [];
+    for (var i = 0; i < 3; i++) out.push((p.spriteUrls && p.spriteUrls[i]) || null);
+    return out;
+  }
+  function persistVideoSprite(id, remoteUrl, idx) {
+    try {
+      var all = loadVideos();
+      for (var i2 = 0; i2 < all.length; i2++) {
+        if (all[i2].id === id) {
+          if (!Array.isArray(all[i2].spriteUrls)) all[i2].spriteUrls = [];
+          if (typeof idx === 'number' && remoteUrl) all[i2].spriteUrls[idx] = remoteUrl;
+          break;
+        }
+      }
+      saveVideos(all);
+    } catch (ePersistS) { /* non bloquant */ }
+  }
   function setVideoFormState(style, seconds) {
     var stylesEl = $('video-styles');
     if (stylesEl) {
@@ -6258,13 +6276,16 @@
       if (!videoCache[v.id]) videoCache[v.id] = seedVideoUrls(v);
       if (!motionCache[v.id]) motionCache[v.id] = seedMotionUrls(v);
       if (!motion2Cache[v.id]) motion2Cache[v.id] = seedMotion2Urls(v);
+      if (!spriteCache[v.id]) spriteCache[v.id] = seedSpriteUrls(v);
       var missing = false;
       for (var k = 0; k < videoCache[v.id].length; k++) { if (!videoCache[v.id][k]) { missing = true; break; } }
       var motionMissing = false;
       for (var k2 = 0; k2 < motionCache[v.id].length; k2++) { if (!motionCache[v.id][k2] && videoCache[v.id][k2]) { motionMissing = true; break; } }
       var motion2Missing = false;
       for (var k3 = 0; k3 < motion2Cache[v.id].length; k3++) { if (!motion2Cache[v.id][k3] && videoCache[v.id][k3]) { motion2Missing = true; break; } }
-      if ((missing || motionMissing || motion2Missing) && videoImgsOn) generateVideoImages(v.id);
+      var spriteMissing = false;
+      for (var k4 = 0; k4 < spriteCache[v.id].length; k4++) { if (!spriteCache[v.id][k4]) { spriteMissing = true; break; } }
+      if (((missing || motionMissing || motion2Missing) && videoImgsOn) || (spriteMissing && videoImgsOn)) generateVideoImages(v.id);
     }
   }
   function resumePendingVideoJob() {
@@ -6293,10 +6314,11 @@
   var videoImgsBusy = false;
   var videoImgsOn = true;
   var videoVoiceOn = true;
-  var videoViewer = { project: null, images: [], playing: false, exporting: false, stopFn: null };
+  var videoViewer = { project: null, images: [], playing: false, exporting: false, stopFn: null, spriteImages: [] };
   var videoCache = {};
   var motionCache = {};
   var motion2Cache = {};
+  var spriteCache = {};
 
   function videoApi() {
     return (typeof window !== 'undefined' && window.PrismVideos) ? window.PrismVideos : null;
@@ -6440,6 +6462,17 @@
     return 'Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. Ce personnage est TOUJOURS bien visible au premier plan de l image. ' + style + ' ' + shot + '.' + pose + ' Scène ' + (i + 1) + ' : ' + scene;
   }
 
+  function buildVideoSpritePrompt(p, poseIdx) {
+    var hero = videoCharacterOf(p);
+    var base = 'Rendu 3D anim\u00e9 de qualit\u00e9 cin\u00e9ma, style Pixar et DreamWorks, grosse t\u00eate cartoon, tr\u00e8s grands yeux expressifs brillants, couleurs vives, personnage ENTIER en pied bien centr\u00e9, pieds bien visibles, de face, sans d\u00e9cor, sans autres personnages, sans texte, FOND VERT UNI type \u00e9cran vert chroma key, lumi\u00e8re uniforme.';
+    var poses = [
+      'Pose neutre : debout, bras le long du corps, expression calme, bouche ferm\u00e9e.',
+      'Pose de dialogue : bouche GRANDE OUVERTE en train de parler, expression vivante, un bras l\u00e9g\u00e8rement lev\u00e9.',
+      'Pose de surprise : yeux tr\u00e8s \u00e9carquill\u00e9s, bouche ouverte en O, les deux bras lev\u00e9s vers le haut.'
+    ];
+    return hero + '. ' + base + ' ' + poses[poseIdx % 3];
+  }
+
   async function generateVideoImages(id) {
     if (videoImgsBusy) return;
     var p = videoById(id);
@@ -6533,6 +6566,32 @@
         } catch (eImg4) { /* plan manquant : le plan precedent reste en place */ }
       }
     }
+    var spriteUrls = spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p));
+    var sTodo = [];
+    for (var sp = 0; sp < 3; sp++) { if (!spriteUrls[sp]) sTodo.push(sp); }
+    if (sTodo.length) {
+      if (status) { status.classList.remove('hidden'); status.textContent = '\ud83c\udfad Poses du personnage \u2014 0/' + sTodo.length + '\u2026'; }
+      var sDone = 0;
+      for (var sp2 = 0; sp2 < sTodo.length; sp2++) {
+        var spIdx = sTodo[sp2];
+        try {
+          var resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
+          spriteUrls[spIdx] = resS.objectUrl || resS.url;
+          persistVideoSprite(id, resS.url, spIdx);
+          sDone++;
+          if (videoViewer.project && videoViewer.project.id === id) {
+            var sArr = videoViewer.spriteImages;
+            if (!Array.isArray(sArr)) sArr = [];
+            while (sArr.length < 3) sArr.push(null);
+            sArr[spIdx] = videoApi().loadImages([spriteUrls[spIdx]])[0];
+            videoViewer.spriteImages = sArr;
+            if (videoApi() && typeof videoApi().setCharacterSprites === 'function') videoApi().setCharacterSprites(videoViewer.spriteImages);
+            paintVideoPoster();
+          }
+          if (status) status.textContent = '\ud83c\udfad Poses du personnage \u2014 ' + sDone + '/' + sTodo.length + '\u2026';
+        } catch (eS) { /* pose manquante : le personnage dessin\u00e9 prend le relais */ }
+      }
+    }
     videoImgsBusy = false;
     videoWakeSync();
     if (status) status.classList.add('hidden');
@@ -6583,6 +6642,8 @@
     videoViewer.motionImages = V ? V.loadImages(motionCache[id] || (motionCache[id] = seedMotionUrls(p))) : [];
     if (V && typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages);
     videoViewer.motion2Images = V ? V.loadImages(motion2Cache[id] || (motion2Cache[id] = seedMotion2Urls(p))) : [];
+    videoViewer.spriteImages = V ? V.loadImages(spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p))) : [];
+    if (V && typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages);
     if (V && typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images);
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
     if (videoImgsOn && !videoImgsBusy) {
@@ -6641,6 +6702,7 @@
     var ctx = canvas.getContext('2d');
     if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
     if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
+    if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
     V.drawFrame(ctx, p, 1, videoViewer.images);
   }
 
@@ -6868,6 +6930,7 @@
     playSoundtrack(p);
     if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
     if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
+    if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
     videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
       onScene: function (i) { speakVideoScene(i); highlightVideoScene(i); },
       onDone: function () { videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); videoWakeSync(); }
@@ -6893,7 +6956,9 @@
       if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
       if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motionImages, 3000);
       if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
+    if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
       if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motion2Images, 2000);
+      if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.spriteImages, 2000);
       var audioTrack = null;
       var srcNode = null;
       var sndNode = null;
@@ -7006,6 +7071,7 @@
     delete videoCache[id];
     delete motionCache[id];
     delete motion2Cache[id];
+    delete spriteCache[id];
     if (videoViewer.project && videoViewer.project.id === id) {
       stopVideoPlay();
       videoViewer.project = null;
