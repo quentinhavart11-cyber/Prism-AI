@@ -969,7 +969,9 @@ function sceneEmotion(s) {
     if (spA) {
       var flap = speaking && mouth > 0.45 && Math.floor(inScene / 60) % 2 === 0;
       var sp = spA;
-      if ((emo === 'peur' || emo === 'wow') && spriteCanvases[2]) sp = spriteCanvases[2];
+      if (act === 'frapper' && spriteCanvases[3]) sp = spriteCanvases[3];
+      else if ((emo === 'peur' || emo === 'wow') && spriteCanvases[2]) sp = spriteCanvases[2];
+      else if (emo === 'sad' && spriteCanvases[4]) sp = spriteCanvases[4];
       else if (flap && spriteCanvases[1]) sp = spriteCanvases[1];
       var sh = S * 2.15;
       var sw2 = sh * (sp.width / Math.max(1, sp.height));
@@ -978,9 +980,11 @@ function sceneEmotion(s) {
       ell(ctx, cx, HEIGHT * 0.70 + S * 0.03, S * 0.34 * (1 - emph * 0.25), S * 0.08);
       ctx.fill();
       ctx.save();
-      ctx.translate(cx, feetY);
-      ctx.rotate(lean);
-      ctx.scale(0.82 + 0.18 * enter, (0.82 + 0.18 * enter) * squash);
+      var slideIn = (1 - enter) * (si % 2 ? -WIDTH * 0.14 : WIDTH * 0.14);
+      ctx.translate(cx + slideIn, feetY);
+      ctx.rotate(lean + (emo === 'sad' ? 0.05 : 0) + (emo === 'hype' ? Math.sin(inScene / 210) * 0.03 : 0));
+      var breathe = 1 + Math.sin(inScene / 620) * 0.012;
+      ctx.scale((0.82 + 0.18 * enter) * (1 + emph * 0.05) * breathe, (0.82 + 0.18 * enter) * squash * (1 + emph * 0.05) * breathe);
       ctx.globalAlpha = enter;
       if (act === 'frapper') ctx.translate(Math.sin(inScene / 140) * S * 0.06, 0);
       ctx.drawImage(sp, -sw2 / 2, -sh, sw2, sh);
@@ -1307,7 +1311,7 @@ function sceneEmotion(s) {
   var spriteImages = [null, null, null];
   var spriteCanvases = [null, null, null];
   function setCharacterSprites(list) {
-    spriteImages = Array.isArray(list) ? list.slice(0, 3) : [];
+    spriteImages = Array.isArray(list) ? list.slice(0, 5) : [];
     while (spriteImages.length < 3) spriteImages.push(null);
     spriteCanvases = [null, null, null];
     prepareSprites();
