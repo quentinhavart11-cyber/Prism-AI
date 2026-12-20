@@ -6339,7 +6339,11 @@
       for (var k3 = 0; k3 < motion2Cache[v.id].length; k3++) { if (!motion2Cache[v.id][k3] && videoCache[v.id][k3]) { motion2Missing = true; break; } }
       var spriteMissing = false;
       for (var k4 = 0; k4 < spriteCache[v.id].length; k4++) { if (!spriteCache[v.id][k4]) { spriteMissing = true; break; } }
-      if (((missing || motionMissing || motion2Missing) && videoImgsOn) || (spriteMissing && videoImgsOn)) generateVideoImages(v.id);
+      var withAnimation = v.animationIA === true || currentVideoAnimation();
+      if (videoImgsOn && (missing || (withAnimation && (motionMissing || motion2Missing || spriteMissing)))) {
+        generateVideoImages(v.id);
+        break;
+      }
     }
   }
   function resumePendingVideoJob() {
@@ -6476,6 +6480,7 @@
       title: String(parsed && parsed.title ? parsed.title : topic).slice(0, 60),
       hero: heroKey,
       art: currentVideoArt(),
+      animationIA: currentVideoAnimation(),
       character: videoCharacterOf({ hero: heroKey, character: parsed && parsed.character ? parsed.character : '' }),
       continuity: continuity,
       scenes: scenes,
@@ -6499,7 +6504,7 @@
     openVideoViewer(project.id);
     buzz(8);
     toast('🎬 Histoire prête !');
-    if (videoImgsOn) await generateVideoImages(project.id);
+    if (videoImgsOn) generateVideoImages(project.id);
   }
 
   /* Vocabulaire de plans façon Runway / Kling : un cadrage different par scene. */
@@ -6529,6 +6534,11 @@
     anime3d: { label: '\ud83e\udd16 3D Cartoon', style: 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, grande profondeur de champ, image verticale TikTok.', sprite: 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
     bd: { label: '\ud83d\udcd6 BD', style: 'Case de bande dessinee franco-belge coloree de haute qualite, encrage net, aplats de couleurs franches, trames subtiles, personnage expressif style ecole de Bruxelles, decor dessine a la main tres detaill, image verticale TikTok.', sprite: 'Case de bande dessinee franco-belge coloree, encrage net, aplats de couleurs franches, personnage expressif entier en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' }
   };
+  function currentVideoAnimation() {
+    var btn = $('btn-video-animation');
+    if (btn) return btn.classList.contains('chip--selected');
+    try { return localStorage.getItem('prism-video-animation') === '1'; } catch (eAnimation) { return false; }
+  }
   function currentVideoArt() {
     var on = document.querySelector('#video-arts .fiche-level--on');
     var k = on ? String(on.getAttribute('data-video-art') || '') : '';
@@ -6651,6 +6661,44 @@
     }
   }
 
+  async function generateVideoImagesFast(id, p, status, urls) {
+    var missing = [];
+    for (var i = 0; i < p.scenes.length; i++) { if (!urls[i]) missing.push(i); }
+    var done = 0;
+    var total = missing.length;
+    if (status && total > 0) {
+      status.classList.remove('hidden');
+      status.textContent = '⚡ Mode rapide : 0/' + total + ' images…';
+    }
+    var jobs = missing.map(function (i) {
+      return I.generateImage(buildVideoImagePrompt(p, i), {
+        seed: videoSeed(p, i, 0),
+        width: 720,
+        height: 1280,
+        maxSide: p.scenes.length > 7 ? 768 : 960,
+        spacingMs: 2500,
+        model: 'turbo',
+        timeoutMs: 40000,
+        maxAttempts: 1,
+        rateRetries: 0
+      }).then(function (res) {
+        urls[i] = res.objectUrl || res.url;
+        persistVideoImages(id, null, res.url, i);
+        if (videoViewer.project && videoViewer.project.id === id) {
+          videoViewer.images[i] = videoApi().loadImages([urls[i]])[0];
+          paintVideoPoster();
+          renderVideoScenes();
+        }
+        done++;
+        if (status) status.textContent = '⚡ Mode rapide : ' + done + '/' + total + ' images…';
+      }).catch(function () {
+        done++;
+        if (status) status.textContent = '⚡ Mode rapide : ' + done + '/' + total + ' images traitées…';
+      });
+    });
+    await Promise.all(jobs);
+  }
+
   async function generateVideoImages(id) {
     if (videoImgsBusy) return;
     var p = videoById(id);
@@ -6660,6 +6708,22 @@
     videoWakeSync();
     var status = $('video-status');
     var urls = videoCache[id] || (videoCache[id] = seedVideoUrls(p));
+    var withAnimation = p.animationIA === true || currentVideoAnimation();
+    if (!withAnimation) {
+      try { await generateVideoImagesFast(id, p, status, urls); }
+      catch (eFast) { if (status) status.textContent = '⚠️ Quelques images sont indisponibles.'; }
+      videoImgsBusy = false;
+      videoWakeSync();
+      if (status) status.classList.add('hidden');
+      if (videoViewer.project && videoViewer.project.id === id) {
+        paintVideoPoster();
+        renderVideoScenes();
+      }
+      var fastMade = 0;
+      for (var fm = 0; fm < p.scenes.length; fm++) { if (urls[fm]) fastMade++; }
+      toast(fastMade >= p.scenes.length ? '⚡ Images rapides prêtes !' : '⚡ ' + fastMade + '/' + p.scenes.length + ' images rapides — les autres pourront être régénérées.');
+      return;
+    }
     /* le personnage d abord : c est lui qui donne le ton de la video */
     await generateVideoSprites(id, status);
     var missing = [];
@@ -7598,6 +7662,7 @@
       title: (baseTitle + ' — Partie ' + part).slice(0, 60),
       hero: prev.hero || currentVideoHero(),
       art: prev.art || currentVideoArt(),
+      animationIA: currentVideoAnimation(),
       character: (prev.continuity && prev.continuity.character) || videoCharacterOf({ hero: prev.hero || currentVideoHero(), character: String(prev.character || '') }),
       continuity: continuity,
       scenes: scenes,
@@ -7622,7 +7687,7 @@
     openVideoViewer(project.id);
     buzz(8);
     toast('🎬 Partie ' + part + ' prête !');
-    if (videoImgsOn) await generateVideoImages(project.id);
+    if (videoImgsOn) generateVideoImages(project.id);
   }
 
   function bindVideoActions() {
@@ -7679,6 +7744,20 @@
       videoImgsBtn.classList.toggle('chip--selected', videoImgsOn);
       videoImgsBtn.textContent = videoImgsOn ? '🎨 Images IA : activées' : '🎨 Images IA : désactivées';
     });
+    var videoAnimationBtn = $('btn-video-animation');
+    if (videoAnimationBtn) {
+      var animationSaved = false;
+      try { animationSaved = localStorage.getItem('prism-video-animation') === '1'; } catch (eAnimationSave) {}
+      videoAnimationBtn.classList.toggle('chip--selected', animationSaved);
+      videoAnimationBtn.textContent = animationSaved ? '🎞️ Animation IA : activée' : '🎞️ Animation IA : désactivée';
+      videoAnimationBtn.addEventListener('click', function () {
+        var on = !videoAnimationBtn.classList.contains('chip--selected');
+        videoAnimationBtn.classList.toggle('chip--selected', on);
+        videoAnimationBtn.textContent = on ? '🎞️ Animation IA : activée' : '🎞️ Animation IA : désactivée';
+        try { localStorage.setItem('prism-video-animation', on ? '1' : '0'); } catch (eAnimationStore) {}
+        toast(on ? '🎞️ Animation IA activée pour la prochaine vidéo.' : '⚡ Mode rapide activé.');
+      });
+    }
     var videoVoiceBtn = $('btn-video-voice');
     if (videoVoiceBtn) videoVoiceBtn.addEventListener('click', function () {
       videoVoiceOn = !videoVoiceOn;
