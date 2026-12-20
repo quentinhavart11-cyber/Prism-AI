@@ -80,16 +80,21 @@
   function easeInOut(x) {
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   }
+  function easeOutBack(x) {
+    var c1 = 1.70158;
+    var c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  }
   function camMove(si) {
     return CAM_MOVES[((si % CAM_MOVES.length) + CAM_MOVES.length) % CAM_MOVES.length];
   }
-  function drawCoverMove(ctx, img, move, prog) {
+  function drawCoverMove(ctx, img, move, prog, extraZoom) {
     var iw = img.naturalWidth || img.width;
     var ih = img.naturalHeight || img.height;
     if (!iw || !ih) return;
     var e = easeInOut(Math.max(0, Math.min(1, prog)));
     var zoom = move ? (move.from + (move.to - move.from) * e) : 1;
-    var sc = Math.max(WIDTH / iw, HEIGHT / ih) * Math.max(1, zoom);
+    var sc = Math.max(WIDTH / iw, HEIGHT / ih) * Math.max(1, zoom) * (extraZoom || 1);
     var dw = iw * sc;
     var dh = ih * sc;
     var ox = (WIDTH - dw) / 2 + (move ? move.dx * e : 0);
@@ -139,6 +144,42 @@
     for (var x = -ox; x < WIDTH; x += 160) {
       for (var y = -oy; y < HEIGHT; y += 160) ctx.drawImage(c, x, y);
     }
+    ctx.restore();
+  }
+
+  /* Poussieres lumineuses flottantes, deterministes par scene. */
+  function drawParticles(ctx, si, inScene) {
+    var seed = si * 97 + 13;
+    ctx.save();
+    ctx.fillStyle = '#ffe9b3';
+    for (var i = 0; i < 10; i++) {
+      var r1 = Math.abs(Math.sin(seed + i * 12.9898));
+      var r2 = Math.abs(Math.sin(seed * 1.7 + i * 78.233));
+      var x = (r1 * WIDTH + inScene * 0.012 * (0.5 + r2)) % WIDTH;
+      var y = (r2 * HEIGHT - inScene * 0.02 * (0.4 + r1)) % HEIGHT;
+      if (y < 0) y += HEIGHT;
+      if (x < 0) x += WIDTH;
+      ctx.globalAlpha = 0.10 + 0.10 * r2;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.2 + r1 * 2.2, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* Balayage de lumiere diagonal une fois par scene (reflet cinema). */
+  function drawLightSweep(ctx, inScene) {
+    if (inScene < 600 || inScene > 1500) return;
+    var e = easeInOut((inScene - 600) / 900);
+    var x = -WIDTH * 0.4 + e * WIDTH * 1.8;
+    ctx.save();
+    ctx.globalAlpha = 0.08;
+    var g = ctx.createLinearGradient(x, 0, x + WIDTH * 0.35, HEIGHT);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0.9)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.restore();
   }
 
@@ -207,12 +248,12 @@
     if (cur.length) lines.push(cur);
     var lineH = Math.round(baseFont * 1.14);
     var startY = Math.round(HEIGHT * 0.36 - (lines.length - 1) * lineH / 2);
-    var pop = Math.min(1, inScene / 320);
-    var ease = 1 - Math.pow(1 - pop, 3);
+    var pop = Math.min(1, inScene / 420);
+    var ease = easeOutBack(pop);
     ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, ease));
+    ctx.globalAlpha = Math.max(0, Math.min(1, pop * 1.8));
     ctx.translate(WIDTH / 2, startY);
-    var scale = 0.92 + 0.08 * ease;
+    var scale = 1.22 - 0.22 * Math.max(0, Math.min(1, ease));
     ctx.scale(scale, scale);
     ctx.translate(-WIDTH / 2, -startY);
     ctx.textAlign = 'left';
@@ -337,8 +378,9 @@
       else { ctx.fillStyle = PALETTE[(si - 1) % PALETTE.length]; ctx.fillRect(0, 0, WIDTH, HEIGHT); }
       ctx.globalAlpha = Math.min(1, inScene / TRANS_MS);
     }
+    var punch = 1 + 0.06 * Math.pow(1 - Math.min(1, inScene / 350), 2);
     if (img && img.complete && img.naturalWidth > 8) {
-      drawCoverMove(ctx, img, camMove(si), inScene / SCENE_MS);
+      drawCoverMove(ctx, img, camMove(si), inScene / SCENE_MS, punch);
     } else {
       ctx.fillStyle = PALETTE[si % PALETTE.length];
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -349,6 +391,8 @@
     drawGrade(ctx);
     drawVignette(ctx);
     drawGrain(ctx, t);
+    drawParticles(ctx, si, inScene);
+    drawLightSweep(ctx, inScene);
 
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);
