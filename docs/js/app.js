@@ -6374,7 +6374,7 @@
     return (n === 15 || n === 60) ? n : 30;
   }
 
-  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + gros chiffres + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES contenant un chiffre choc mis entre *étoiles* (ils seront affichés en jaune ; exemples : *78 000 MILLIARDS* d euros, *97%* des gens, *1 SUR 8*)","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor précis, personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : structure en 3 ACTES — le hook (scène 1) stoppe le scroll en 3 secondes avec un chiffre ÉNORME ou une question impossible ; l ESCALADE (scènes du milieu) monte la tension scène après scène, chaque scène révèle un élément nouveau (détail, indice, obstacle, révélation) et contient un chiffre précis et choquant ; le TWIST au milieu change tout (trahison, vérité cachée, retournement) ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; le personnage principal a un CONFLIT clair (il risque quelque chose de précis) et un adversaire ou un obstacle nommé ; varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) pour un vrai jeu d acteur ; jamais deux scènes qui disent la même chose ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes ; renvoie EXACTEMENT le nombre de scènes demandé dans le message, jamais moins ; le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique ; histoire drama crédible et vraiment travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + gros chiffres + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES contenant un chiffre choc mis entre *étoiles* (ils seront affichés en jaune ; exemples : *78 000 MILLIARDS* d euros, *97%* des gens, *1 SUR 8*)","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor précis, personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : structure en 3 ACTES — le hook (scène 1) stoppe le scroll en 3 secondes avec un chiffre ÉNORME ou une question impossible ; l ESCALADE (scènes du milieu) monte la tension scène après scène, chaque scène révèle un élément nouveau (détail, indice, obstacle, révélation) et contient un chiffre précis et choquant ; le TWIST au milieu change tout (trahison, vérité cachée, retournement) ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; le personnage principal a un CONFLIT clair (il risque quelque chose de précis) et un adversaire ou un obstacle nommé ; varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) pour un vrai jeu d acteur ; jamais deux scènes qui disent la même chose ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes ; renvoie EXACTEMENT le nombre de scènes demandé dans le message, jamais moins ; le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique ; chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court, il saute, il frappe, il tombe, il vole, il pleure, il decouvre, il poursuit) pour que chaque scene soit animee comme un film ; histoire drama crédible et vraiment travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
 
   async function generateVideoProject() {
     if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
@@ -6423,6 +6423,7 @@
       seconds: seconds,
       title: String(parsed && parsed.title ? parsed.title : topic).slice(0, 60),
       hero: heroKey,
+      art: currentVideoArt(),
       character: videoCharacterOf({ hero: heroKey, character: parsed && parsed.character ? parsed.character : '' }),
       scenes: scenes,
       caption: String(parsed && parsed.caption ? parsed.caption : topic).slice(0, 200),
@@ -6431,6 +6432,7 @@
     };
     var list = loadVideos();
     list.unshift(project);
+    try { loadNarrationAudio(project); } catch (eNarr) { }
     saveVideos(list);
     videoCache[project.id] = [];
     for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);
@@ -6464,6 +6466,23 @@
     avocat: { label: '\ud83e\udd51 Avocat', desc: 'un avocat anthropomorphe de dessin anime 3D style Pixar, corps d avocat en forme de poire avec peau verte foncee, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
     garcon: { label: '\ud83e\udd32 Garcon 3D', desc: VIDEO_HERO }
   };
+  /* Styles d art : manga anime japonais, 3D cartoon, case de BD coloree. */
+  var VIDEO_ARTS = {
+    manga: { label: '\ud83c\udfa8 Manga', style: 'Illustration anime manga japonaise de qualite cinema, style Ghibli et shonen moderne, traits nets et propres, couleurs lumineuses avec ombres marquees, grands yeux brillants avec reflets, arriere-plans peints tres detaills, lumiere de crepuscule cinematographique, image verticale TikTok.', sprite: 'Illustration anime manga japonaise haute qualite, traits nets, cell shading propre, grands yeux brillants avec gros reflets, cheveux detaills qui bougent, couleurs saturees, rendu studio d animation japonaise, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, lumiere uniforme.' },
+    anime3d: { label: '\ud83e\udd16 3D Cartoon', style: 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, grande profondeur de champ, image verticale TikTok.', sprite: 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, lumiere uniforme.' },
+    bd: { label: '\ud83d\udcd6 BD', style: 'Case de bande dessinee franco-belge coloree de haute qualite, encrage net, aplats de couleurs franches, trames subtiles, personnage expressif style ecole de Bruxelles, decor dessine a la main tres detaill, image verticale TikTok.', sprite: 'Case de bande dessinee franco-belge coloree, encrage net, aplats de couleurs franches, personnage expressif entier en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, lumiere uniforme.' }
+  };
+  function currentVideoArt() {
+    var on = document.querySelector('#video-arts .fiche-level--on');
+    var k = on ? String(on.getAttribute('data-video-art') || '') : '';
+    if (!VIDEO_ARTS[k]) { try { k = localStorage.getItem('prism-video-art') || 'manga'; } catch (eLa) { k = 'manga'; } }
+    if (!VIDEO_ARTS[k]) k = 'manga';
+    return k;
+  }
+  function artStyleOf(p) {
+    var k = (p && p.art && VIDEO_ARTS[p.art]) ? p.art : currentVideoArt();
+    return VIDEO_ARTS[k];
+  }
   function currentVideoHero() {
     var on = document.querySelector('#video-heroes .fiche-level--on');
     var k = on ? String(on.getAttribute('data-video-hero') || '') : '';
@@ -6492,7 +6511,7 @@
   ];
   function buildVideoImagePrompt(p, i, poseIdx) {
     var hero = videoCharacterOf(p);
-    var style = 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, profondeur de champ, image verticale TikTok.';
+    var style = artStyleOf(p).style;
     var shotIdx = ((i % VIDEO_SHOTS.length) + VIDEO_SHOTS.length) % VIDEO_SHOTS.length;
     if (poseIdx) shotIdx = (shotIdx + 3 * poseIdx) % VIDEO_SHOTS.length;
     var shot = VIDEO_SHOTS[shotIdx];
@@ -6503,11 +6522,11 @@
 
   function buildVideoSpritePrompt(p, poseIdx) {
     var hero = videoCharacterOf(p);
-    var base = 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, lumiere uniforme.';
+    var base = artStyleOf(p).sprite;
     var poses = [
-      'Pose neutre : debout, bras le long du corps, expression calme, bouche ferm\u00e9e.',
-      'Pose de dialogue : bouche GRANDE OUVERTE en train de parler, expression vivante, un bras l\u00e9g\u00e8rement lev\u00e9.',
-      'Pose de surprise : yeux tr\u00e8s \u00e9carquill\u00e9s, bouche ouverte en O, les deux bras lev\u00e9s vers le haut.'
+      'Pose neutre de heros : debout, poings serres le long du corps, regard determine vers le spectateur, expression intense.',
+      'Pose de dialogue : bouche GRANDE OUVERTE en train de crier une replique, expression tres vivante, un bras pointe vers l avant.',
+      'Pose de surprise : yeux tres ecarquilles, bouche ouverte en O, les deux bras releves vers le haut, corps en arriere.'
     ];
     return hero + '. ' + base + ' ' + poses[poseIdx % 3];
   }
@@ -6695,6 +6714,7 @@
     videoViewer.motion2Images = V ? V.loadImages(motion2Cache[id] || (motion2Cache[id] = seedMotion2Urls(p))) : [];
     videoViewer.spriteImages = V ? V.loadImages(spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p))) : [];
     if (V && typeof V.setHeroKey === 'function') V.setHeroKey((p && p.hero) || 'garcon');
+    if (V && typeof V.setArtKey === 'function') V.setArtKey((p && p.art) || 'manga');
     if (V && typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages);
     if (V && typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images);
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
@@ -6756,6 +6776,7 @@
     if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
     if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
+    if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
     V.drawFrame(ctx, p, 1, videoViewer.images);
   }
 
@@ -6847,7 +6868,7 @@
         u.lang = 'fr-FR';
         var question = /\?\s*$/.test(txt);
         var shout = txt.indexOf('!') !== -1;
-        u.rate = Math.round((1.02 + (k % 3) * 0.015 + (shout ? 0.03 : 0)) * 100) / 100;
+        u.rate = Math.round((0.96 + (k % 3) * 0.01 + (shout ? 0.02 : 0)) * 100) / 100;
         u.pitch = question ? 1.08 : (shout ? 1.05 : 1.0);
         u.volume = 1;
         if (v) u.voice = v;
@@ -6895,8 +6916,10 @@
     var t = narrationText(p);
     if (!t || typeof fetch !== 'function') return null;
     var tries = [
-      { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=nova', method: 'GET', body: null },
-      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 1800) }], voice: 'nova' }) }
+      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 1800) }], voice: 'onyx' }) },
+      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 1800) }], voice: 'nova' }) },
+      { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=onyx', method: 'GET', body: null },
+      { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=nova', method: 'GET', body: null }
     ];
     for (var i = 0; i < tries.length; i++) {
       var signal = null;
@@ -7039,6 +7062,7 @@
     if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
     if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
+    if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
     videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
       onScene: function (i) { speakVideoScene(i); highlightVideoScene(i); },
       onDone: function () { videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); videoWakeSync(); }
@@ -7066,6 +7090,7 @@
       if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
     if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
+    if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
       if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motion2Images, 2000);
       if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.spriteImages, 2000);
       var audioTrack = null;
@@ -7240,6 +7265,7 @@
       seconds: prev.seconds || 30,
       title: (baseTitle + ' — Partie ' + part).slice(0, 60),
       hero: prev.hero || currentVideoHero(),
+      art: prev.art || currentVideoArt(),
       character: videoCharacterOf({ hero: prev.hero || currentVideoHero(), character: String(prev.character || '') }),
       scenes: scenes,
       caption: String(parsed && parsed.caption ? parsed.caption : baseTitle).slice(0, 200),
@@ -7250,6 +7276,7 @@
     };
     var list = loadVideos();
     list.unshift(project);
+    try { loadNarrationAudio(project); } catch (eNarr) { }
     saveVideos(list);
     videoCache[project.id] = [];
     for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);
