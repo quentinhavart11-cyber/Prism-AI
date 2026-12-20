@@ -5884,9 +5884,11 @@
   var VIDEOS_KEY = 'prismVideos';
   var VIDEO_STYLES = {
     histoire: 'une histoire à suspense à la première personne (je…) qui se vit comme le début d une série virale',
-    top: 'un compte à rebours Top 3 des faits les plus incroyables sur le sujet, avec des chiffres énormes mis en avant',
+    top: 'un compte à rebours Top 3 de faits vérifiables et surprenants sur le sujet, avec un classement clair',
     astuce: 'une astuce qui change tout, gardée secrète jusqu à la fin pour que tout le monde regarde jusqu au bout',
-    mythe: 'tout le monde croit une chose, mais la réalité est choquante : la révélation tombe à la fin'
+    mythe: 'tout le monde croit une chose, mais la réalité est choquante : la révélation tombe à la fin',
+    frisson: 'une histoire de frisson immersive à la première personne, avec une tension qui monte jusqu à une révélation glaçante',
+    science: 'une découverte scientifique surprenante expliquée simplement, avec une expérience, une preuve et une conclusion claire'
   };
   var VIDEO_PREMISES = [
     { t: "Je me suis réveillé 500 ans dans le futur", s: "histoire" },
@@ -6169,17 +6171,17 @@
   }
 
   async function askVideoStory(userContent, status, localFallback) {
-    var attempts = 3;
+    var attempts = 2;
     for (var a = 0; a < attempts; a++) {
       var out = '';
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var attemptTimer = null;
       if (controller) {
-        attemptTimer = setTimeout(function () { try { controller.abort(); } catch (eAbort) {} }, 40000);
+        attemptTimer = setTimeout(function () { try { controller.abort(); } catch (eAbort) {} }, 20000);
       }
       if (a > 0 && status) {
         status.classList.remove('hidden');
-        status.textContent = '🎬 Le moteur rame — nouvelle tentative ' + (a + 1) + ' sur 3\u2026';
+        status.textContent = '🎬 Le moteur rame — nouvelle tentative ' + (a + 1) + ' sur 2\u2026';
       }
       try {
         await F.streamFree({
@@ -6195,7 +6197,7 @@
       if (attemptTimer) clearTimeout(attemptTimer);
       var parsed = parseVideoJson(out);
       if (countVideoScenes(parsed) >= 3) return parsed;
-      if (a < attempts - 1) await new Promise(function (r) { setTimeout(r, 1500 + a * 1500); });
+      if (a < attempts - 1) await new Promise(function (r) { setTimeout(r, 500 + a * 500); });
     }
     if (typeof localFallback === 'function') {
       var local = localFallback();
@@ -6411,7 +6413,7 @@
     return (n === 15 || n === 60) ? n : 30;
   }
 
-  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES, avec le mot ou le chiffre vraiment important entre *étoiles*","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor TRÈS détaillé et vivant (objets, meubles, plantes, lumière chaude), personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes. Le hook (scène 1) tient en 8 mots maximum et stoppe le scroll avec une question impossible ou une révélation concrète, sans forcer un chiffre. Pour 4 scènes : hook, setup, twist avec climax, résolution avec cliffhanger. Pour 7 scènes : hook, setup, escalation, twist, climax, resolution, cliffhanger. Pour 14 scènes : hook, setup, twist, climax, resolution et cliffhanger, avec les scènes restantes réparties en escalades qui apportent chacune une information nouvelle. La DERNIÈRE scène résout d abord le conflit principal, puis ouvre une nouvelle question pour donner envie de regarder la suite. Le personnage principal a un objectif concret, un enjeu clair et un adversaire ou un obstacle nommé. Chaque scène doit avoir une cause et une conséquence visibles : ne répète jamais le sujet, la même action, la même phrase ou la même idée avec d autres mots. Varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) et chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court, il saute, il frappe, il tombe, il vole, il pleure, il decouvre, il poursuit). Le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique. Histoire dramatique crédible et travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire ; si un chiffre est indispensable, il doit être exact, sinon ne mets aucun chiffre. Histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES, avec le mot ou le chiffre vraiment important entre *étoiles*","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor TRÈS détaillé et vivant (objets, meubles, plantes, lumière chaude), personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte avec une question ouverte ou un défi, qui donne envie de commenter sans mentir","hashtags":["#motcle"]} Règles d or : pattern interrupt visuel et verbal dans les 2 premières secondes, puis chaque scène apporte un payoff qui donne envie de regarder la suite. Exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes. Le hook (scène 1) tient en 8 mots maximum et stoppe le scroll avec une question impossible ou une révélation concrète, sans forcer un chiffre. Pour 4 scènes : hook, setup, twist avec climax, résolution avec cliffhanger. Pour 7 scènes : hook, setup, escalation, twist, climax, resolution, cliffhanger. Pour 14 scènes : hook, setup, twist, climax, resolution et cliffhanger, avec les scènes restantes réparties en escalades qui apportent chacune une information nouvelle. La DERNIÈRE scène résout d abord le conflit principal, puis ouvre une nouvelle question pour donner envie de regarder la suite. Le personnage principal a un objectif concret, un enjeu clair et un adversaire ou un obstacle nommé. Chaque scène doit avoir une cause et une conséquence visibles : ne répète jamais le sujet, la même action, la même phrase ou la même idée avec d autres mots. Varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) et chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court, il saute, il frappe, il tombe, il vole, il pleure, il decouvre, il poursuit). Le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique. Histoire dramatique crédible et travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire ; si un chiffre est indispensable, il doit être exact, sinon ne mets aucun chiffre. Histoires fictives mais crédibles, pensées pour être partagées ; ne présente jamais une fiction comme un fait vérifié. Français naturel sans aucune faute.';
 
   var VIDEO_CONTINUITY_SYSTEM = ' Pour la continuité, ajoute aussi les champs optionnels setting et visual au JSON, ainsi que beat, emotion et action dans chaque scène. Dans chaque img, conserve exactement le même personnage, le même décor, les mêmes accessoires, la même tenue, la même lumière et la même palette. Les descriptions d’action ne doivent jamais changer l’identité du héros ni introduire un deuxième personnage principal : le héros choisi dans le formulaire est prioritaire. Pour les styles science et mythe, ne présente pas une affirmation non vérifiée comme un fait : utilise une formulation de fiction ou invite à vérifier.';
 
@@ -6431,7 +6433,7 @@
     var heroKey = currentVideoHero();
     saveVideoJob({ type: 'new', topic: topic, style: style, seconds: seconds, ts: Date.now() });
     if (btn) btn.disabled = true;
-    if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit ton histoire virale… (30 s à 2 min si le moteur rame)'; }
+    if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit ton histoire virale… (environ 45 s maximum)'; }
     var parsed = await askVideoStory(
       'Sujet : ' + topic + '\nStyle : ' + VIDEO_STYLES[style] + '\nDur\u00e9e : ' + seconds + ' secondes \u2014 renvoie EXACTEMENT ' + videoTargetScenes(seconds) + ' sc\u00e8nes.\n\n\u00c9cris cette vid\u00e9o TikTok.',
       status,
@@ -6603,10 +6605,14 @@
     if (poseIdx) shotIdx = (shotIdx + 3 * poseIdx) % VIDEO_SHOTS.length;
     var shot = VIDEO_SHOTS[shotIdx];
     var scene = String((p.scenes[i] && p.scenes[i].img) ? p.scenes[i].img : p.topic).slice(0, 320);
-    var pose = poseIdx ? ' Pose du personnage : ' + VIDEO_POSES[(i * 3 + poseIdx * 4) % VIDEO_POSES.length] + '.' : '';
+    var animated = (p && p.animationIA === true) || currentVideoAnimation();
+    var pose = poseIdx && !animated ? ' Pose du personnage : ' + VIDEO_POSES[(i * 3 + poseIdx * 4) % VIDEO_POSES.length] + '.' : '';
     var anchor = continuity ? ' Continuité obligatoire : décor unique « ' + String(continuity.setting).slice(0, 120) + ' », mêmes accessoires, même lumière et même palette.' : ' Garde le même personnage et le même décor que les scènes précédentes.';
     var motion = poseIdx ? ' MÊME PLAN : ne change ni le décor, ni le personnage, ni les accessoires ; seule la pose bouge.' : '';
-    return 'Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. Ce personnage est TOUJOURS bien visible au premier plan de l image, en pleine action. ' + style + ' ' + shot + '.' + anchor + motion + pose + ' Scène ' + (i + 1) + ' : ' + scene + '. plein cadre vertical.';
+    var direction = animated
+      ? ' Décor de scène vertical, SANS PERSONNAGE NI SILHOUETTE, pour recevoir un personnage humanoïde animé séparément. '
+      : ' Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. Ce personnage est TOUJOURS bien visible au premier plan de l image, en pleine action. ';
+    return direction + style + ' ' + shot + '.' + anchor + motion + pose + ' Scène ' + (i + 1) + ' : ' + scene + '. plein cadre vertical.';
   }
 
   function buildVideoSpritePrompt(p, poseIdx) {
@@ -6948,9 +6954,9 @@
   }
 
   var VIDEO_VOICE_PROFILES = {
-    narrateur: { ai: 'onyx', googleSpeed: 1.06, googlePitch: 0.94, rate: 0.96, pitch: 1.0, volume: 1 },
-    hero: { ai: 'nova', googleSpeed: 1.12, googlePitch: 0.90, rate: 1.08, pitch: 1.12, volume: 1 },
-    mystere: { ai: 'coral', googleSpeed: 0.94, googlePitch: 0.86, rate: 0.88, pitch: 0.84, volume: 0.95 },
+    narrateur: { ai: 'onyx', googleSpeed: 1.02, googlePitch: 1.0, rate: 0.98, pitch: 1.0, volume: 1 },
+    hero: { ai: 'nova', googleSpeed: 1.08, googlePitch: 0.96, rate: 1.04, pitch: 1.05, volume: 1 },
+    mystere: { ai: 'coral', googleSpeed: 0.96, googlePitch: 0.92, rate: 0.92, pitch: 0.9, volume: 0.95 },
     science: { ai: 'sage', googleSpeed: 1.0, googlePitch: 1.0, rate: 1.0, pitch: 1.0, volume: 1 }
   };
   function currentVideoVoiceProfile() {
@@ -6984,7 +6990,7 @@
     var score = 0;
     for (var i = 0; i < VIDEO_VOICE_BONUS.length; i++) { if (name.indexOf(VIDEO_VOICE_BONUS[i][0]) !== -1) score += VIDEO_VOICE_BONUS[i][1]; }
     if (v && v.lang && String(v.lang).toLowerCase() === 'fr-fr') score += 2;
-    if (v && v.localService) score += 1;
+    if (v && v.localService) score -= 2; else score += 2;
     return score;
   }
   function pickVideoVoice() {
@@ -7041,7 +7047,6 @@
       if (!window.speechSynthesis) return;
       var v = pickVideoVoice();
       var profile = videoVoiceProfile();
-      var profileKey = currentVideoVoiceProfile();
       var chunks = String(text).match(/[^.!?\u2026]+[.!?\u2026]*/g) || [String(text)];
       for (var k = 0; k < chunks.length; k++) {
         var txt = chunks[k].trim();
@@ -7050,13 +7055,8 @@
         u.lang = 'fr-FR';
         var question = /\?\s*$/.test(txt);
         var shout = txt.indexOf('!') !== -1;
-        if (profileKey === 'narrateur') {
-          u.rate = Math.round((0.96 + (k % 3) * 0.01 + (shout ? 0.02 : 0)) * 100) / 100;
-          u.pitch = question ? 1.08 : (shout ? 1.05 : 1.0);
-        } else {
-          u.rate = Math.round((profile.rate + (k % 3) * 0.01 + (shout ? 0.02 : 0)) * 100) / 100;
-          u.pitch = question ? profile.pitch + 0.08 : (shout ? profile.pitch + 0.05 : profile.pitch);
-        }
+        u.rate = Math.round((profile.rate + (k % 3) * 0.01 + (shout ? 0.02 : 0)) * 100) / 100;
+        u.pitch = question ? profile.pitch + 0.08 : (shout ? profile.pitch + 0.05 : profile.pitch);
         u.volume = profile.volume;
         if (v) u.voice = v;
         speechSynthesis.speak(u);
@@ -7199,35 +7199,27 @@
         speed: googleProfile.googleSpeed || 1.04,
         pitch: googleProfile.googlePitch || 0.96,
         minSize: min,
-        timeoutMs: 30000
+        timeoutMs: 12000
       });
       if (googleBlob) return googleBlob;
     }
+    var profileVoice = videoVoiceProfile().ai;
     var tries = [
-      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'onyx' }) },
-      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'coral' }) },
-      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'sage' }) },
-      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'fable' }) },
-      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'nova' }) },
-      { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=onyx', method: 'GET', body: null },
+      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: profileVoice }) },
       { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=nova', method: 'GET', body: null }
     ];
-    var profileVoice = videoVoiceProfile().ai;
-    if (profileVoice !== 'onyx') {
-      tries.unshift({ url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: profileVoice }) });
-    }
     for (var i = 0; i < tries.length; i++) {
       var signal = null;
       var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = null;
-      if (ctrl) { signal = ctrl.signal; timer = setTimeout(function () { try { ctrl.abort(); } catch (eAb) {} }, 45000); }
+      if (ctrl) { signal = ctrl.signal; timer = setTimeout(function () { try { ctrl.abort(); } catch (eAb) {} }, 10000); }
       try {
         var res = await fetch(tries[i].url, { method: tries[i].method, headers: tries[i].body ? { 'Content-Type': 'application/json' } : undefined, body: tries[i].body, signal: signal });
         if (res.ok) {
           var ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
           if (ct.indexOf('audio') !== -1 || ct.indexOf('mpeg') !== -1 || ct.indexOf('octet-stream') !== -1 || !ct) {
             var blob = await res.blob();
-            if (blob && blob.size > min) { if (timer) clearTimeout(timer); return blob; }
+            if (blob && blob.size > min && (!blob.type || /audio|mpeg|octet-stream/i.test(blob.type))) { if (timer) clearTimeout(timer); return blob; }
           }
         }
       } catch (eAud) { /* essai suivant */ }
@@ -7242,6 +7234,7 @@
   }
   /* Voix PAR SCENE : chaque phrase est prechargee et jouee au bon moment, parfaitement synchro. */
   var sceneAudioCache = {};
+  var sceneAudioPending = {};
   function resetVideoVoiceAudio() {
     var key;
     for (key in narrCache) {
@@ -7255,17 +7248,27 @@
     }
     narrCache = {};
     sceneAudioCache = {};
+    sceneAudioPending = {};
   }
   async function preloadSceneAudio(p) {
     if (!p || !p.scenes || typeof fetch !== 'function') return;
     var arr = sceneAudioCache[p.id] || (sceneAudioCache[p.id] = []);
-    for (var i = 0; i < p.scenes.length; i++) {
-      if (arr[i] && Date.now() - arr[i].ts < 3600000) continue;
-      try {
-        var blob = await fetchSceneAudioBlob(p, i);
-        if (blob && blob.size > 1200) arr[i] = { url: URL.createObjectURL(blob), blob: blob, ts: Date.now() };
-      } catch (eSc) { /* TTS de secours a la lecture */ }
+    var limit = Math.min(p.scenes.length, 2);
+    var jobs = [];
+    for (var i = 0; i < limit; i++) {
+      (function (idx) {
+        var pendingKey = p.id + ':' + idx;
+        if ((arr[idx] && Date.now() - arr[idx].ts < 3600000) || sceneAudioPending[pendingKey]) return;
+        var job = fetchSceneAudioBlob(p, idx).then(function (blob) {
+          if (blob && blob.size > 1200) arr[idx] = { url: URL.createObjectURL(blob), blob: blob, ts: Date.now() };
+        }).catch(function () {}).then(function () {
+          delete sceneAudioPending[pendingKey];
+        });
+        sceneAudioPending[pendingKey] = job;
+        jobs.push(job);
+      })(i);
     }
+    await Promise.all(jobs);
   }
   function playSceneAudio(i) {
     var p = videoViewer.project;

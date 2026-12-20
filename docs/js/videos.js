@@ -1423,13 +1423,13 @@ function sceneEmotion(s) {
   var motion2Images = [];
   function setMotionImages2(list) { motion2Images = Array.isArray(list) ? list : []; }
 
-  /* Personnage IA : 3 poses générées sur écran vert, détourées puis animées. */
-  var spriteImages = [null, null, null];
-  var spriteCanvases = [null, null, null];
+  /* Personnage IA : 5 poses générées sur écran vert, détourées puis animées. */
+  var spriteImages = [null, null, null, null, null];
+  var spriteCanvases = [null, null, null, null, null];
   function setCharacterSprites(list) {
     spriteImages = Array.isArray(list) ? list.slice(0, 5) : [];
-    while (spriteImages.length < 3) spriteImages.push(null);
-    spriteCanvases = [null, null, null];
+    while (spriteImages.length < 5) spriteImages.push(null);
+    spriteCanvases = [null, null, null, null, null];
     prepareSprites();
   }
   function keySprite(img) {
@@ -1564,6 +1564,8 @@ function sceneEmotion(s) {
     if (!hasImg) {
       if (spriteCanvases[0]) drawCharacter(ctx, si, inScene, s);
       else drawPendingScene(ctx, si, inScene, s);
+    } else if (spriteCanvases[0]) {
+      drawCharacter(ctx, si, inScene, s);
     }
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);

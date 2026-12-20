@@ -49,7 +49,7 @@
       if (contentType && !/audio|mpeg|octet-stream/i.test(contentType)) return null;
       var blob = await response.blob();
       var minSize = Number(options.minSize) || 1200;
-      return blob && blob.size > minSize ? blob : null;
+      return blob && blob.size > minSize && (!blob.type || /audio|mpeg|octet-stream/i.test(blob.type)) ? blob : null;
     } catch (error) {
       return null;
     } finally {

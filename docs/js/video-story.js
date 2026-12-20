@@ -291,14 +291,22 @@
   function caption(topic, style, title) {
     var subject = clean(topic || title, 80) || 'cette histoire incroyable';
     var hooks = {
-      histoire: 'Cette histoire va te surprendre…',
-      top: 'Le numéro 1 va te choquer…',
-      astuce: 'Cette astuce va te faire gagner du temps…',
-      mythe: 'Mythe ou réalité ? Cette révélation va surprendre…',
-      frisson: 'Ne regarde pas cette histoire jusqu’au bout…',
-      science: 'La science réserve une surprise…'
+      histoire: 'Le point de bascule : ',
+      top: 'Le numéro 1 va te surprendre : ',
+      astuce: 'À tester avant de conclure : ',
+      mythe: 'Mythe ou réalité : ',
+      frisson: 'Tu oserais rester jusqu’au bout ? ',
+      science: 'Ce résultat change tout : '
     };
-    return clean((hooks[style] || hooks.histoire) + ' ' + subject + ' 👀 Tu penses quoi ?', 200);
+    var questions = {
+      histoire: 'Tu penses quoi ?',
+      top: 'Tu mets quel numéro en premier ?',
+      astuce: 'Tu vas tester ?',
+      mythe: 'Tu tranches ?',
+      frisson: 'Tu restes ou tu testes ?',
+      science: 'Tu es d’accord ?'
+    };
+    return clean((hooks[style] || hooks.histoire) + subject + ' 👀 ' + (questions[style] || questions.histoire), 200);
   }
 
   function hashtags(topic, style, extra) {
