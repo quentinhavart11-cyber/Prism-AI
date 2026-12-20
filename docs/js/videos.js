@@ -1990,6 +1990,15 @@ function sceneEmotion(s) {
   }
   function prepareSprites() { prepareSpriteSet(spriteImages, spriteCanvases); }
   function prepareCompanionSprites() { prepareSpriteSet(companionSpriteImages, companionSpriteCanvases); }
+  function spritesReady(companion) {
+    var canvases = companion ? companionSpriteCanvases : spriteCanvases;
+    var indexes = artKey === 'salade2fruit' ? [0, 1, 3, 5] : [0, 1, 2, 3, 4, 5, 6];
+    for (var i = 0; i < indexes.length; i++) {
+      var canvas = canvases[indexes[i]];
+      if (!canvas || !canvas.width || !canvas.height) return false;
+    }
+    return true;
+  }
 
   function castForProject(project, scene) {
     var cast = (project && project.cast) || (scene && scene.cast);
@@ -2432,6 +2441,7 @@ function sceneEmotion(s) {
     setMotionImages2: setMotionImages2,
     setCharacterSprites: setCharacterSprites,
     setCompanionSprites: setCompanionSprites,
+    spritesReady: spritesReady,
     setHeroKey: setHeroKey,
     setArtKey: setArtKey,
     fruitColors: fruitColors,
