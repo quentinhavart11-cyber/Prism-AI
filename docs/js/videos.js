@@ -569,13 +569,227 @@ function sceneEmotion(s) {
   /* Heros fruits facon AI Fruit Story : palette du fruit pour le fallback dessine. */
   var heroKey = 'garcon';
   var FRUIT_THEMES = {
-    fraise: { a: '#ff6b6b', b: '#d63a40', c1: '#ff7576', c2: '#e0393e', c3: '#b32e33', hand: '#ffdcae', leaf: '#3f9b4f' },
-    mangue: { a: '#ffd166', b: '#f09f33', c1: '#ffce6b', c2: '#f4a63a', c3: '#c98420', hand: '#ffe6ad', leaf: '#3f9b4f' },
-    pasteque: { a: '#7ed957', b: '#45a049', c1: '#8ee06a', c2: '#54b458', c3: '#377e3b', hand: '#d2f2bd', leaf: '#2e7d32' },
-    avocat: { a: '#a8d46b', b: '#5f8f33', c1: '#9cc95e', c2: '#6b9b3a', c3: '#4c7326', hand: '#eef6cf', leaf: '#33691e' }
+    fraise: { a: '#ff6b6b', b: '#d63a40', hi: '#ff9d9d', c1: '#ff7576', c2: '#e0393e', c3: '#b32e33', hand: '#ffdcae', leaf: '#3f9b4f' },
+    mangue: { a: '#ffd166', b: '#f09f33', hi: '#ffe29a', c1: '#ffce6b', c2: '#f4a63a', c3: '#c98420', hand: '#ffe6ad', leaf: '#3f9b4f' },
+    pasteque: { a: '#7ed957', b: '#45a049', hi: '#b8ef9a', c1: '#8ee06a', c2: '#54b458', c3: '#377e3b', hand: '#d2f2bd', leaf: '#2e7d32' },
+    avocat: { a: '#a8d46b', b: '#5f8f33', hi: '#c8e89a', c1: '#9cc95e', c2: '#6b9b3a', c3: '#4c7326', hand: '#eef6cf', leaf: '#33691e' }
   };
   function setHeroKey(k) { heroKey = FRUIT_THEMES[k] ? k : 'garcon'; }
   function fruitColors(k) { return FRUIT_THEMES[k] || null; }
+
+  /* Personnage fruit de secours - qualite studio : corps de fruit modele, graines/rayures/feuilles,
+     visage tres expressif directement sur le fruit, bras a coudes, facon AI Fruit Story. */
+  function drawFruitCharacter(ctx, si, inScene, s, o) {
+    var S = o.S;
+    var th = o.th;
+    var headR = o.headR;
+    var bx = 0, by = -S * 0.52, brx = S * 0.30, bry = S * 0.42;
+    ctx.save();
+    ctx.translate(o.cx, o.feetY);
+    ctx.rotate(o.lean);
+    ctx.scale((1 / o.squash) * (0.82 + 0.18 * o.enter), o.squash * (0.82 + 0.18 * o.enter));
+    ctx.globalAlpha = o.enter;
+
+    /* jambes courtes + baskets */
+    ctx.fillStyle = '#4a3527';
+    ell(ctx, -S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
+    ell(ctx, S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
+    ctx.fillStyle = '#f5f5f2';
+    ell(ctx, -S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
+    ell(ctx, S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
+    ctx.fillStyle = '#d8d4cc';
+    ell(ctx, -S * 0.11, S * 0.02, S * 0.10, S * 0.012); ctx.fill();
+    ell(ctx, S * 0.11, S * 0.02, S * 0.10, S * 0.012); ctx.fill();
+
+    /* corps du fruit : modeles radial + lumiere de studio */
+    var bodyG = typeof ctx.createRadialGradient === 'function'
+      ? ctx.createRadialGradient(-brx * 0.35, by - bry * 0.4, brx * 0.2, bx, by, Math.max(brx, bry) * 1.3)
+      : ctx.createLinearGradient(-brx, by, brx, by);
+    bodyG.addColorStop(0, th.hi);
+    bodyG.addColorStop(0.55, th.a);
+    bodyG.addColorStop(1, th.b);
+    ctx.fillStyle = bodyG;
+    ctx.beginPath();
+    if (typeof ctx.ellipse === 'function') ctx.ellipse(bx, by, brx, bry, 0, 0, Math.PI * 2);
+    else ctx.arc(bx, by, brx, 0, Math.PI * 2);
+    ctx.fill();
+    /* reflet brillant + ombre de contact */
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    ell(ctx, -brx * 0.4, by - bry * 0.5, brx * 0.16, bry * 0.10); ctx.fill();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+    ell(ctx, 0, by + bry * 0.78, brx * 0.62, bry * 0.16); ctx.fill();
+
+    /* details par fruit : graines, rayures, chair */
+    if (o.hero === 'fraise') {
+      /* graines dorees disposees sur tout le corps */
+      ctx.fillStyle = '#ffd763';
+      var seeds = [[-0.16, -0.62], [0.10, -0.68], [-0.05, -0.50], [0.20, -0.46], [-0.22, -0.38], [0.05, -0.32], [-0.12, -0.22], [0.17, -0.24], [-0.02, -0.14], [0.02, -0.78], [-0.24, -0.52], [0.24, -0.60]];
+      for (var sd = 0; sd < seeds.length; sd++) {
+        ell(ctx, seeds[sd][0] * S, seeds[sd][1] * S, S * 0.017, S * 0.027); ctx.fill();
+      }
+    } else if (o.hero === 'pasteque') {
+      /* rayures vert fonce courbees comme une vraie pastaque */
+      ctx.strokeStyle = 'rgba(28, 90, 40, 0.85)';
+      ctx.lineWidth = S * 0.045;
+      for (var st = -2; st <= 2; st++) {
+        ctx.beginPath();
+        ctx.moveTo(st * S * 0.12, by - bry * 0.96);
+        ctx.quadraticCurveTo(st * S * 0.21, by, st * S * 0.12, by + bry * 0.96);
+        ctx.stroke();
+      }
+    } else if (o.hero === 'avocat') {
+      /* chair cremeuse au centre */
+      ctx.fillStyle = 'rgba(255, 244, 214, 0.9)';
+      ell(ctx, 0, by + bry * 0.08, brx * 0.60, bry * 0.64); ctx.fill();
+      ctx.fillStyle = 'rgba(150, 110, 40, 0.85)';
+      ell(ctx, 0, by + bry * 0.10, brx * 0.16, bry * 0.18); ctx.fill();
+    } else if (o.hero === 'mangue') {
+      /* joue coloree orange-rose typique de la mangue */
+      ctx.fillStyle = 'rgba(240, 110, 60, 0.4)';
+      ell(ctx, brx * 0.45, by - bry * 0.28, brx * 0.55, bry * 0.42); ctx.fill();
+    }
+
+    /* tige + feuilles au sommet, qui suivent le mouvement */
+    ctx.save();
+    ctx.translate(0, by - bry * 0.94);
+    ctx.rotate(o.hairSway);
+    ctx.strokeStyle = '#6b4a2f';
+    ctx.lineWidth = S * 0.035;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(S * 0.02, -S * 0.09, S * 0.05, -S * 0.15);
+    ctx.stroke();
+    ctx.fillStyle = th.leaf;
+    if (o.hero === 'fraise' || o.hero === 'pasteque') {
+      /* calice de feuilles */
+      for (var lf = -2; lf <= 2; lf++) {
+        ctx.save();
+        ctx.translate(lf * S * 0.085, S * 0.015);
+        ctx.rotate(lf * 0.55);
+        ctx.beginPath();
+        if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 0, S * 0.078, S * 0.032, 0, 0, Math.PI * 2);
+        else ctx.arc(0, 0, S * 0.05, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else {
+      /* grande feuille unique */
+      ctx.save();
+      ctx.translate(S * 0.07, -S * 0.12);
+      ctx.rotate(-0.6);
+      ctx.beginPath();
+      if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 0, S * 0.115, S * 0.048, 0, 0, Math.PI * 2);
+      else ctx.arc(0, 0, S * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    /* bras avec coudes + mains moufles, geste leve sur les mots forts */
+    var armTopY = by - bry * 0.20;
+    var raise = o.emph * 1.15;
+    var swing = Math.sin(inScene / 420 + si) * S * 0.045;
+    for (var side = -1; side <= 1; side += 2) {
+      var sx = side * (brx + S * 0.01);
+      var exx = side * (brx + S * 0.11) + swing * side;
+      var eyy = armTopY + S * 0.16;
+      var hxx = side * (brx + S * 0.07) + swing * side;
+      var hyy = armTopY + S * 0.32;
+      if (raise > 0.05 && side > 0) {
+        exx = brx + S * 0.16;
+        eyy = armTopY - S * 0.13 * raise;
+        hxx = brx + S * 0.13;
+        hyy = armTopY - S * 0.34 * raise;
+      }
+      ctx.strokeStyle = th.b;
+      ctx.lineWidth = S * 0.062;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx, armTopY);
+      ctx.lineTo(exx, eyy);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(exx, eyy);
+      ctx.lineTo(hxx, hyy);
+      ctx.stroke();
+      ctx.fillStyle = th.hand;
+      ell(ctx, hxx, hyy, S * 0.052, S * 0.052); ctx.fill();
+    }
+
+    /* visage directement sur le fruit, facon AI Fruit Story */
+    ctx.save();
+    ctx.translate(0, by - bry * 0.10);
+    ctx.rotate(o.headTilt * 0.6);
+
+    /* sourcils expressifs selon l emotion */
+    var browY = -headR * 0.50;
+    var browA = o.emo === 'colere' ? 0.5 : (o.emo === 'sad' ? -0.42 : 0.06);
+    var browLift = (o.emo === 'wow' || o.emo === 'peur') ? headR * 0.18 : 0;
+    ctx.strokeStyle = '#3c2a1e';
+    ctx.lineWidth = headR * 0.105;
+    ctx.lineCap = 'round';
+    ctx.save();
+    ctx.translate(-headR * 0.36, browY - browLift);
+    ctx.rotate(-browA);
+    ctx.beginPath(); ctx.moveTo(-headR * 0.14, 0); ctx.lineTo(headR * 0.14, 0); ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(headR * 0.36, browY - browLift);
+    ctx.rotate(browA);
+    ctx.beginPath(); ctx.moveTo(-headR * 0.14, 0); ctx.lineTo(headR * 0.14, 0); ctx.stroke();
+    ctx.restore();
+
+    /* yeux tres grands et brillants : iris, pupille, double reflet */
+    var eyeY = 0;
+    var eyeH0 = o.emo === 'peur' ? headR * 0.42 : (o.emo === 'wow' ? headR * 0.38 : (o.emo === 'colere' ? headR * 0.18 : (o.emo === 'sad' ? headR * 0.24 : headR * 0.32)));
+    var eyeH = o.blink ? headR * 0.03 : eyeH0;
+    ctx.fillStyle = '#ffffff';
+    ell(ctx, -headR * 0.34, eyeY, headR * 0.22, Math.max(1, eyeH)); ctx.fill();
+    ell(ctx, headR * 0.34, eyeY, headR * 0.22, Math.max(1, eyeH)); ctx.fill();
+    if (!o.blink) {
+      ctx.fillStyle = o.emo === 'sad' ? '#3d6d8f' : (o.emo === 'colere' ? '#7a3b2e' : '#2f6f9f');
+      ell(ctx, -headR * 0.34 + o.pupilDX, eyeY + o.pupilDY, headR * 0.145 * o.pS, eyeH * 0.92); ctx.fill();
+      ell(ctx, headR * 0.34 + o.pupilDX, eyeY + o.pupilDY, headR * 0.145 * o.pS, eyeH * 0.92); ctx.fill();
+      ctx.fillStyle = '#1d2632';
+      ell(ctx, -headR * 0.34 + o.pupilDX, eyeY + o.pupilDY, headR * 0.075 * o.pS, eyeH * 0.55); ctx.fill();
+      ell(ctx, headR * 0.34 + o.pupilDX, eyeY + o.pupilDY, headR * 0.075 * o.pS, eyeH * 0.55); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ell(ctx, -headR * 0.41 + o.pupilDX, eyeY + o.pupilDY - eyeH * 0.32, headR * 0.05, headR * 0.05); ctx.fill();
+      ell(ctx, headR * 0.27 + o.pupilDX, eyeY + o.pupilDY - eyeH * 0.32, headR * 0.05, headR * 0.05); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+      ell(ctx, -headR * 0.29 + o.pupilDX, eyeY + o.pupilDY + eyeH * 0.26, headR * 0.028, headR * 0.028); ctx.fill();
+      ell(ctx, headR * 0.39 + o.pupilDX, eyeY + o.pupilDY + eyeH * 0.26, headR * 0.028, headR * 0.028); ctx.fill();
+    }
+
+    /* bouche : visemes A/E/O avec langue, sourire au repos */
+    var my2 = headR * 0.40;
+    if (o.speaking && o.mouth > 0.3) {
+      var mw2 = headR * (o.mouthShape === 1 ? 0.36 : (o.mouthShape === 2 ? 0.20 : 0.28));
+      var mh2 = headR * (o.mouthShape === 2 ? 0.10 + 0.30 * o.mouth : 0.07 + 0.22 * o.mouth);
+      ctx.fillStyle = '#5c2330';
+      ell(ctx, 0, my2, mw2, mh2); ctx.fill();
+      if (mh2 > headR * 0.16) {
+        ctx.fillStyle = '#e0637a';
+        ell(ctx, 0, my2 + mh2 * 0.42, mw2 * 0.55, mh2 * 0.40); ctx.fill();
+      }
+    } else {
+      ctx.strokeStyle = '#5c2330';
+      ctx.lineWidth = headR * 0.055;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, my2 - headR * 0.07, headR * 0.16, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.stroke();
+    }
+
+    /* joues qui rougissent */
+    ctx.fillStyle = 'rgba(255, 110, 110, 0.35)';
+    ell(ctx, -headR * 0.64, headR * 0.20, headR * 0.12, headR * 0.075); ctx.fill();
+    ell(ctx, headR * 0.64, headR * 0.20, headR * 0.12, headR * 0.075); ctx.fill();
+
+    ctx.restore();
+    ctx.restore();
+  }
 
   function drawCharacter(ctx, si, inScene, s) {
     var S = WIDTH * 0.36;
@@ -660,6 +874,9 @@ function sceneEmotion(s) {
     ell(ctx, cx, HEIGHT * 0.70 + S * 0.03, S * 0.34 * (1 - emph * 0.25), S * 0.08);
     ctx.fill();
     ctx.globalAlpha = 1;
+
+    /* mode fruit : personnage de qualite studio dedie (si les poses IA sont absentes) */
+    if (th) { drawFruitCharacter(ctx, si, inScene, s, { S: S, emo: emo, cx: cx, feetY: feetY, headR: headR, blink: blink, mouth: mouth, emph: emph, enter: enter, hairSway: hairSway, squash: squash, pupilDX: pupilDX, pupilDY: pupilDY, headTilt: headTilt, mouthShape: mouthShape, speaking: speaking, pS: pS, th: th, hero: heroKey }); return; }
 
     ctx.save();
     ctx.translate(cx, feetY);
@@ -973,6 +1190,22 @@ function sceneEmotion(s) {
       for (var i = 0; i < px.length; i += 4) {
         var r = px[i], gr = px[i + 1], b = px[i + 2];
         if (gr > 85 && gr - Math.max(r, b) > 38) px[i + 3] = 0;
+      }
+      /* anti-halo vert + bords doux : seulement les pixels au bord du decoupage */
+      var cw2 = c.width, ch2 = c.height;
+      var soft = new Uint8ClampedArray(px);
+      for (var y2 = 0; y2 < ch2; y2++) {
+        for (var x2 = 0; x2 < cw2; x2++) {
+          var q = (y2 * cw2 + x2) * 4;
+          if (soft[q + 3] === 0) continue;
+          var edge = (x2 > 0 && soft[q - 1] === 0) || (x2 < cw2 - 1 && soft[q + 7] === 0) ||
+            (y2 > 0 && soft[q - cw2 * 4 + 3] === 0) || (y2 < ch2 - 1 && soft[q + cw2 * 4 + 3] === 0);
+          if (!edge) continue;
+          var rr = soft[q], gg = soft[q + 1], bb = soft[q + 2];
+          var moy = (rr + bb) / 2;
+          if (gg > moy + 12) { px[q] = Math.round(rr * 0.92); px[q + 1] = Math.round(moy + 12); px[q + 2] = Math.round(bb * 0.92); }
+          if (px[q + 3] > 190) px[q + 3] = 190;
+        }
       }
       g.putImageData(d, 0, 0);
       return c;
