@@ -17,6 +17,16 @@
     return isFinite(value) && value >= 1000 ? value : DEFAULT_SCENE_MS;
   }
 
+  function dialogueWeight(line, scene) {
+    var text = String(typeof line === 'string' ? line : (line && (line.text || line.say || line.line)) || '');
+    var weight = Math.max(3, text.split(/\s+/).filter(Boolean).length);
+    if (scene && scene.delivery && scene.delivery.naturalTiming) {
+      if (/[.!?…]/.test(text)) weight += 1;
+      if (/[,;:—]/.test(text)) weight += 0.5;
+    }
+    return weight;
+  }
+
   function subtitleCues(project) {
     var scenes = project && Array.isArray(project.scenes) ? project.scenes : [];
     var cues = [];
@@ -35,7 +45,7 @@
         var weights = [];
         var totalWeight = 0;
         for (var w = 0; w < lines.length; w++) {
-          var weight = Math.max(3, lines[w].split(/\s+/).filter(Boolean).length);
+          var weight = dialogueWeight(lines[w], scene);
           weights.push(weight);
           totalWeight += weight;
         }
@@ -138,6 +148,7 @@
 
   var api = {
     DEFAULT_SCENE_MS: DEFAULT_SCENE_MS,
+    dialogueWeight: dialogueWeight,
     subtitleCues: subtitleCues,
     timecode: timecode,
     srt: srt,

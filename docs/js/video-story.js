@@ -62,117 +62,73 @@
       if (!text) continue;
       var speaker = item.speaker === 'companion' || item.speaker === 'second' || item.name === cast[1].name ? 'companion' : 'hero';
       var actor = speaker === 'companion' ? cast[1] : cast[0];
-      out.push({ speaker: speaker, name: actor.name, text: text });
+      var normalized = { speaker: speaker, name: actor.name, text: text };
+      if (item.delivery) normalized.delivery = item.delivery;
+      out.push(normalized);
     }
     return out;
   }
 
-  function dialogueReaction(scene, continuity, index) {
-    var text = norm(((scene && scene.text) || '') + ' ' + ((scene && scene.say) || '') + ' ' + ((scene && scene.action) || ''));
-    var contexts = [
-      { words: ['secret', 'trahison', 'trahir', 'alliance', 'amour', 'couple', 'vote'], lines: ['Pour qui votes-tu ?', 'Ce secret change nos plans.'] },
-      { words: ['voix', 'bruit', 'porte', 'ombre', 'foret', 'nuit'], lines: ['D’où vient ce signal ? Ne bouge pas.', 'J’entends la même chose que toi.'] },
-      { words: ['combat', 'bagarre', 'frappe', 'affronte', 'danger'], lines: ['On fuit ou on affronte ?', 'Garde tes distances, je vérifie.'] },
-      { words: ['danse', 'musique', 'choregraphie'], lines: ['Tu danses ou tu me demandes de danser ?', 'Le beat change, suis-moi.'] },
-      { words: ['indice', 'preuve', 'trace', 'examine', 'decouvre'], lines: ['Montre-moi ce que tu as trouvé.', 'Cette preuve contredit notre première idée.'] },
-      { words: ['choix', 'decide', 'fuir'], lines: ['Tu choisis quoi ?', 'On n’a plus le temps d’hésiter.'] }
-    ];
-    for (var i = 0; i < contexts.length; i++) {
-      if (has(text, contexts[i].words)) return contexts[i].lines[index % contexts[i].lines.length];
-    }
-    if (scene && scene.beat === 'hook') {
-      if (continuity && continuity.style === 'frisson') return 'Tu entends ça aussi ?';
-      if (continuity && continuity.style === 'top') return 'Tu es d’accord avec ce classement ?';
-      return 'On vérifie ça ensemble.';
-    }
-    if (scene && scene.beat === 'cliffhanger') return 'Qu’est-ce qui arrive après ?';
-    return index % 2 ? 'Dis-moi ce que tu vois.' : 'On avance ensemble ?';
+  function isGenericLine(value) {
+    var text = norm(value).replace(/\s+/g, ' ').trim();
+    if (text.length < 3) return true;
+    return /^(attends|on continue|on avance|dis-moi ce que tu vois|on vérifie ça ensemble|tu es d’accord avec ce classement|qu['’]est-ce qui arrive après|pour qui votes-tu \?)$/.test(text);
   }
 
-  function dialogueForScene(scene, continuity, index) {
-    var existing = normalizeDialogue(scene && scene.dialogue, continuity);
-    if (existing.length) return existing;
+  function genericDialogue(lines) {
+    if (!Array.isArray(lines) || lines.length !== 2) return true;
+    return isGenericLine(lines[0] && lines[0].text) || isGenericLine(lines[1] && lines[1].text) || (lines[0] && lines[1] && lines[0].speaker === lines[1].speaker);
+  }
+
+  function contextualResponse(scene, previous) {
+    var beat = scene && scene.beat ? String(scene.beat).toLowerCase() : '';
+    if (beat === 'voix') return 'D’où vient ce signal ? Ne bouge pas.';
+    var responses = {
+      hook: 'Qu’est-ce qui t’a fait penser cela ?',
+      setup: 'Quelle preuve va confirmer ta thèse ?',
+      indice: 'Cette preuve contredit ce qu’on pensait.',
+      obstacle: 'Le plan initial ne peut plus fonctionner.',
+      escalade: 'On n’a plus le temps d’hésiter.',
+      twist: 'Attends… cette information change tout.',
+      choix: 'Tu choisis quoi : fuir ou affronter ?',
+      climax: 'Maintenant, on avance ensemble.',
+      reversal: 'Le résultat ne correspond pas à ce qu’on attendait.',
+      resolution: 'Les faits sont enfin cohérents.',
+      verification: 'Faisons un dernier test pour être sûrs.',
+      aftermath: 'Tu assures tes choix, et je reste avec toi.',
+      cliffhanger: 'Et si la prochaine révélation contredisait tout ?'
+    };
+    if (previous && previous.text && (beat === 'indice' || beat === 'obstacle')) {
+      return 'Après « ' + short(String(previous.text || '').replace(/\*/g, ''), 42) + ' », quelle preuve retient-on ?';
+    }
+    return responses[beat] || 'Que change cette information pour la suite ?';
+  }
+
+  function dialogueForScene(scene, continuity, index, previous) {
     var cast = continuityCast(continuity);
+    var existing = normalizeDialogue(scene && scene.dialogue, continuity);
+    if (!genericDialogue(existing)) return existing;
+    var heroText = clean(scene && scene.heroLine ? scene.heroLine : (scene && scene.say), 180).replace(/\*/g, '') || 'Que va-t-on découvrir ?';
+    var companionText = contextualResponse(scene, previous);
+    for (var i = 0; i < existing.length; i++) {
+      var line = existing[i];
+      if (isGenericLine(line.text)) continue;
+      if (line.speaker === 'companion') companionText = line.text;
+      else heroText = line.text;
+    }
     return [
-      { speaker: 'hero', name: cast[0].name, text: clean(scene && scene.say, 180) || 'Alors, qu’est-ce qui se passe ?' },
-      { speaker: 'companion', name: cast[1].name, text: dialogueReaction(scene, continuity, index) }
+      { speaker: 'hero', name: cast[0].name, text: heroText },
+      { speaker: 'companion', name: cast[1].name, text: companionText }
     ];
   }
 
   function attachDialogue(scenes, continuity) {
     var list = Array.isArray(scenes) ? scenes : [];
     for (var i = 0; i < list.length; i++) {
-      if (list[i]) list[i].dialogue = dialogueForScene(list[i], continuity, i);
+      if (list[i]) list[i].dialogue = dialogueForScene(list[i], continuity, i, list[i - 1]);
     }
     return list;
   }
-
-  var BEATS = {
-    histoire: [
-      { text: 'Le premier *indice*', say: 'Je remarque un détail bizarre dans cette affaire.', beat: 'indice', emotion: 'curieux', action: 'examine un objet' },
-      { text: 'Ça se *complique*', say: 'Puis un obstacle apparaît sans prévenir.', beat: 'obstacle', emotion: 'inquiet', action: 'recule brusquement' },
-      { text: 'Le piège se *referme*', say: 'Je cours contre la montre pour comprendre.', beat: 'escalade', emotion: 'déterminé', action: 'court vers la sortie' },
-      { text: 'Le *twist* change tout', say: 'Mais la vérité change tout : je ne suis pas seul.', beat: 'twist', emotion: 'choqué', action: 'se retourne brusquement' },
-      { text: 'Je dois *choisir*', say: 'Je dois choisir entre ma sécurité et la vérité.', beat: 'choix', emotion: 'hésitant', action: 'hésite entre deux issues' },
-      { text: 'La vérité se *révèle*', say: 'Enfin, je compris ce qui se cachait vraiment.', beat: 'révélation', emotion: 'soulagé', action: 'ouvre une boîte' }
-    ],
-    top: [
-      { text: 'Le numéro *3* arrive', say: 'Commençons par le numéro trois de ce classement.', beat: 'numéro 3', emotion: 'curieux', action: 'présente un objet' },
-      { text: 'Le numéro *2* est plus fou', say: 'Le numéro deux va encore te surprendre.', beat: 'numéro 2', emotion: 'surpris', action: 'montre un résultat' },
-      { text: 'Le record est *battu*', say: 'Puis vient un record difficile à croire.', beat: 'record', emotion: 'excité', action: 'lève les bras' },
-      { text: 'Le numéro *1* change tout', say: 'Et le numéro un renverse tout le classement.', beat: 'numéro 1', emotion: 'choqué', action: 'recule devant la révélation' },
-      { text: 'La raison est *incroyable*', say: 'Derrière ce chiffre, il y a une explication surprenante.', beat: 'explication', emotion: 'intéressé', action: 'examine une preuve' },
-      { text: 'Le classement est *fini*', say: 'Mais une dernière donnée pourrait le contredire.', beat: 'dernière donnée', emotion: 'douteux', action: 'regarde une nouvelle preuve' }
-    ],
-    astuce: [
-      { text: 'Étape *1* : observe', say: 'Je commence par observer le problème de près.', beat: 'observation', emotion: 'concentré', action: 'examine la situation' },
-      { text: 'Étape *2* : teste', say: 'Je teste ensuite la méthode en quelques secondes.', beat: 'test', emotion: 'concentré', action: 'teste une méthode' },
-      { text: 'Le résultat est *immédiat*', say: 'Le résultat apparaît presque immédiatement.', beat: 'résultat', emotion: 'souriant', action: 'montre le résultat' },
-      { text: 'Le secret est *simple*', say: 'Le secret tient à un petit détail.', beat: 'secret', emotion: 'complice', action: 'montre un détail' },
-      { text: 'Le détail qui *change* tout', say: 'Un petit détail explique le résultat.', beat: 'détail final', emotion: 'complice', action: 'montre le détail final' },
-      { text: 'Le résultat te *surprendra*', say: 'Le résultat devrait te surprendre.', beat: 'résultat final', emotion: 'souriant', action: 'présente le résultat final' }
-    ],
-    mythe: [
-      { text: 'Le mythe est *partout*', say: 'Je pars de cette idée reçue très répandue.', beat: 'mythe', emotion: 'curieux', action: 'examine l’idée reçue' },
-      { text: 'La preuve *contredit*', say: 'Mais une preuve contredit cette croyance.', beat: 'preuve', emotion: 'surpris', action: 'montre une preuve' },
-      { text: 'La réalité est *autre*', say: 'La réalité est finalement très différente.', beat: 'réalité', emotion: 'choqué', action: 'regarde la révélation' },
-      { text: 'Le *twist* arrive', say: 'Et la véritable explication change tout.', beat: 'twist', emotion: 'choqué', action: 'se retourne brusquement' },
-      { text: 'Les experts se *trompent*', say: 'Même les experts peuvent se tromper.', beat: 'experts', emotion: 'intéressé', action: 'consulte un document' },
-      { text: 'La vérité fait *buzz*', say: 'Cette vérité pourrait bien faire discuter.', beat: 'vérité', emotion: 'enthousiaste', action: 'présente la conclusion' }
-    ],
-    frisson: [
-      { text: 'Un bruit dans le *noir*', say: 'J’entends un bruit qui ne devrait pas exister.', beat: 'bruit', emotion: 'inquiet', action: 'écoute dans le couloir' },
-      { text: 'Une porte s’ouvre', say: 'Puis une porte s’ouvre toute seule.', beat: 'porte', emotion: 'peur', action: 'recule devant la porte' },
-      { text: 'Quelque chose *bouge*', say: 'Quelque chose bouge dans l’obscurité.', beat: 'ombre', emotion: 'peur', action: 'regarde dans le noir' },
-      { text: 'La *voix* appelle', say: 'Une voix appelle depuis l’autre pièce.', beat: 'voix', emotion: 'terrifié', action: 'se cache derrière un meuble' },
-      { text: 'La preuve est *là*', say: 'Mais une trace semble prouver ma présence.', beat: 'trace', emotion: 'douteux', action: 'examine une trace' },
-      { text: 'Le dernier *message*', say: 'Le dernier message ne doit jamais être lu.', beat: 'message', emotion: 'terrifié', action: 'lit un message' }
-    ],
-    science: [
-      { text: 'Un fait *surprenant*', say: 'Je pars d’une idée scientifique surprenante.', beat: 'fait', emotion: 'curieux', action: 'examine une expérience' },
-      { text: 'L’expérience *change*', say: 'Une expérience vient de modifier mes certitudes.', beat: 'expérience', emotion: 'surpris', action: 'observe une expérience' },
-      { text: 'La question *change* tout', say: 'Le résultat soulève une question inattendue.', beat: 'question', emotion: 'intéressé', action: 'note un résultat' },
-      { text: 'La *réalité* diffère', say: 'La réalité diffère de ce que l’on imagine.', beat: 'réalité', emotion: 'choqué', action: 'regarde un résultat' },
-      { text: 'La preuve *confirme*', say: 'Une preuve vient confirmer cette piste.', beat: 'preuve', emotion: 'soulagé', action: 'vérifie une preuve' },
-      { text: 'La science *continue*', say: 'La science continue d’ouvrir de nouvelles questions.', beat: 'suite', emotion: 'enthousiaste', action: 'présente une conclusion' }
-    ],
-    serial: [
-      { text: 'Un *secret* émerge', say: 'Un message révèle une relation cachée entre deux participants.', beat: 'secret', emotion: 'choqué', action: 'lit un message secret' },
-      { text: 'Une *alliance* se fissure', say: 'Une promesse est rompue et les participants doivent choisir leur camp.', beat: 'alliance', emotion: 'inquiet', action: 'recule devant la trahison' },
-      { text: 'Une *trahison* est révélée', say: 'Le secret devient public et bouleverse toutes les alliances.', beat: 'trahison', emotion: 'colère', action: 'affronte la trahison' },
-      { text: 'Le *couple* vacille', say: 'Une confession oblige chacun à revoir ses sentiments.', beat: 'couple', emotion: 'hésitant', action: 'choisit entre amour et secret' },
-      { text: 'Le *vote* décide', say: 'Les spectateurs doivent choisir qui reste dans l’aventure.', beat: 'vote', emotion: 'surpris', action: 'présente le vote du public' },
-      { text: 'La *vérité* explose', say: 'La dernière révélation change le résultat du vote.', beat: 'révélation', emotion: 'choqué', action: 'révèle la vérité' }
-    ]
-  };
-  var SUITE_BEATS = [
-    { text: 'On reprend *là où* on s’arrêtait', say: 'On reprend exactement là où l’histoire s’est arrêtée.', beat: 'reprise', emotion: 'déterminé', action: 'reprend son chemin' },
-    { text: 'Le piège se *referme*', say: 'Le piège se referme petit à petit.', beat: 'escalade', emotion: 'inquiet', action: 'court pour échapper au piège' },
-    { text: 'Le vrai *ennemi* apparaît', say: 'Le vrai adversaire apparaît enfin.', beat: 'adversaire', emotion: 'colère', action: 'affronte l’adversaire' },
-    { text: 'Le *choix* est difficile', say: 'Maintenant, il n’y a plus le droit à l’erreur.', beat: 'choix', emotion: 'hésitant', action: 'choisit une issue' },
-    { text: 'Tout est *réuni*', say: 'Tout est réuni pour un final incroyable.', beat: 'final', emotion: 'déterminé', action: 'avance vers la révélation' },
-    { text: 'La vérité se *révèle*', say: 'La vérité sur la première partie est enfin révélée.', beat: 'révélation', emotion: 'choqué', action: 'découvre la vérité' }
-  ];
 
   function clean(value, max) {
     var out = String(value == null ? '' : value).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -257,141 +213,167 @@
     };
   }
 
-  function hookFor(topic, style) {
-    var subject = short(topic, 32) || 'cette histoire incroyable';
-    if (style === 'top') return { text: 'TOP 3 : *' + subject.toUpperCase() + '*', say: 'Voici le classement qui va te surprendre.', beat: 'hook', emotion: 'excité', action: 'présente le classement' };
-    if (style === 'astuce') return { text: 'L’astuce que *personne* n’utilise', say: 'Je teste une méthode simple sur ce sujet.', beat: 'hook', emotion: 'complice', action: 'montre la méthode' };
-    if (style === 'mythe') return { text: 'Tout le monde croit cela… et c’est *faux*', say: 'Je vérifie cette idée reçue : ' + subject + '.', beat: 'hook', emotion: 'surpris', action: 'examine l’idée reçue' };
-    if (style === 'frisson') return { text: 'Ne regarde *pas* la suite', say: 'Une voix appelle depuis l’autre pièce. ' + subject + ' change tout.', beat: 'hook', emotion: 'inquiet', action: 'écoute dans le noir' };
-    if (style === 'science') return { text: 'La science cache *ce secret*', say: 'J’explore une idée surprenante : ' + subject + '.', beat: 'hook', emotion: 'curieux', action: 'examine une expérience' };
-    if (style === 'serial') return { text: '*Nouveau* : qui va trahir ?', say: 'Dans ce drame sériel, ' + subject + ' cache un secret qui va diviser le groupe.', beat: 'hook', emotion: 'surpris', action: 'découvre le secret du groupe' };
-    return { text: subject.toUpperCase() + ' ?', say: 'Et si « ' + subject + ' » cachait quelque chose d’incroyable ?', beat: 'hook', emotion: 'curieux', action: 'découvre la situation' };
-  }
-
-  function finalFor(style, resolved) {
-    var resolvedSay = {
-      top: 'Le classement est confirmé, mais une donnée change tout. Tu restes ?',
-      astuce: 'La méthode fonctionne, mais un dernier détail compte. Tu restes ?',
-      mythe: 'Le mythe est déboulonné, mais une exception arrive. Tu restes ?',
-      frisson: 'Le danger est compris, mais le dernier message arrive. Tu restes ?',
-      science: 'La conclusion est confirmée, mais une découverte change tout. Tu restes ?',
-      histoire: 'Le mystère est résolu, mais une nouvelle question arrive. Tu restes ?'
-    };
-    if (style === 'top') return { text: 'Le *secret* du numéro 1', say: resolved ? resolvedSay.top : 'La prochaine révélation va contredire tout le classement.', beat: 'cliffhanger', emotion: 'excité', action: 'révèle un secret' };
-    if (style === 'astuce') return { text: 'À toi de *tester* maintenant', say: resolved ? resolvedSay.astuce : 'Teste la méthode et dis-moi ce que tu as trouvé.', beat: 'cliffhanger', emotion: 'enthousiaste', action: 'invite à participer' };
-    if (style === 'mythe') return { text: 'La vérité va te *surprendre*', say: resolved ? resolvedSay.mythe : 'La prochaine révélation change tout. Tu restes ?', beat: 'cliffhanger', emotion: 'intéressé', action: 'annonce la suite' };
-    if (style === 'frisson') return { text: 'Ne lis pas le *dernier message*', say: resolved ? resolvedSay.frisson : 'La prochaine scène va te glacer. Tu restes ?', beat: 'cliffhanger', emotion: 'terrifié', action: 'montre un message' };
-    if (style === 'science') return { text: 'La *révélation* continue', say: resolved ? resolvedSay.science : 'La prochaine découverte pourrait tout changer.', beat: 'cliffhanger', emotion: 'curieux', action: 'annonce la suite' };
-    if (style === 'serial') return { text: 'À toi de *voter*', say: resolved ? 'Le vote est lancé : qui restes-tu dans l’aventure ?' : 'Une dernière trahison va changer le vote. Tu restes pour la suite ?', beat: 'cliffhanger', emotion: 'surpris', action: 'invite les spectateurs à voter' };
-    return { text: 'La suite est *encore plus folle*', say: resolved ? resolvedSay.histoire : 'La prochaine révélation va tout changer. Tu restes pour la suite ?', beat: 'cliffhanger', emotion: 'surpris', action: 'annonce la suite' };
-  }
-
-  function resolutionFor(style) {
-    if (style === 'top') return { text: 'Le *classement* est clair', say: 'La raison du résultat est enfin comprise.', beat: 'resolution', emotion: 'soulagé', action: 'présente la conclusion' };
-    if (style === 'astuce') return { text: 'L’astuce *fonctionne*', say: 'Le test est concluant et le problème est résolu.', beat: 'resolution', emotion: 'souriant', action: 'montre le résultat' };
-    if (style === 'mythe') return { text: 'Le mythe est *déboulonné*', say: 'La preuve corrige enfin l’idée reçue.', beat: 'resolution', emotion: 'soulagé', action: 'présente la preuve' };
-    if (style === 'frisson') return { text: 'Le mystère est *résolu*', say: 'La voix vient d’un enregistrement et le danger est compris.', beat: 'resolution', emotion: 'soulagé', action: 'comprend la vérité' };
-    if (style === 'science') return { text: 'La *conclusion* est claire', say: 'Les résultats confirment enfin l’explication.', beat: 'resolution', emotion: 'soulagé', action: 'présente la conclusion' };
-    if (style === 'serial') return { text: 'Le *vote* est ouvert', say: 'La vérité est révélée et les spectateurs doivent choisir qui reste.', beat: 'resolution', emotion: 'surpris', action: 'lance le vote du public' };
-    return { text: 'Le *conflit* est résolu', say: 'Les faits s’expliquent enfin et le héros connaît la suite à donner.', beat: 'resolution', emotion: 'soulagé', action: 'comprend la vérité' };
-  }
-
-  function arcSequence(style, isSuite) {
-    var pool = isSuite ? SUITE_BEATS : (BEATS[style] || BEATS.histoire);
-    return [
-      pool[0],
-      pool[1] || pool[0],
-      pool[2] || pool[1] || pool[0],
-      pool[1] || pool[0],
-      pool[2] || pool[1] || pool[0],
-      pool[0],
-      pool[1] || pool[0],
-      pool[3] || pool[0],
-      pool[4] || pool[0],
-      pool[5] || pool[0],
-      resolutionFor(style),
-      { text: 'La *vérification* finale', say: 'Une dernière vérification confirme la résolution.', beat: 'verification', emotion: 'soulagé', action: 'vérifie la conclusion' }
-    ];
-  }
-
-  function beatAt(index, total, style, isSuite) {
-    if (index === 0) return isSuite ? SUITE_BEATS[0] : hookFor('', style);
-    if (index === total - 1) return finalFor(style, total === 4);
-    var sequence = arcSequence(style, isSuite);
-    if (total === 4) return sequence[index === 1 ? 0 : 7];
-    if (total === 7) return sequence[[0, 1, 7, 8, 10][index - 1]];
-    return sequence[index - 1];
-  }
-
-  function topicSay(beat, continuity, index, total) {
-    var cast = continuityCast(continuity);
-    var hero = cast[0].name;
-    var companion = cast[1].name;
-    var subject = clean(continuity.topic, 60) || 'cette situation';
-    var key = beat && beat.beat ? beat.beat : 'default';
-    var lines = {
-      hook: subject + ' : ' + hero + ' veut comprendre ce qui se passe vraiment.',
-      setup: hero + ' examine les éléments disponibles, sans conclusion trop rapide.',
-      indice: 'Un détail nouveau contredit la première explication.',
-      obstacle: companion + ' signale un obstacle : il faut une nouvelle preuve avant d’agir.',
-      escalade: hero + ' doit agir vite pour éviter que la situation empire.',
-      twist: 'Une révélation change la donne : ' + companion + ' avait raison de poser la question.',
-      choix: hero + ' doit choisir entre fuir et affronter le danger.',
-      resolution: 'Les éléments disponibles permettent enfin d’expliquer la situation.',
-      verification: 'Une dernière vérification confirme la résolution avant la suite.',
-      cliffhanger: 'La situation est comprise, mais ' + subject + ' ouvre une nouvelle question.',
-      default: 'Une information nouvelle fait avancer ' + hero + ' et ' + companion + '.'
-    };
-    var original = beat && beat.say ? beat.say : '';
-    var line = original || lines[key] || lines.default;
-    if (!original && continuity.style === 'top' && key === 'hook') line = 'Voici les éléments à comparer pour ' + subject + '.';
-    if (!original && continuity.style === 'astuce' && key === 'resolution') line = 'Le test est terminé et le résultat doit être vérifié avant de conclure.';
-    if (!original && continuity.style === 'mythe' && key === 'resolution') line = 'La preuve disponible corrige l’idée reçue, sans inventer de certitude.';
-    if (!original && continuity.style === 'science' && key === 'resolution') line = 'Les résultats disponibles soutiennent une explication, à vérifier encore.';
-    if (!original && lines[key] && beat && beat.text && key !== 'hook' && key !== 'cliffhanger') line = short(beat.text, 42) + ' : ' + line;
-    return clean(line, 220);
-  }
-
-  function storyBeat(beat, continuity) {
-    var cast = continuityCast(continuity);
-    var hero = cast[0].name;
-    var companion = cast[1].name;
-    var subject = clean(continuity.topic, 60) || 'cette situation';
-    var style = continuity.style || 'histoire';
-    var evidence = style === 'science' ? 'résultats de l’expérience' : (style === 'mythe' ? 'preuves disponibles' : (style === 'top' ? 'éléments vérifiables' : (style === 'astuce' ? 'résultats du test' : 'éléments disponibles')));
-    var key = norm(beat && beat.beat);
-    var beats = {
-      hook: { text: subject.toUpperCase() + ' ?', say: subject + ' : ' + hero + ' découvre une anomalie et veut en comprendre la cause.', action: 'découvre une anomalie', emotion: 'curieux' },
-      setup: { text: 'Objectif : *comprendre*', say: hero + ' veut vérifier les éléments disponibles, avec ' + companion + '.', action: 'examine les preuves', emotion: 'déterminé' },
-      indice: { text: 'Un *indice* contredit', say: 'Un indice nouveau contredit la première explication.', action: 'compare deux indices', emotion: 'surpris' },
-      obstacle: { text: 'Le *piège* se referme', say: companion + ' signale un danger : il faut une nouvelle preuve avant d’avancer.', action: 'recule devant le danger', emotion: 'inquiet' },
-      escalade: { text: 'Le *temps* manque', say: hero + ' doit agir vite pour éviter que la situation empire.', action: 'court contre la montre', emotion: 'déterminé' },
-      twist: { text: 'Le *mensonge* est révélé', say: 'Une révélation change la donne : ' + companion + ' avait raison de poser la question.', action: 'découvre la vérité', emotion: 'choqué' },
-      choix: { text: 'Il faut *choisir*', say: hero + ' doit choisir entre fuir et affronter le danger pour comprendre « ' + subject + ' ».', action: 'choisit une issue difficile', emotion: 'hésitant' },
-      revelation: { text: 'Une *révélation* change tout', say: 'Une information nouvelle oblige ' + hero + ' à reconsidérer son plan.', action: 'reconsidère son plan', emotion: 'choqué' },
-      resolution: { text: 'La *vérité* se révèle', say: 'Les ' + evidence + ' permettent enfin d’expliquer la situation.', action: 'présente la preuve', emotion: 'soulagé' },
-      verification: { text: 'Dernière *vérification*', say: 'Une dernière vérification confirme la résolution avant la suite.', action: 'vérifie la conclusion', emotion: 'soulagé' },
-      cliffhanger: { text: 'La *suite* commence', say: 'La situation est comprise, mais « ' + subject + ' » ouvre une nouvelle question.', action: 'annonce la suite', emotion: 'surpris' }
-    };
-    var selected = beats[key];
-    if (!selected) return null;
-    var actionTopic = norm(subject);
-    if (key === 'hook' && has(actionTopic, ['danse', 'danseur', 'choregraphie'])) selected.action = 'danse avec énergie';
-    if ((key === 'obstacle' || key === 'twist') && has(actionTopic, ['combat', 'bagarre', 'affrontement', 'battle'])) selected.action = 'frappe avec determination';
-    selected.beat = beat.beat;
-    return selected;
+  function deliveryForBeat(beat) {
+    var delivery = { naturalTiming: true, pauseAfter: 60 };
+    if (beat === 'hook') { delivery.tone = 'impact'; delivery.pauseAfter = 120; }
+    else if (beat === 'twist' || beat === 'reversal') { delivery.tone = 'suspense'; delivery.pauseAfter = 180; }
+    else if (beat === 'climax') { delivery.tone = 'force'; delivery.pauseAfter = 160; }
+    else if (beat === 'resolution' || beat === 'verification') { delivery.tone = 'clarté'; delivery.pauseAfter = 100; }
+    else if (beat === 'cliffhanger') { delivery.tone = 'question'; delivery.pauseAfter = 240; }
+    return delivery;
   }
 
   function makeScene(beat, continuity) {
-    return {
+    var scene = {
       text: beat.text,
       say: beat.say,
       img: continuity.setting + ', action : ' + beat.action + ', émotion : ' + beat.emotion + ', ' + continuity.visualAnchors + '.',
       beat: beat.beat,
       emotion: beat.emotion,
       action: beat.action,
-      setting: continuity.setting
+      setting: continuity.setting,
+      delivery: deliveryForBeat(beat.beat)
     };
+    if (beat.cause) scene.cause = beat.cause;
+    if (beat.consequence) scene.consequence = beat.consequence;
+    return scene;
+  }
+
+  var CAUSAL_ARC = [
+    { beat: 'hook', text: '{subject} : *que* se cache-t-il ?', say: '{hero} découvre {discovery} dans « {subject} » et veut en comprendre la cause.', action: 'examine {discovery}', emotion: 'curieux', hero: 'J’ai trouvé quelque chose qui ne colle pas.', companion: 'Montre-moi cet indice tout de suite.' },
+    { beat: 'setup', text: 'Objectif : *comprendre*', say: '{hero} et {companion} établissent {hypothesis}, puis définissent les étapes de vérification.', action: 'formule une hypothèse', emotion: 'déterminé', hero: 'On part des faits, pas d’une supposition.', companion: 'Quelle preuve va confirmer ta thèse ?' },
+    { beat: 'indice', text: 'Un *indice* contredit', say: 'Un détail nouveau contredit la première hypothèse du héros et oblige le duo à changer de plan.', action: 'compare deux indices', emotion: 'surpris', hero: 'Attends… cet indice ne correspond pas à mon hypothèse.', companion: 'Exactement. On compare les deux versions des faits.' },
+    { beat: 'obstacle', text: 'Le *plan* échoue', say: '{companion} découvre un obstacle : {plan} ne peut plus avancer ; {hero} doit improviser.', action: 'improvise une solution', emotion: 'inquiet', hero: 'Le plan initial est impossible.', companion: 'Alors on change d’itinéraire, maintenant.' },
+    { beat: 'escalade', text: 'Le *temps* manque', say: '{hero} agit pour récupérer {evidence} avant que la situation n’empire.', action: 'court après la preuve', emotion: 'déterminé', hero: 'Je cours après la preuve ; ne me perds pas de vue.', companion: 'Je balaie la zone pendant que tu advances.' },
+    { beat: 'twist', text: 'Une *vérité* surprend', say: 'Une révélation montre que {companion} connaissait une partie du secret depuis le début.', action: 'révèle un secret', emotion: 'choqué', hero: 'Tu savais ? Pourquoi ne m’as-tu rien dit ?', companion: 'Parce que je craignais que tu ne me fasses confiance.' },
+    { beat: 'choix', text: 'Il faut *choisir*', say: '{hero} doit choisir entre préserver le secret et révéler {truth}.', action: 'choisit entre deux issues', emotion: 'hésitant', hero: 'Si je reste silencieux, je trahis mes principes.', companion: 'Et si tu parles, qui sera blessé ?' },
+    { beat: 'climax', text: 'Le *choix* déclenche', say: '{hero} révèle le secret, ce qui force {companion} à répondre publiquement.', action: 'affronte les conséquences', emotion: 'déterminé', hero: 'Je dis la vérité, même si cela me coûte.', companion: 'Alors assumons les conséquences ensemble.' },
+    { beat: 'reversal', text: 'Le *résultat* change', say: 'La révélation produit un effet inattendu : un adversaire exploite la confusion.', action: 'réagit à un retournement', emotion: 'surpris', hero: 'Ce n’est pas la fin que j’attendais.', companion: 'Vérifions la réaction avant d’aller plus loin.' },
+    { beat: 'resolution', text: 'La *preuve* tranche', say: '{evidence} expliquent enfin l’anomalie et résolvent le conflit principal.', action: 'présente la preuve', emotion: 'soulagé', hero: 'Maintenant, les faits sont cohérents.', companion: 'La conclusion tient cette fois.' },
+    { beat: 'verification', text: 'On *vérifie*', say: '{hero} teste la solution et {companion} confirme qu’elle résout bien la situation.', action: 'testea la solution', emotion: 'concentré', hero: 'Faisons un dernier test pour être sûrs.', companion: 'Le résultat est reproductible.' },
+    { beat: 'aftermath', text: 'Le *coût* du choix', say: 'La révélation a un prix : {hero} doit assumer la conséquence de sa décision.', action: 'assume ses choix', emotion: 'réfléchi', hero: 'J’assume mes choix, même les difficiles.', companion: 'Tu n’as pas à le faire seul.' },
+    { beat: 'payoff', text: 'Une *dernière* révélation', say: 'Une dernière information confirme la résolution, mais transforme la question finale.', action: 'reconsidère la question finale', emotion: 'intéressé', hero: 'Cette fois, je comprends la situation.', companion: 'Reste-t-il une part d’ombre ?' },
+    { beat: 'cliffhanger', text: 'À toi de *décider*', say: 'Le conflit est résolu, mais une nouvelle question sur « {subject} » ouvre la suite.', action: 'annonce la suite', emotion: 'surpris', hero: 'La vraie question, c’est ce qui va arriver ensuite.', companion: 'Tu restes pour découvrir la réponse ?' }
+  ];
+
+  function narrativeVocabulary(style) {
+    var words = { discovery: 'une anomalie', hypothesis: 'une hypothèse', evidence: 'les indices', plan: 'le plan', truth: 'la vérité' };
+    if (style === 'top') return { discovery: 'un résultat surprenant', hypothesis: 'un classement provisoire', evidence: 'les critères vérifiables', plan: 'le classement', truth: 'la raison du résultat' };
+    if (style === 'astuce') return { discovery: 'un résultat inattendu', hypothesis: 'une méthode à tester', evidence: 'les résultats du test', plan: 'le protocole', truth: 'l’explication du résultat' };
+    if (style === 'mythe') return { discovery: 'une affirmation douteuse', hypothesis: 'un mythe à vérifier', evidence: 'les preuves disponibles', plan: 'la vérification', truth: 'l’explication corrigée' };
+    if (style === 'frisson') return { discovery: 'une anomalie nocturne', hypothesis: 'une explication rationnelle', evidence: 'les traces et indices', plan: 'le plan de fuite', truth: 'l’explication du mystère' };
+    if (style === 'science') return { discovery: 'un résultat inattendu', hypothesis: 'une hypothèse scientifique', evidence: 'les résultats mesurés', plan: 'le protocole', truth: 'l’explication proposée' };
+    if (style === 'serial') return { discovery: 'un secret de groupe', hypothesis: 'des alliances provisoires', evidence: 'les messages et indices', plan: 'la stratégie du groupe', truth: 'la vérité sur les relations' };
+    return words;
+  }
+
+  function serialArc() {
+    var overrides = {
+      0: { text: '*Nouveau* : qui va trahir ?', say: '{hero} découvre un secret dans « {subject} » qui va diviser le groupe.', hero: 'J’ai lu un message que je ne devais pas voir.', companion: 'Qui t’a envoyé ce message ?' },
+      1: { text: 'Les *alliances* se forment', say: '{hero} et {companion} définissent leurs objectifs et leurs limites.', hero: 'Nous devons rester ensemble pour avancer.', companion: 'Et si l’un de nous ment ?' },
+      2: { text: 'Un *message* change tout', say: 'Un message révèle une relation cachée entre {hero} et {companion}.', hero: 'Cette relation n’apparaissait nulle part.', companion: 'Le message prouve le contraire.' },
+      3: { text: 'Une *alliance* se fissure', say: 'Une promesse est rompue et {hero} doit choisir son camp.', hero: 'Je ne peux plus faire confiance à cette alliance.', companion: 'Alors dis-moi la vérité maintenant.' },
+      4: { text: 'Le *secret* se propage', say: 'Le secret de « {subject} » se répand et chaque décision a des conséquences.', action: 'poursuit la source du secret', hero: 'Tout le groupe va le savoir.', companion: 'Alors autant choisir qui entend la vérité.' },
+      5: { text: 'Une *trahison* est révélée', say: '{companion} a caché une information essentielle depuis le début.', hero: 'Tu m’as menti depuis le début ?', companion: 'Je protégeais le groupe, pas ton confiance.' },
+      6: { text: 'Amour ou *vérité* ?', say: '{hero} doit choisir entre protéger {companion} et révéler {truth}.', hero: 'Je ne peux pas choisir sans dire la vérité.', companion: 'Et si la vérité nous sépare ?' },
+      7: { text: 'La *confession* publique', say: '{hero} révèle le secret et oblige {companion} à répondre devant le groupe.', action: 'affronte le groupe', hero: 'Je dis tout, sans filtre.', companion: 'Alors nous assumons ensemble.' },
+      8: { text: 'Le *vote* change', say: 'La confession modifie les alliances et le vote du public.', action: 'observe le vote', hero: 'Le résultat ne correspond plus à nos plans.', companion: 'Le public doit voir les deux versions.' },
+      9: { text: 'La *vérité* est révélée', say: 'Les messages et les indices expliquent enfin les relations de « {subject} ».', action: 'révèle la vérité', hero: 'Maintenant, tout le monde comprend.', companion: 'La vérité est enfin complète.' },
+      10: { text: 'On *vérifie* les faits', say: '{hero} et {companion} confrontent les messages pour éviter une conclusion hâtive.', action: 'vérifie les messages', hero: 'Comparons chaque message avant de voter.', companion: 'Bonne idée, aucune supposition.' },
+      11: { text: 'Les *conséquences* arrivent', say: 'La vérité transforme les relations et oblige chacun à assumer son rôle.', action: 'assume son rôle', hero: 'Je dois accepter les conséquences.', companion: 'Tu n’es pas seul dans cette décision.' },
+      12: { text: 'Une *dernière* révélation', say: 'Une dernière information confirme la vérité, mais laisse une question ouverte.', action: 'révèle une dernière information', hero: 'Il reste une zone d’ombre.', companion: 'C’est précisément pour cela qu’il faut voter.' },
+      13: { text: 'À toi de *voter*', say: 'La vérité sur « {subject} » est révélée, mais le vote reste ouvert.', action: 'lance le vote du public', hero: 'La prochaine décision appartient au public.', companion: 'Pour qui votes-tu ? Explique ton choix.' }
+    };
+    var arc = [];
+    for (var i = 0; i < CAUSAL_ARC.length; i++) arc.push(Object.assign({}, CAUSAL_ARC[i], overrides[i] || {}));
+    return arc;
+  }
+
+  function causalArcFor(style, isSuite) {
+    var source = style === 'serial' ? serialArc() : CAUSAL_ARC;
+    var arc = [];
+    for (var i = 0; i < source.length; i++) arc.push(Object.assign({}, source[i]));
+    if (style === 'frisson') {
+      arc[3] = Object.assign({}, arc[3], {
+        beat: 'voix', text: 'La *voix* appelle', say: 'Une voix appelle depuis l’autre pièce.',
+        action: 'écoute dans le couloir', emotion: 'terrifié',
+        hero: 'J’entends une voix qui ne devrait pas exister.', companion: 'D’où vient ce signal ? Ne bouge pas.'
+      });
+    }
+    if (isSuite) {
+      arc[0] = {
+        beat: 'reprise', text: 'On reprend *là où* on s’arrêtait',
+        say: '{hero} reprend exactement où l’histoire de « {subject} » s’est arrêtée.',
+        action: 'reprend son chemin', emotion: 'déterminé',
+        hero: 'Nous reprenons là où nous nous sommes arrêtés.', companion: 'Et cette fois, nous connaissons les risques.'
+      };
+    }
+    var hooks = {
+      histoire: '{subject} : *le* secret que personne n’attend',
+      top: 'TOP 3 : *{subject}*',
+      astuce: 'L’astuce *cache* un piège',
+      mythe: 'Mythe ou *réalité* ?',
+      frisson: 'Ne regarde *pas* la suite',
+      science: 'Ce résultat *change* tout',
+      serial: '*Nouveau* : qui va trahir ?'
+    };
+    var finals = {
+      histoire: 'La *vérité* change tout',
+      top: 'Le *secret* du n°1',
+      astuce: 'À toi de *tester*',
+      mythe: 'La *vérité* va surprendre',
+      frisson: 'Ne lis pas le *dernier message*',
+      science: 'La *révélation* continue',
+      serial: 'À toi de *voter*'
+    };
+    if (!isSuite && hooks[style]) arc[0].text = hooks[style];
+    if (finals[style]) arc[arc.length - 1].text = finals[style];
+    return arc;
+  }
+
+  function fillNarrative(value, data) {
+    return String(value == null ? '' : value).replace(/\{(\w+)\}/g, function (match, key) {
+      return data[key] == null ? match : data[key];
+    });
+  }
+
+  function causalScenes(options) {
+    options = options || {};
+    var continuity = options.continuity || createContinuity(options);
+    var total = targetScenes(options.seconds);
+    var arc = causalArcFor(continuity.style, !!options.isSuite);
+    var indices = total === 4 ? (continuity.style === 'frisson' ? [0, 3, 9, 13] : [0, 5, 9, 13]) : (total === 7 ? [0, 1, 3, 5, 7, 9, 13] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    var cast = continuityCast(continuity);
+    var vocabulary = narrativeVocabulary(continuity.style);
+    var data = {
+      subject: clean(continuity.topic, 80) || 'cette situation',
+      hero: cast[0].name,
+      companion: cast[1].name,
+      discovery: vocabulary.discovery,
+      hypothesis: vocabulary.hypothesis,
+      evidence: vocabulary.evidence,
+      plan: vocabulary.plan,
+      truth: vocabulary.truth
+    };
+    var scenes = [];
+    for (var i = 0; i < indices.length; i++) {
+      var source = arc[indices[i]];
+      var beat = {};
+      for (var key in source) beat[key] = fillNarrative(source[key], data);
+      beat.say = beat.say.charAt(0).toUpperCase() + beat.say.slice(1);
+      if ((continuity.style === 'science' || continuity.style === 'mythe') && beat.beat === 'resolution') {
+        beat.say = continuity.style === 'science'
+          ? 'Les résultats disponibles soutiennent l’explication de « ' + data.subject + ' », à vérifier encore.'
+          : 'Les preuves disponibles corrigent l’idée reçue, sans transformer une fiction en fait vérifié.';
+      }
+      var scene = makeScene(beat, continuity);
+      scene.dialogue = [
+        { speaker: 'hero', name: cast[0].name, text: beat.hero },
+        { speaker: 'companion', name: cast[1].name, text: beat.companion }
+      ];
+      scenes.push(scene);
+    }
+    return attachDialogue(scenes, continuity);
   }
 
   var REPEAT_VARIANTS = [
@@ -413,54 +395,7 @@
     return { text: variant.text, say: variant.say, beat: beat.beat, emotion: beat.emotion, action: variant.action };
   }
   function fallbackScenes(options) {
-    options = options || {};
-    var continuity = options.continuity || createContinuity(options);
-    var total = targetScenes(options.seconds);
-    var scenes = [];
-    var usedBeats = {};
-    var repeatCount = 0;
-    for (var i = 0; i < total; i++) {
-      var beat = Object.assign({}, beatAt(i, total, continuity.style, !!options.isSuite));
-      if (i === 0 && !options.isSuite) {
-        beat = hookFor(continuity.topic, continuity.style);
-      }
-      var beatKey = beat.beat || ('scene-' + i);
-      var occurrence = usedBeats[beatKey] || 0;
-      var isRepeat = occurrence > 0;
-      if (isRepeat) {
-        repeatCount++;
-        beat = variantForBeat(beat, repeatCount);
-      }
-      usedBeats[beatKey] = occurrence + 1;
-      if (!isRepeat) {
-        if (beat.beat === 'hook' || beat.beat === 'cliffhanger' || beat.beat === 'resolution') {
-          if (!beat.say) beat.say = topicSay(beat, continuity, i, total);
-        } else {
-          var enhanced = storyBeat(beat, continuity);
-          if (enhanced) beat = enhanced;
-          else beat.say = topicSay(beat, continuity, i, total);
-        }
-      }
-      var candidate = makeScene(beat, continuity);
-      var variantAttempts = 0;
-      while (duplicateInScenes(candidate, scenes) && variantAttempts < REPEAT_VARIANTS.length * 2) {
-        repeatCount++;
-        candidate = makeScene(variantForBeat(beat, repeatCount), continuity);
-        variantAttempts++;
-      }
-      if (duplicateInScenes(candidate, scenes)) {
-        var details = ['un indice', 'un obstacle', 'une révélation', 'un choix', 'un risque'];
-        candidate = makeScene({
-          text: clean(beat.text) + ' : *' + details[i % details.length] + '*',
-          say: 'Une information nouvelle sur « ' + short(continuity.topic, 36) + ' » fait avancer l’histoire.',
-          beat: beat.beat,
-          emotion: beat.emotion,
-          action: 'découvre un détail nouveau'
-        }, continuity);
-      }
-      scenes.push(candidate);
-    }
-    return attachDialogue(scenes, continuity);
+    return causalScenes(options);
   }
 
   function caption(topic, style, title) {
@@ -672,8 +607,11 @@
           emotion: clean(sc.emotion, 30) || fallback[i].emotion,
           action: clean(sc.action, 60) || fallback[i].action,
           setting: continuity.setting,
+          delivery: sc.delivery || fallback[i].delivery,
           dialogue: sc.dialogue
         };
+        if (sc.cause) candidate.cause = clean(sc.cause, 180);
+        if (sc.consequence) candidate.consequence = clean(sc.consequence, 180);
         if (duplicateInScenes(candidate, scenes)) candidate = null;
       }
       if (!candidate) {

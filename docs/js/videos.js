@@ -1920,9 +1920,25 @@ function sceneEmotion(s) {
       });
     }
     if (!Array.isArray(source)) source = [];
+    source = source.map(function (line) {
+      if (!line || line.delivery || !scene || !scene.delivery) return line;
+      var copy = Object.assign({}, line);
+      copy.delivery = scene.delivery;
+      return copy;
+    });
     source = source.filter(function (line) { return line && String(line.text || '').trim(); });
     if (!source.length && scene && scene.say) source = [{ speaker: 'hero', name: cast[0].name, text: scene.say }];
     return source;
+  }
+
+  function dialogueWeight(line, scene) {
+    var text = String(line && line.text || '');
+    var weight = Math.max(3, text.split(/\s+/).filter(Boolean).length);
+    if (scene && scene.delivery && scene.delivery.naturalTiming) {
+      if (/[.!?…]/.test(text)) weight += 1;
+      if (/[,;:—]/.test(text)) weight += 0.5;
+    }
+    return weight;
   }
 
   function dialogueTiming(project, scene, inScene, sceneMs) {
@@ -1931,7 +1947,7 @@ function sceneEmotion(s) {
     var weights = [];
     var totalWeight = 0;
     for (var w = 0; w < lines.length; w++) {
-      var weight = Math.max(3, String(lines[w].text || '').split(/\s+/).filter(Boolean).length);
+      var weight = dialogueWeight(lines[w], scene);
       weights.push(weight);
       totalWeight += weight;
     }
@@ -2298,6 +2314,7 @@ function sceneEmotion(s) {
     visemeForWord: visemeForWord,
     castForProject: castForProject,
     dialogueLinesFor: dialogueLinesFor,
+    dialogueWeight: dialogueWeight,
     dialogueTiming: dialogueTiming,
     cinemaShot: cinemaShot,
     applyCinemaCamera: applyCinemaCamera,
