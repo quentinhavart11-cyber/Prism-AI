@@ -166,17 +166,48 @@
         for (var w = 0; w < 5; w++) ctx.fillRect(bx + bw * 0.2 + (w % 2) * bw * 0.4, y0 - bh + 18 + w * 26, bw * 0.16, 10);
       }
     } else if (has(['foret', 'arbre', 'jungle', 'bois', 'montagne', 'campagne'])) {
-      for (var tr = 0; tr < 9; tr++) {
-        var tx = (tr - 4) * WIDTH * 0.13 + WIDTH * 0.08 + ((tr * 31 + si * 17) % 20) + Math.sin(motion / 700 + tr) * 5;
-        var thh = HEIGHT * (0.12 + ((tr * 41 + si * 23) % 10) / 80);
-        ctx.fillStyle = tr % 2 ? dark : mid;
-        ctx.beginPath();
-        ctx.moveTo(tx, y0 - thh);
-        ctx.lineTo(tx - WIDTH * 0.07, y0 + HEIGHT * 0.02);
-        ctx.lineTo(tx + WIDTH * 0.07, y0 + HEIGHT * 0.02);
-        ctx.closePath();
-        ctx.fill();
+      for (var layer = 0; layer < 3; layer++) {
+        var count = 6 + layer * 2;
+        ctx.globalAlpha = 0.34 + layer * 0.22;
+        for (var tr = 0; tr < count; tr++) {
+          var tx = (tr - (count - 1) / 2) * WIDTH * (0.19 - layer * 0.018) + WIDTH * 0.5 + ((tr * 31 + si * 17) % 24) + Math.sin(motion / 700 + tr) * 5;
+          var thh = HEIGHT * (0.20 + layer * 0.07 + ((tr * 41 + si * 23) % 5) / 35);
+          var baseY = y0 + layer * 28;
+          var trunkW = WIDTH * (0.018 + layer * 0.008);
+          ctx.fillStyle = layer === 0 ? '#102b25' : (layer === 1 ? '#0b211c' : '#071712');
+          ctx.fillRect(tx - trunkW / 2, baseY - thh, trunkW, thh + 45);
+          ctx.strokeStyle = ctx.fillStyle;
+          ctx.lineWidth = trunkW * 0.48;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(tx, baseY - thh * 0.68);
+          ctx.lineTo(tx - trunkW * 2.8, baseY - thh * 0.88);
+          ctx.moveTo(tx, baseY - thh * 0.52);
+          ctx.lineTo(tx + trunkW * 3.1, baseY - thh * 0.76);
+          ctx.stroke();
+          ctx.fillStyle = layer === 0 ? '#173b2c' : (layer === 1 ? '#12352a' : '#0b291f');
+          for (var leaf = 0; leaf < 5; leaf++) {
+            var leafR = WIDTH * (0.035 + layer * 0.008);
+            ell(ctx, tx + (leaf - 2) * trunkW * 2.1, baseY - thh + (leaf % 2) * leafR * 0.45, leafR, leafR * 0.65);
+            ctx.fill();
+          }
+        }
       }
+      ctx.globalAlpha = 1;
+      var fog = ctx.createLinearGradient(0, HEIGHT * 0.30, 0, y0 + 80);
+      fog.addColorStop(0, 'rgba(180, 215, 195, 0)');
+      fog.addColorStop(0.65, 'rgba(180, 215, 195, 0.10)');
+      fog.addColorStop(1, 'rgba(180, 215, 195, 0)');
+      ctx.fillStyle = fog;
+      ctx.fillRect(0, HEIGHT * 0.30, WIDTH, y0 - HEIGHT * 0.30 + 80);
+      ctx.fillStyle = 'rgba(5, 15, 12, 0.48)';
+      ctx.beginPath();
+      ctx.moveTo(WIDTH * 0.43, y0);
+      ctx.lineTo(WIDTH * 0.57, y0);
+      ctx.lineTo(WIDTH * 0.72, HEIGHT);
+      ctx.lineTo(WIDTH * 0.28, HEIGHT);
+      ctx.closePath();
+      ctx.fill();
     } else if (has(['nuit', 'etoile', 'lune', 'ciel', 'espace', 'reve', 'galaxie'])) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
       for (var st = 0; st < 26; st++) {
@@ -883,6 +914,15 @@ function sceneEmotion(s) {
     ctx.restore();
   }
 
+  function drawShadowLegs(ctx, S, swing, theme) {
+    for (var side = -1; side <= 1; side += 2) {
+      var x = side * S * 0.10 + (side < 0 ? swing : -swing);
+      shadowPoly(ctx, [x - S * 0.055, -S * 0.40, x + S * 0.055, -S * 0.40, x + S * 0.045, -S * 0.07, x - S * 0.045, -S * 0.07], theme.pants, theme.coatHi, S * 0.008);
+      shadowPoly(ctx, [x - S * 0.060, -S * 0.08, x + S * 0.060, -S * 0.08, x + S * 0.090, S * 0.015, x - S * 0.070, S * 0.015], theme.boot, theme.coatHi, S * 0.008);
+      shadowLine(ctx, [x - S * 0.065, S * 0.012, x + S * 0.085, S * 0.012], theme.coatHi, S * 0.010);
+    }
+  }
+
   function drawShadowOutfit(ctx, key, S, theme) {
     shadowPoly(ctx, [-S * 0.14, -S * 0.48, -S * 0.29, -S * 0.20, -S * 0.22, -S * 0.05, -S * 0.08, -S * 0.22], theme.coat, theme.coatHi, S * 0.012);
     shadowPoly(ctx, [S * 0.14, -S * 0.48, S * 0.29, -S * 0.20, S * 0.22, -S * 0.05, S * 0.08, -S * 0.22], theme.coat, theme.coatHi, S * 0.012);
@@ -1234,6 +1274,7 @@ function sceneEmotion(s) {
   function drawCharacter(ctx, si, inScene, s, options) {
     options = options || {};
     var actorKey = options.hero || heroKey;
+    var shadow = shadowColors(actorKey);
     var S = options.scale ? WIDTH * options.scale : WIDTH * 0.36;
     var emo = sceneEmotion(s);
     var bob = Math.sin(inScene / 300 + si) * S * 0.02;
@@ -1252,7 +1293,8 @@ function sceneEmotion(s) {
     var emph = speaking && strong && wPos < 0.4 ? (1 - wPos / 0.4) : 0;
     var jump = emph * S * 0.05;
     var feetY = (options.feetY == null ? HEIGHT * 0.70 : options.feetY) + bob - jump;
-    var headR = fruitColors(actorKey) ? S * 0.34 : S * 0.20;
+    var headR = fruitColors(actorKey) ? S * 0.34 : (shadow ? S * 0.14 : S * 0.20);
+    var headY = shadow ? -S * 0.94 : -S * 0.98;
     var blink = ((inScene + (options.blinkOffset || 0)) % 3200) < 130;
     var mouth = speaking ? (wPos < 0.85 ? 0.25 + 0.75 * Math.abs(Math.sin(inScene / 95 + wIdx)) : 0.12) : 0.08;
     var mouthShape = speaking ? visemeForWord(raw, wIdx) : -1;
@@ -1291,7 +1333,6 @@ function sceneEmotion(s) {
       legSwing = Math.sin(inScene / 240) * S * 0.08;
     }
     var th = fruitColors(actorKey);
-    var shadow = shadowColors(actorKey);
     var akira = actorKey === 'akira';
     var skinA = th ? th.a : (shadow ? shadow.skinA : (akira ? '#d9a06f' : '#e0b08a'));
     var skinB = th ? th.b : (shadow ? shadow.skinB : (akira ? '#b9774e' : '#c58e68'));
@@ -1385,16 +1426,20 @@ function sceneEmotion(s) {
     ctx.globalAlpha = enter;
 
     /* jambes */
-    ctx.fillStyle = pantsColor;
-    ell(ctx, -S * 0.10 + legSwing, -S * 0.20, S * 0.075, S * 0.20); ctx.fill();
-    ell(ctx, S * 0.10 - legSwing, -S * 0.20, S * 0.075, S * 0.20); ctx.fill();
-    /* baskets */
-    ctx.fillStyle = shadow ? shadow.boot : '#f5f5f2';
-    ell(ctx, -S * 0.11 + legSwing, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
-    ell(ctx, S * 0.11 - legSwing, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
-    ctx.fillStyle = shadow ? shadow.coatHi : '#d8d4cc';
-    ell(ctx, -S * 0.11 + legSwing, S * 0.02, S * 0.10, S * 0.012); ctx.fill();
-    ell(ctx, S * 0.11 - legSwing, S * 0.02, S * 0.10, S * 0.012); ctx.fill();
+    if (shadow) {
+      drawShadowLegs(ctx, S, legSwing, shadow);
+    } else {
+      ctx.fillStyle = pantsColor;
+      ell(ctx, -S * 0.10 + legSwing, -S * 0.20, S * 0.075, S * 0.20); ctx.fill();
+      ell(ctx, S * 0.10 - legSwing, -S * 0.20, S * 0.075, S * 0.20); ctx.fill();
+      /* baskets */
+      ctx.fillStyle = '#f5f5f2';
+      ell(ctx, -S * 0.11 + legSwing, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
+      ell(ctx, S * 0.11 - legSwing, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
+      ctx.fillStyle = '#d8d4cc';
+      ell(ctx, -S * 0.11 + legSwing, S * 0.02, S * 0.10, S * 0.012); ctx.fill();
+      ell(ctx, S * 0.11 - legSwing, S * 0.02, S * 0.10, S * 0.012); ctx.fill();
+    }
 
     /* corps (sweat a capuche bleu marine) */
     var bodyG = ctx.createLinearGradient(-S * 0.2, 0, S * 0.2, 0);
@@ -1467,7 +1512,7 @@ function sceneEmotion(s) {
 
     /* tete : groupe entier (tilt + hochement de narration) */
     ctx.save();
-    ctx.translate(0, -S * 0.98);
+    ctx.translate(0, headY);
     ctx.rotate(headTilt);
 
     /* capuche derriere la tete */
@@ -1498,6 +1543,21 @@ function sceneEmotion(s) {
     if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 0, headR * 0.90, headR * 1.08, 0, 0, Math.PI * 2);
     else ctx.arc(0, 0, headR, 0, Math.PI * 2);
     ctx.fill();
+    if (shadow) {
+      ctx.strokeStyle = 'rgba(70, 40, 35, 0.38)';
+      ctx.lineWidth = headR * 0.035;
+      ctx.beginPath();
+      ctx.moveTo(-headR * 0.62, headR * 0.28);
+      ctx.quadraticCurveTo(0, headR * 0.98, headR * 0.62, headR * 0.28);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 235, 215, 0.28)';
+      ctx.lineWidth = headR * 0.045;
+      ctx.beginPath();
+      ctx.moveTo(headR * 0.02, -headR * 0.04);
+      ctx.lineTo(-headR * 0.07, headR * 0.27);
+      ctx.lineTo(headR * 0.08, headR * 0.30);
+      ctx.stroke();
+    }
 
     if (th) {
       /* fruit : tige + feuille au lieu des cheveux */
@@ -1564,18 +1624,20 @@ function sceneEmotion(s) {
 
     /* yeux grands et vivants : pupilles mobiles, reflets, etoile */
     var eyeY = headR * 0.05;
+    var eyeW = headR * (shadow ? 0.12 : 0.16);
     var eyeH0 = emo === 'peur' ? headR * 0.26 : (emo === 'wow' ? headR * 0.23 : (emo === 'colere' ? headR * 0.12 : (emo === 'sad' ? headR * 0.14 : headR * 0.18)));
+    if (shadow) eyeH0 *= 0.72;
     var eyeH = blink ? headR * 0.03 : eyeH0;
     ctx.fillStyle = '#ffffff';
-    ell(ctx, -headR * 0.34, eyeY, headR * 0.16, Math.max(1, eyeH)); ctx.fill();
-    ell(ctx, headR * 0.34, eyeY, headR * 0.16, Math.max(1, eyeH)); ctx.fill();
+    ell(ctx, -headR * 0.34, eyeY, eyeW, Math.max(1, eyeH)); ctx.fill();
+    ell(ctx, headR * 0.34, eyeY, eyeW, Math.max(1, eyeH)); ctx.fill();
     if (!blink) {
       ctx.fillStyle = shadow ? shadow.eye : (emo === 'sad' ? '#3d6d8f' : (emo === 'colere' ? '#7a3b2e' : '#2f6f9f'));
-      ell(ctx, -headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.10 * pS, eyeH * 0.9); ctx.fill();
-      ell(ctx, headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.10 * pS, eyeH * 0.9); ctx.fill();
+      ell(ctx, -headR * 0.34 + pupilDX, eyeY + pupilDY, eyeW * 0.62 * pS, eyeH * 0.9); ctx.fill();
+      ell(ctx, headR * 0.34 + pupilDX, eyeY + pupilDY, eyeW * 0.62 * pS, eyeH * 0.9); ctx.fill();
       ctx.fillStyle = '#22303f';
-      ell(ctx, -headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.055 * pS, eyeH * 0.55); ctx.fill();
-      ell(ctx, headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.055 * pS, eyeH * 0.55); ctx.fill();
+      ell(ctx, -headR * 0.34 + pupilDX, eyeY + pupilDY, eyeW * 0.34 * pS, eyeH * 0.55); ctx.fill();
+      ell(ctx, headR * 0.34 + pupilDX, eyeY + pupilDY, eyeW * 0.34 * pS, eyeH * 0.55); ctx.fill();
       ctx.fillStyle = '#ffffff';
       ell(ctx, -headR * 0.30 + pupilDX, eyeY - headR * 0.05 + pupilDY, headR * 0.04, headR * 0.04); ctx.fill();
       ell(ctx, headR * 0.38 + pupilDX, eyeY - headR * 0.05 + pupilDY, headR * 0.04, headR * 0.04); ctx.fill();
@@ -1591,10 +1653,10 @@ function sceneEmotion(s) {
     ctx.lineWidth = headR * 0.055;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(-headR * 0.34, eyeY, headR * 0.16, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.arc(-headR * 0.34, eyeY, eyeW, Math.PI * 1.12, Math.PI * 1.88);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(headR * 0.34, eyeY, headR * 0.16, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.arc(headR * 0.34, eyeY, eyeW, Math.PI * 1.12, Math.PI * 1.88);
     ctx.stroke();
 
     /* sourcils expressifs selon l emotion */
