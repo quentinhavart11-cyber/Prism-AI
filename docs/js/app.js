@@ -5900,6 +5900,155 @@
     generateVideoProject();
   }
 
+  function parseVideoJson(out) {
+    var s = String(out || '').replace(/```(?:json)?/gi, '');
+    var pi = s.indexOf('{');
+    var pj = s.lastIndexOf('}');
+    if (pi === -1 || pj <= pi) return null;
+    var raw = s.slice(pi, pj + 1);
+    var tries = [raw, raw.replace(/,\s*([}\]])/g, '$1')];
+    for (var i = 0; i < tries.length; i++) {
+      try {
+        var v = JSON.parse(tries[i]);
+        if (v && typeof v === 'object') return v;
+      } catch (eP) { /* on retente */ }
+    }
+    return null;
+  }
+
+  function countVideoScenes(parsed) {
+    var ok = 0;
+    if (parsed && parsed.scenes && parsed.scenes.length) {
+      for (var i = 0; i < parsed.scenes.length; i++) {
+        var s = parsed.scenes[i] || {};
+        if (String(s.text || '').trim() && String(s.say || '').trim()) ok++;
+      }
+    }
+    return ok;
+  }
+
+  var LOCAL_VIDEO_BEATS = {
+    histoire: [
+      { t: 'Mais *tout* a basculé', s: 'Et là, tout a basculé en une seconde.' },
+      { t: 'Le détail que *personne* ne voit', s: 'Il y avait un détail que personne ne remarquait.' },
+      { t: 'C est devenu *énorme*', s: 'Très vite, c est devenu énorme.' },
+      { t: 'Je ne devais *rien* dire', s: 'On m a interdit d en parler.' },
+      { t: 'Ils ont découvert *la vérité*', s: 'Puis ils ont découvert la vérité.' },
+      { t: 'Tout s accélère *maintenant*', s: 'Et maintenant, tout s accélère.' }
+    ],
+    top: [
+      { t: 'Le numéro *3* va te choquer', s: 'Commençons par le numéro trois.' },
+      { t: 'Ce chiffre est *incroyable*', s: 'Le chiffre est incroyable.' },
+      { t: 'Encore plus *fou*', s: 'Et le suivant est encore plus fou.' },
+      { t: 'Quasi *impossible* à croire', s: 'C est quasi impossible à croire.' },
+      { t: 'Le record est *battu*', s: 'Le record est largement battu.' },
+      { t: 'Et ce n est *pas fini*', s: 'Et ce n est pas fini.' }
+    ],
+    astuce: [
+      { t: 'L astuce que *personne* n utilise', s: 'Voici l astuce que presque personne n utilise.' },
+      { t: 'Ça prend *10 secondes*', s: 'Ça prend dix secondes maximum.' },
+      { t: 'Le résultat est *immédiat*', s: 'Et le résultat est immédiat.' },
+      { t: 'Testé et *approuvé*', s: 'Je l ai testé, ça marche vraiment.' },
+      { t: 'Le secret est *dans le détail*', s: 'Le secret est dans le détail.' },
+      { t: 'Tu vas *adorer* la suite', s: 'Tu vas adorer la suite.' }
+    ],
+    mythe: [
+      { t: 'Ce que tu crois est *faux*', s: 'Ce que tout le monde croit est faux.' },
+      { t: 'Le mythe est *partout*', s: 'Ce mythe est partout.' },
+      { t: 'La réalité est *autre*', s: 'Mais la réalité est tout autre.' },
+      { t: 'Même les experts se *trompent*', s: 'Même les experts se sont trompés.' },
+      { t: 'La preuve est *flagrante*', s: 'La preuve est flagrante.' },
+      { t: 'La vérité fait le *buzz*', s: 'Et la vérité va faire le buzz.' }
+    ]
+  };
+  var LOCAL_VIDEO_SUITE = [
+    { t: 'Le cliffhanger se *confirme*', s: 'On reprend exactement où l histoire s est arrêtée.' },
+    { t: 'Ça devient encore *plus fou*', s: 'Et ça devient encore plus fou.' },
+    { t: 'Le piège se *referme*', s: 'Le piège se referme petit à petit.' },
+    { t: 'Plus le droit à l *erreur*', s: 'Maintenant, il n y a plus le droit à l erreur.' },
+    { t: 'Le vrai ennemi *apparaît*', s: 'Et le vrai ennemi apparaît enfin.' },
+    { t: 'Tout est *réuni* pour la fin', s: 'Tout est réuni pour un final incroyable.' }
+  ];
+
+  function localHashtags(subject) {
+    var words = String(subject || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(function (w) { return w.length > 3; });
+    var tags = [];
+    for (var i = 0; i < words.length && tags.length < 2; i++) {
+      var tag = '#' + words[i];
+      if (tags.indexOf(tag) === -1) tags.push(tag);
+    }
+    tags.push('#pourtoi');
+    tags.push('#fyp');
+    return tags;
+  }
+
+  function localVideoStory(topic, style, seconds, isSuite) {
+    var target = seconds === 15 ? 4 : (seconds === 60 ? 12 : 7);
+    var pool = isSuite ? LOCAL_VIDEO_SUITE : (LOCAL_VIDEO_BEATS[style] || LOCAL_VIDEO_BEATS.histoire);
+    var subject = String(topic || 'une histoire incroyable').trim().slice(0, 90) || 'une histoire incroyable';
+    var scenes = [];
+    if (isSuite) {
+      scenes.push({ text: LOCAL_VIDEO_SUITE[0].t, say: LOCAL_VIDEO_SUITE[0].s, img: subject });
+    } else {
+      var matching = [];
+      for (var m = 0; m < VIDEO_PREMISES.length; m++) {
+        if (VIDEO_PREMISES[m].s === style) matching.push(VIDEO_PREMISES[m]);
+      }
+      var src = matching.length ? matching : VIDEO_PREMISES;
+      var prem = src[Math.floor(Math.random() * src.length)];
+      scenes.push({ text: prem.t, say: prem.t + '. Sujet : ' + subject + '.', img: subject });
+    }
+    for (var j = 1; j < target - 1; j++) {
+      var b = pool[(j - 1) % pool.length];
+      scenes.push({ text: b.t, say: b.s + ' ' + subject + '.', img: subject + ', ' + b.s });
+    }
+    scenes.push({ text: 'La suite est encore plus *fou*', say: 'La suite est encore plus folle — abonne toi pour la partie suivante.', img: subject });
+    return {
+      title: subject.slice(0, 60),
+      character: 'Personnages et décor cohérents en rendu 3D animé',
+      scenes: scenes,
+      caption: subject + ' 👀 La suite en partie 2 ?',
+      hashtags: localHashtags(subject),
+      local: true
+    };
+  }
+
+  async function askVideoStory(userContent, status, localFallback) {
+    var attempts = 3;
+    for (var a = 0; a < attempts; a++) {
+      var out = '';
+      if (a > 0 && status) {
+        status.classList.remove('hidden');
+        status.textContent = '🎬 Le moteur rame — nouvelle tentative ' + (a + 1) + ' sur 3\u2026';
+      }
+      try {
+        await F.streamFree({
+          messages: [
+            { role: 'system', content: VIDEO_SYSTEM },
+            { role: 'user', content: userContent }
+          ],
+          temperature: 0.8,
+          signal: null,
+          onDelta: function (chunk) { out += chunk; }
+        });
+      } catch (eVid) { out = ''; }
+      var parsed = parseVideoJson(out);
+      if (countVideoScenes(parsed) >= 3) return parsed;
+      if (a < attempts - 1) await new Promise(function (r) { setTimeout(r, 2500 + a * 2500); });
+    }
+    if (typeof localFallback === 'function') {
+      var local = localFallback();
+      if (local && countVideoScenes(local) >= 3) {
+        if (status) {
+          status.classList.remove('hidden');
+          status.textContent = '\u26a1 Moteur IA en panne — Prism a \u00e9crit l histoire en mode secours.';
+        }
+        return local;
+      }
+    }
+    return null;
+  }
+
   var videoBusy = false;
   var videoImgsBusy = false;
   var videoImgsOn = true;
@@ -5943,7 +6092,7 @@
   var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok à des millions de vues (histoires animées virales). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description fixe et courte des personnages et du décor, réutilisée pour générer TOUTES les images dans le même style","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots percutants en majuscules avec chiffres et mots-clés","say":"narration voix off de 1 à 2 phrases qui fait avancer l histoire","img":"description visuelle de la scène en français : décor, personnages, action, émotion, lumière"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : la PREMIÈRE scène est un hook qui stoppe le scroll en 3 secondes (question choc, situation impossible, chiffre énorme) ; tension croissante entre les scènes ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 12 scènes pour 60 secondes ; texte à l écran très court et percutant, avec 1 ou 2 mots-clés essentiels mis entre *étoiles* (ils seront affichés en jaune) ; say : narration courte et rythmée, phrases de 12 mots maximum pour les sous-titres ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
 
   async function generateVideoProject() {
-    if (videoBusy) return;
+    if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
     var topicEl = $('video-topic');
     var topic = topicEl ? topicEl.value.trim() : '';
     if (!topic) { toast('Écris le sujet de ta vidéo.'); return; }
@@ -5953,34 +6102,19 @@
     var style = currentVideoStyle();
     var seconds = currentVideoSeconds();
     if (btn) btn.disabled = true;
-    if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit ton histoire virale… (15 à 40 s)'; }
-    var out = '';
-    try {
-      await F.streamFree({
-        messages: [
-          { role: 'system', content: VIDEO_SYSTEM },
-          { role: 'user', content: 'Sujet : ' + topic + '\nStyle : ' + VIDEO_STYLES[style] + '\nDurée : ' + seconds + ' secondes\n\nÉcris cette vidéo TikTok.' }
-        ],
-        temperature: 0.8,
-        signal: null,
-        onDelta: function (chunk) { out += chunk; }
-      });
-    } catch (eVid) {
-      videoBusy = false;
-      if (btn) btn.disabled = false;
-      if (status) status.classList.add('hidden');
-      toast('⚠️ Le moteur gratuit n\u2019a pas répondu — réessaie dans ~30 secondes.');
-      return;
-    }
+    if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit ton histoire virale… (30 s à 2 min si le moteur rame)'; }
+    var parsed = await askVideoStory(
+      'Sujet : ' + topic + '\nStyle : ' + VIDEO_STYLES[style] + '\nDur\u00e9e : ' + seconds + ' secondes\n\n\u00c9cris cette vid\u00e9o TikTok.',
+      status,
+      function () { return localVideoStory(topic, style, seconds, false); }
+    );
     videoBusy = false;
     if (btn) btn.disabled = false;
     if (status) status.classList.add('hidden');
-    var parsed = null;
-    try {
-      var pi = out.indexOf('{');
-      var pj = out.lastIndexOf('}');
-      if (pi !== -1 && pj > pi) parsed = JSON.parse(out.slice(pi, pj + 1));
-    } catch (eJson) { parsed = null; }
+    if (!parsed) {
+      toast('\u26a0\ufe0f Le moteur gratuit n\u2019a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
+      return;
+    }
     var scenes = [];
     if (parsed && parsed.scenes && parsed.scenes.length) {
       for (var i = 0; i < parsed.scenes.length && scenes.length < 13; i++) {
@@ -6301,33 +6435,18 @@
     for (var r = 0; r < prev.scenes.length; r++) {
       recap += '- ' + prev.scenes[r].text + ' (' + prev.scenes[r].say + ')\n';
     }
-    var out = '';
-    try {
-      await F.streamFree({
-        messages: [
-          { role: 'system', content: VIDEO_SYSTEM },
-          { role: 'user', content: 'Suite directe de cette série TikTok (partie ' + part + '), mêmes personnages, même style. Titre : « ' + (prev.title || prev.topic) + ' ».\nRésumé des parties précédentes :\n' + recap + '\nReprends l histoire exactement où elle s est arrêtée, réponds au cliffhanger, garde la tension du début à la fin et termine par un NOUVEAU cliffhanger. Durée : ' + (prev.seconds || 30) + ' secondes.' }
-        ],
-        temperature: 0.8,
-        signal: null,
-        onDelta: function (chunk) { out += chunk; }
-      });
-    } catch (eNext) {
-      videoBusy = false;
-      if (btn) btn.disabled = false;
-      if (status) status.classList.add('hidden');
-      toast('⚠️ Le moteur gratuit n\u2019a pas répondu — réessaie dans ~30 secondes.');
-      return;
-    }
+    var parsed = await askVideoStory(
+      'Suite directe de cette s\u00e9rie TikTok (partie ' + part + '), m\u00eames personnages, m\u00eame style. Titre : \u00ab ' + (prev.title || prev.topic) + ' \u00bb.\nR\u00e9sum\u00e9 des parties pr\u00e9c\u00e9dentes :\n' + recap + '\nReprends l histoire exactement o\u00f9 elle s est arr\u00eat\u00e9e, r\u00e9ponds au cliffhanger, garde la tension du d\u00e9but \u00e0 la fin et termine par un NOUVEAU cliffhanger. Dur\u00e9e : ' + (prev.seconds || 30) + ' secondes.',
+      status,
+      function () { return localVideoStory(prev.topic, prev.style || 'histoire', prev.seconds || 30, true); }
+    );
     videoBusy = false;
     if (btn) btn.disabled = false;
     if (status) status.classList.add('hidden');
-    var parsed = null;
-    try {
-      var pi = out.indexOf('{');
-      var pj = out.lastIndexOf('}');
-      if (pi !== -1 && pj > pi) parsed = JSON.parse(out.slice(pi, pj + 1));
-    } catch (eJson) { parsed = null; }
+    if (!parsed) {
+      toast('\u26a0\ufe0f Le moteur gratuit n\u2019a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
+      return;
+    }
     var scenes = [];
     if (parsed && parsed.scenes && parsed.scenes.length) {
       for (var i = 0; i < parsed.scenes.length && scenes.length < 13; i++) {
