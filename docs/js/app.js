@@ -6409,7 +6409,13 @@
     try {
       var raw = localStorage.getItem(VIDEOS_KEY);
       var list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list : [];
+      if (!Array.isArray(list)) return [];
+      if (VS && typeof VS.repairProject === 'function') {
+        for (var i = 0; i < list.length; i++) {
+          try { list[i] = VS.repairProject(list[i]); } catch (eRepairVideo) {}
+        }
+      }
+      return list;
     } catch (eLoad) { return []; }
   }
   function saveVideos(list) {
