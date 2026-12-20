@@ -26,9 +26,11 @@
 - Hook de 2,7 à 3,6 s selon la durée, durée totale respectée et transitions animées synchronisées avec la narration.
 - Profils de voix narrateur, héros, mystère et science, avec audios de scène synchronisés à l’aperçu et à l’export.
 - Export CapCut direct : la vidéo MP4 ou WebM est téléchargée ou partagée sans ZIP ni fichiers texte superflus.
+- Pipeline vidéo résilient : les verrous de génération et les tracks média sont libérés même après une erreur ou un timeout.
 - Héros fruits convertis en personnages humanoïdes, avec leurs couleurs et leurs feuilles caractéristiques.
 - Preset **Salade2fruit** : décors de danse cinématographiques, sprites humanoïdes adultes et chorégraphie, avec fallback natif si les images IA sont indisponibles.
 - Fallback Salade2fruit amélioré : moteur de personnages adulte, lumière dorée, verrières et tour Eiffel, avec réparation des dialogues génériques des vieilles vidéos.
+- En mode Salade2fruit, le héros et le compagnon disposent chacun de leurs propres sprites, prompts et poses, pour des dialogues et des chorégraphies cohérents.
 - Remix **Salade2fruit** depuis une vidéo existante sans effacer l’original, avec des replis vocaux temporisés pour conserver la synchronisation.
 
 ### Confort & personnalisation

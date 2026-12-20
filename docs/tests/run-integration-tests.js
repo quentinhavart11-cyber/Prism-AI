@@ -190,7 +190,12 @@ async function run() {
       get(target, key) { return key in target ? target[key] : function () {}; },
       set(target, key, value) { target[key] = value; return true; }
     });
-    const canvas = { getContext: () => ctx, captureStream: () => ({ addTrack() {} }) };
+    let trackStopped = false;
+    const stream = {
+      addTrack() {},
+      getTracks() { return [{ stop() { trackStopped = true; } }]; }
+    };
+    const canvas = { getContext: () => ctx, captureStream: () => stream };
     let stopped = false;
     class FakeRecorder {
       static isTypeSupported() { return false; }
@@ -216,6 +221,7 @@ async function run() {
       ]);
       assert.ok(result instanceof Blob);
       assert.ok(stopped);
+      assert.ok(trackStopped);
       assert.ok(Date.now() - startedAt >= 1000);
     } finally {
       if (watchdog) clearTimeout(watchdog);

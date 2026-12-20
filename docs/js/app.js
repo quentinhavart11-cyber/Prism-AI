@@ -6313,24 +6313,43 @@
       saveVideos(all);
     } catch (ePersist3) { /* non bloquant */ }
   }
-  function seedSpriteUrls(p) {
+  function seedActorSpriteUrls(p, companion) {
+    var key = companion ? 'companionSpriteUrls' : 'spriteUrls';
     var out = [];
-    for (var i = 0; i < VIDEO_SPRITE_COUNT; i++) out.push((p.spriteUrls && p.spriteUrls[i]) || null);
+    for (var i = 0; i < VIDEO_SPRITE_COUNT; i++) out.push((p && p[key] && p[key][i]) || null);
     return out;
   }
-  function persistVideoSprite(id, remoteUrl, idx) {
+  function seedSpriteUrls(p) { return seedActorSpriteUrls(p, false); }
+  function seedCompanionSpriteUrls(p) { return seedActorSpriteUrls(p, true); }
+  function videoSpriteIndexes(p) {
+    if (p && p.art === 'salade2fruit') return [0, 1, 3, 5];
+    return [0, 1, 2, 3, 4, 5, 6];
+  }
+  function videoSpritesMissing(urls, p, companion) {
+    if (companion && (!p || p.art !== 'salade2fruit')) return false;
+    if (!Array.isArray(urls)) return true;
+    var indexes = videoSpriteIndexes(p);
+    for (var i = 0; i < indexes.length; i++) {
+      if (!urls[indexes[i]]) return true;
+    }
+    return false;
+  }
+  function persistActorSprite(id, remoteUrl, idx, companion) {
     try {
       var all = loadVideos();
+      var key = companion ? 'companionSpriteUrls' : 'spriteUrls';
       for (var i2 = 0; i2 < all.length; i2++) {
         if (all[i2].id === id) {
-          if (!Array.isArray(all[i2].spriteUrls)) all[i2].spriteUrls = [];
-          if (typeof idx === 'number' && remoteUrl) all[i2].spriteUrls[idx] = remoteUrl;
+          if (!Array.isArray(all[i2][key])) all[i2][key] = [];
+          if (typeof idx === 'number' && remoteUrl) all[i2][key][idx] = remoteUrl;
           break;
         }
       }
       saveVideos(all);
     } catch (ePersistS) { /* non bloquant */ }
   }
+  function persistVideoSprite(id, remoteUrl, idx) { persistActorSprite(id, remoteUrl, idx, false); }
+  function persistCompanionVideoSprite(id, remoteUrl, idx) { persistActorSprite(id, remoteUrl, idx, true); }
   function setVideoFormState(style, seconds) {
     var stylesEl = $('video-styles');
     if (stylesEl) {
@@ -6353,16 +6372,17 @@
       if (!motionCache[v.id]) motionCache[v.id] = seedMotionUrls(v);
       if (!motion2Cache[v.id]) motion2Cache[v.id] = seedMotion2Urls(v);
       if (!spriteCache[v.id]) spriteCache[v.id] = seedSpriteUrls(v);
+      if (!companionSpriteCache[v.id]) companionSpriteCache[v.id] = seedCompanionSpriteUrls(v);
       var missing = false;
       for (var k = 0; k < videoCache[v.id].length; k++) { if (!videoCache[v.id][k]) { missing = true; break; } }
       var motionMissing = false;
       for (var k2 = 0; k2 < motionCache[v.id].length; k2++) { if (!motionCache[v.id][k2] && videoCache[v.id][k2]) { motionMissing = true; break; } }
       var motion2Missing = false;
       for (var k3 = 0; k3 < motion2Cache[v.id].length; k3++) { if (!motion2Cache[v.id][k3] && videoCache[v.id][k3]) { motion2Missing = true; break; } }
-      var spriteMissing = false;
-      for (var k4 = 0; k4 < spriteCache[v.id].length; k4++) { if (!spriteCache[v.id][k4]) { spriteMissing = true; break; } }
+      var spriteMissing = videoSpritesMissing(spriteCache[v.id], v, false);
+      var companionMissing = videoSpritesMissing(companionSpriteCache[v.id], v, true);
       var withAnimation = v.animationIA === true || (v.art !== 'salade2fruit' && currentVideoAnimation());
-      if (v.aiBackgrounds && (missing || (withAnimation && (motionMissing || motion2Missing || spriteMissing)))) {
+      if (v.aiBackgrounds && (missing || (withAnimation && (motionMissing || motion2Missing || spriteMissing || companionMissing)))) {
         generateVideoImages(v.id);
         break;
       }
@@ -6394,11 +6414,12 @@
   var videoImgsBusy = false;
   var videoImgsOn = false;
   var videoVoiceOn = true;
-  var videoViewer = { project: null, images: [], playing: false, exporting: false, stopFn: null, spriteImages: [], dialogueToken: 0, dialogueTimer: null };
+  var videoViewer = { project: null, images: [], playing: false, exporting: false, stopFn: null, spriteImages: [], companionSpriteImages: [], dialogueToken: 0, dialogueTimer: null };
   var videoCache = {};
   var motionCache = {};
   var motion2Cache = {};
   var spriteCache = {};
+  var companionSpriteCache = {};
 
   function videoApi() {
     if (typeof window === 'undefined') return null;
@@ -6670,8 +6691,12 @@
     return direction + style + ' ' + shot + '.' + anchor + motion + pose + ' Scène ' + (i + 1) + ' : ' + scene + '. plein cadre vertical.';
   }
 
-  function buildVideoSpritePrompt(p, poseIdx) {
-    var hero = videoCharacterOf(p);
+  function buildVideoSpritePrompt(p, poseIdx, companion) {
+    var cast = p && Array.isArray(p.cast) && p.cast.length >= 2 ? p.cast : [];
+    var actor = companion ? cast[1] : cast[0];
+    var actorKey = (actor && actor.hero) || (companion ? ((p && p.hero) === 'akira' ? 'heroine' : 'akira') : (p && p.hero));
+    var hero = videoCharacterOf({ hero: actorKey, character: companion ? '' : (p && p.character) });
+    var actorName = actor && actor.name ? actor.name + '. ' : '';
     var continuity = videoContinuityOf(p);
     var base = artStyleOf(p).sprite;
     var poses = [
@@ -6685,51 +6710,72 @@
     ];
     var anchor = continuity ? ' CHARACTER SHEET STRICT : même visage, même tenue, mêmes proportions et mêmes couleurs que le personnage de toutes les scènes.' : ' Garde exactement le même personnage pour toutes les poses.';
     var humanoid = p && p.hero ? ' CORPS HUMANOÏDE COMPLET, PROPORTIONS HUMAINES, PAS UNE BOULE DE FRUIT.' : '';
-    return hero + '. ' + base + ' ' + poses[poseIdx % VIDEO_SPRITE_COUNT] + humanoid + anchor;
+    return actorName + hero + '. ' + base + ' ' + poses[poseIdx % VIDEO_SPRITE_COUNT] + humanoid + anchor;
   }
 
   /* Poses du personnage generees EN PREMIER : le vrai heros IA apparait des les premieres secondes. */
-  async function generateVideoSprites(id, status) {
+  async function generateSpriteSet(id, status, companion) {
     var p = videoById(id);
-    if (!p) return;
-    var spriteUrls = spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p));
-    var spriteIndexes = p.art === 'salade2fruit' ? [0, 3, 5] : [0, 1, 2, 3, 4, 5, 6];
+    if (!p || !I || typeof I.generateImage !== 'function') return;
+    var cache = companion ? companionSpriteCache : spriteCache;
+    var spriteUrls = cache[id] || (cache[id] = companion ? seedCompanionSpriteUrls(p) : seedSpriteUrls(p));
+    var spriteIndexes = videoSpriteIndexes(p);
     var sTodo = [];
     for (var si = 0; si < spriteIndexes.length; si++) { var sp = spriteIndexes[si]; if (!spriteUrls[sp]) sTodo.push(sp); }
     if (!sTodo.length) return;
-    if (status) { status.classList.remove('hidden'); status.textContent = '\ud83c\udfad Poses du personnage \u2014 0/' + sTodo.length + '\u2026'; }
+    var label = companion ? 'du compagnon' : 'du personnage';
+    if (status) { status.classList.remove('hidden'); status.textContent = '\ud83c\udfad Poses ' + label + ' \u2014 0/' + sTodo.length + '\u2026'; }
     var sDone = 0;
     var pendingPersists = [];
     async function generateOne(spIdx) {
       var resS = null;
+      var seed = videoSeed(p, spIdx, companion ? 20 : 10);
       try {
-        resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { seed: videoSeed(p, spIdx, 10), width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
-      } catch (eS) { /* nouvelle tentative en mode rapide */ }
+        resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx, companion), { seed: seed, width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
+      } catch (eS) {}
       if (!resS) {
-        try { resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { seed: videoSeed(p, spIdx, 10), width: 720, height: 1280, model: 'turbo' }); } catch (eS2) { /* pose manquante : le personnage dessine prend le relais */ }
+        try { resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx, companion), { seed: seed, width: 720, height: 1280, model: 'turbo' }); } catch (eS2) {}
       }
       if (!resS) return;
       spriteUrls[spIdx] = resS.objectUrl || resS.url;
-      if (p.art === 'salade2fruit') pendingPersists.push({ url: resS.url, index: spIdx });
+      if (p.art === 'salade2fruit') pendingPersists.push({ url: resS.url, index: spIdx, companion: companion });
+      else if (companion) persistCompanionVideoSprite(id, resS.url, spIdx);
       else persistVideoSprite(id, resS.url, spIdx);
       sDone++;
       if (videoViewer.project && videoViewer.project.id === id) {
-        var sArr = videoViewer.spriteImages;
+        var viewerKey = companion ? 'companionSpriteImages' : 'spriteImages';
+        var sArr = videoViewer[viewerKey];
         if (!Array.isArray(sArr)) sArr = [];
         while (sArr.length < VIDEO_SPRITE_COUNT) sArr.push(null);
-        sArr[spIdx] = videoApi().loadImages([spriteUrls[spIdx]])[0];
-        videoViewer.spriteImages = sArr;
-        if (videoApi() && typeof videoApi().setCharacterSprites === 'function') videoApi().setCharacterSprites(videoViewer.spriteImages);
+        var V = videoApi();
+        if (V && typeof V.loadImages === 'function') {
+          var loadedSprite = V.loadImages([spriteUrls[spIdx]]);
+          sArr[spIdx] = loadedSprite && loadedSprite[0] ? loadedSprite[0] : null;
+        }
+        videoViewer[viewerKey] = sArr;
+        if (companion && V && typeof V.setCompanionSprites === 'function') V.setCompanionSprites(sArr);
+        else if (!companion && V && typeof V.setCharacterSprites === 'function') V.setCharacterSprites(sArr);
         paintVideoPoster();
       }
-      if (status) status.textContent = '\ud83c\udfad Poses du personnage \u2014 ' + sDone + '/' + sTodo.length + '\u2026';
+      if (status) status.textContent = '\ud83c\udfad Poses ' + label + ' \u2014 ' + sDone + '/' + sTodo.length + '\u2026';
     }
     if (p.art === 'salade2fruit') {
-      await Promise.all(sTodo.map(function (spIdx) { return generateOne(spIdx).catch(function () {}); }));
-      for (var pi = 0; pi < pendingPersists.length; pi++) persistVideoSprite(id, pendingPersists[pi].url, pendingPersists[pi].index);
+      for (var batch = 0; batch < sTodo.length; batch += 2) {
+        await Promise.all(sTodo.slice(batch, batch + 2).map(function (spIdx) { return generateOne(spIdx).catch(function () {}); }));
+      }
+      for (var pi = 0; pi < pendingPersists.length; pi++) {
+        if (pendingPersists[pi].companion) persistCompanionVideoSprite(id, pendingPersists[pi].url, pendingPersists[pi].index);
+        else persistVideoSprite(id, pendingPersists[pi].url, pendingPersists[pi].index);
+      }
       return;
     }
     for (var sp2 = 0; sp2 < sTodo.length; sp2++) await generateOne(sTodo[sp2]);
+  }
+  async function generateVideoSprites(id, status) {
+    var p = videoById(id);
+    if (!p) return;
+    await generateSpriteSet(id, status, false);
+    if (p.art === 'salade2fruit') await generateSpriteSet(id, status, true);
   }
 
   async function generateVideoImagesFast(id, p, status, urls) {
@@ -6774,6 +6820,19 @@
   }
 
   async function generateVideoImages(id) {
+    if (videoImgsBusy) return;
+    try {
+      await generateVideoImagesWorker(id);
+    } catch (eImages) {
+      toast('⚠️ Génération interrompue — les images déjà prêtes sont conservées.');
+    } finally {
+      videoImgsBusy = false;
+      videoWakeSync();
+      var status = $('video-status');
+      if (status) status.classList.add('hidden');
+    }
+  }
+  async function generateVideoImagesWorker(id) {
     if (videoImgsBusy) return;
     var p = videoById(id);
     if (!p) return;
@@ -6950,15 +7009,20 @@
     if (V && typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages);
     videoViewer.motion2Images = V ? V.loadImages(motion2Cache[id] || (motion2Cache[id] = seedMotion2Urls(p))) : [];
     videoViewer.spriteImages = V ? V.loadImages(spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p))) : [];
+    videoViewer.companionSpriteImages = V ? V.loadImages(companionSpriteCache[id] || (companionSpriteCache[id] = seedCompanionSpriteUrls(p))) : [];
     if (V && typeof V.setHeroKey === 'function') V.setHeroKey((p && p.hero) || 'garcon');
     if (V && typeof V.setArtKey === 'function') V.setArtKey((p && p.art) || 'manga');
     if (V && typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages);
+    if (V && typeof V.setCompanionSprites === 'function') V.setCompanionSprites(videoViewer.companionSpriteImages);
     if (V && typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images);
     if (!projectHasDialogue(p)) { try { preloadSceneAudio(p); } catch (ePsa) { } }
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
     if (p.aiBackgrounds && !videoImgsBusy) {
       var missKick = false;
       for (var kk = 0; kk < urls.length; kk++) { if (!urls[kk]) { missKick = true; break; } }
+      if (!missKick && p.art === 'salade2fruit') {
+        missKick = videoSpritesMissing(videoViewer.spriteImages, p, false) || videoSpritesMissing(videoViewer.companionSpriteImages, p, true);
+      }
       if (missKick) generateVideoImages(id);
     }
     renderVideoViewer();
@@ -7039,6 +7103,7 @@
     if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
     if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
+    if (typeof V.setCompanionSprites === 'function') V.setCompanionSprites(videoViewer.companionSpriteImages || []);
     if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
     if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
     V.drawFrame(ctx, p, 1, videoViewer.images);
@@ -7782,6 +7847,7 @@
     if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
     if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
+    if (typeof V.setCompanionSprites === 'function') V.setCompanionSprites(videoViewer.companionSpriteImages || []);
     if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
     if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
     videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
@@ -7858,10 +7924,12 @@
       if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await videoExportAudioTask(function () { return V.whenLoaded(videoViewer.motionImages, 3000); }, preparationDeadline);
       if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
+    if (typeof V.setCompanionSprites === 'function') V.setCompanionSprites(videoViewer.companionSpriteImages || []);
     if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
     if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
       if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await videoExportAudioTask(function () { return V.whenLoaded(videoViewer.motion2Images, 2000); }, preparationDeadline);
       if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await videoExportAudioTask(function () { return V.whenLoaded(videoViewer.spriteImages, p.art === 'salade2fruit' ? 6000 : 2000); }, preparationDeadline);
+      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await videoExportAudioTask(function () { return V.whenLoaded(videoViewer.companionSpriteImages, p.art === 'salade2fruit' ? 6000 : 2000); }, preparationDeadline);
       var audioTrack = null;
       var srcNode = null;
       var sndNode = null;
@@ -8109,6 +8177,7 @@
     delete motionCache[id];
     delete motion2Cache[id];
     delete spriteCache[id];
+    delete companionSpriteCache[id];
     if (videoViewer.project && videoViewer.project.id === id) {
       stopVideoPlay();
       videoViewer.project = null;
@@ -8233,6 +8302,7 @@
     copy.motionUrls = [];
     copy.motion2Urls = [];
     copy.spriteUrls = [];
+    copy.companionSpriteUrls = [];
     if (copy.continuity) copy.continuity.art = 'salade2fruit';
     var list = loadVideos();
     list.unshift(copy);
@@ -8241,6 +8311,7 @@
     motionCache[copy.id] = seedMotionUrls(copy);
     motion2Cache[copy.id] = seedMotion2Urls(copy);
     spriteCache[copy.id] = seedSpriteUrls(copy);
+    companionSpriteCache[copy.id] = seedCompanionSpriteUrls(copy);
     renderVideosList();
     openVideoViewer(copy.id);
     generateVideoImages(copy.id);
