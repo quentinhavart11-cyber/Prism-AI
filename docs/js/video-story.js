@@ -26,12 +26,20 @@
     avocat: { name: 'Avocat', key: 'avocat' },
     heros: { name: 'Léo', key: 'heros' },
     heroine: { name: 'Lina', key: 'heroine' },
-    garcon: { name: 'Noah', key: 'garcon' }
+    garcon: { name: 'Noah', key: 'garcon' },
+    darel: { name: 'Darel', key: 'darel' },
+    lina: { name: 'Lina', key: 'lina' },
+    romane: { name: 'Romane', key: 'romane' },
+    thomas: { name: 'Thomas', key: 'thomas' },
+    emilie: { name: 'Émilie', key: 'emilie' },
+    adrien: { name: 'Adrien', key: 'adrien' }
   };
+  var SHADOW_ORDER = ['darel', 'lina', 'romane', 'thomas', 'emilie', 'adrien'];
 
   function castForHero(key) {
     var primary = HERO_CAST[key] || HERO_CAST.akira;
-    var secondary = key === 'citron' ? HERO_CAST.akira : HERO_CAST.citron;
+    var shadowIndex = SHADOW_ORDER.indexOf(key);
+    var secondary = shadowIndex !== -1 ? HERO_CAST[SHADOW_ORDER[(shadowIndex + 1) % SHADOW_ORDER.length]] : (key === 'heros' || key === 'garcon' || key === 'akira' ? HERO_CAST.heroine : HERO_CAST.heros);
     return [
       { speaker: 'hero', name: primary.name, hero: primary.key },
       { speaker: 'companion', name: secondary.name, hero: secondary.key }
@@ -76,6 +84,10 @@
     };
     var pool = reactions[scene && scene.beat] || reactions.default;
     var reaction = pool[index % pool.length];
+    if (scene && !reactions[scene.beat] && scene.text) {
+      var questions = ['tu es sûr ?', 'qu’est-ce qui te fait dire ça ?', 'on vérifie ça ensemble.'];
+      reaction = '« ' + short(scene.text, 42) + ' » : ' + questions[index % questions.length];
+    }
     var subject = short(continuity && continuity.topic, 36);
     if (scene && scene.beat === 'hook') reaction = 'Attends… « ' + subject + ' » : qu’est-ce qui se passe ?';
     if (scene && scene.beat === 'cliffhanger') reaction = 'Et après « ' + subject + ' » ?';
@@ -316,7 +328,8 @@
       cliffhanger: 'La situation est comprise, mais ' + subject + ' ouvre une nouvelle question.',
       default: 'Une information nouvelle fait avancer ' + hero + ' et ' + companion + '.'
     };
-    var line = lines[key] || (beat && beat.text ? short(beat.text, 50) + ' : ' + hero + ' apporte un élément nouveau à l’histoire.' : lines.default);
+    var original = beat && beat.say ? beat.say : lines.default;
+    var line = lines[key] || original;
     if (continuity.style === 'top' && key === 'hook') line = 'Voici les éléments à comparer pour ' + subject + '.';
     if (continuity.style === 'astuce' && key === 'resolution') line = 'Le test est terminé et le résultat doit être vérifié avant de conclure.';
     if (continuity.style === 'mythe' && key === 'resolution') line = 'La preuve disponible corrige l’idée reçue, sans inventer de certitude.';
@@ -348,6 +361,9 @@
     };
     var selected = beats[key];
     if (!selected) return null;
+    var actionTopic = norm(subject);
+    if (key === 'hook' && has(actionTopic, ['danse', 'danseur', 'choregraphie'])) selected.action = 'danse avec énergie';
+    if ((key === 'obstacle' || key === 'twist') && has(actionTopic, ['combat', 'bagarre', 'affrontement', 'battle'])) selected.action = 'frappe avec determination';
     selected.beat = beat.beat;
     return selected;
   }

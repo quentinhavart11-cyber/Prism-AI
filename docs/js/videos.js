@@ -548,7 +548,9 @@
     var RUN = ['court', 'courir', 'cours', 'fuit', 'fuir', 'poursuit', 'chasse', 'vitesse', 'course', 'sprinte'];
     var FLY = ['vole', 'voler', 'envol', 'plane', 'levite'];
     var JUMP = ['saute', 'sauter', 'saut', 'bondit', 'bond', 'grimpe'];
-    var HIT = ['frappe', 'frapper', 'coup', 'poing', 'attaque', 'combat', 'casse', 'punch', 'frappe'];
+    var HIT = ['frappe', 'frapper', 'coup', 'poing', 'attaque', 'combat', 'casse', 'punch', 'bagarre', 'se bat', 'affronte'];
+    var RECUL = ['recule', 'reculons', 'reculer'];
+    var EXAMINE = ['examine', 'observe', 'compare', 'decouvre', 'ouvre', 'montre', 'presente', 'choisit', 'verifie', 'regarde', 'ecoute', 'lit'];
     var FALL = ['tombe', 'tomber', 'chute', 'croule', 'effondre'];
     var CRY = ['pleure', 'pleurer', 'larmes', 'chagrin', 'trist'];
     var DANCE = ['danse', 'danser', 'danseur', 'choregraphie', 'musique', 'beat', 'ritme'];
@@ -558,6 +560,8 @@
     for (i = 0; i < RUN.length; i++) { if (t.indexOf(RUN[i]) !== -1) return 'courir'; }
     for (i = 0; i < JUMP.length; i++) { if (t.indexOf(JUMP[i]) !== -1) return 'sauter'; }
     for (i = 0; i < HIT.length; i++) { if (t.indexOf(HIT[i]) !== -1) return 'frapper'; }
+    for (i = 0; i < RECUL.length; i++) { if (t.indexOf(RECUL[i]) !== -1) return 'reculer'; }
+    for (i = 0; i < EXAMINE.length; i++) { if (t.indexOf(EXAMINE[i]) !== -1) return 'examiner'; }
     for (i = 0; i < FALL.length; i++) { if (t.indexOf(FALL[i]) !== -1) return 'tomber'; }
     for (i = 0; i < CRY.length; i++) { if (t.indexOf(CRY[i]) !== -1) return 'pleurer'; }
     return '';
@@ -612,6 +616,10 @@
           ctx.arc(cx - S * (0.2 + dph * 0.25), feetY - S * 0.03, S * (0.04 + 0.03 * (2 - dph) / 2), 0, Math.PI * 2);
           ctx.fill();
         }
+      }
+      if (act === 'frapper') {
+        var hit = Math.max(0, ((Math.sin(inScene / 160) + 1) / 2 - 0.65) / 0.35);
+        if (hit > 0) drawStar4(ctx, cx + S * 0.48, feetY - S * 0.42, S * 0.16, hit);
       }
     }
     ctx.restore();
@@ -760,8 +768,209 @@ function sceneEmotion(s) {
     avocat: { a: '#a8d46b', b: '#5f8f33', hi: '#c8e89a', c1: '#9cc95e', c2: '#6b9b3a', c3: '#4c7326', hand: '#eef6cf', leaf: '#33691e' },
     citron: { a: '#ffe066', b: '#e6b800', hi: '#fff3a0', c1: '#fff7d6', c2: '#f4d35e', c3: '#2f6f9f', hand: '#ffe8a3', leaf: '#3f9b4f' }
   };
-  function setHeroKey(k) { heroKey = (k === 'akira' || k === 'heros' || k === 'heroine' || k === 'garcon' || FRUIT_THEMES[k]) ? k : 'garcon'; }
+  var SHADOW_THEMES = {
+    darel: { skinA: '#9b6244', skinB: '#70432f', hair: '#17120f', hairHi: '#30231d', eye: '#b58b65', aura: '#ff4768', coat: '#17191d', coatHi: '#292c31', shirt: '#0e1013', pants: '#101113', boot: '#090a0b' },
+    lina: { skinA: '#e8c5ae', skinB: '#c49a82', hair: '#17151a', hairHi: '#39343e', eye: '#403a35', aura: '#8effbb', coat: '#17191f', coatHi: '#272a32', shirt: '#101218', pants: '#31506c', boot: '#20242b' },
+    romane: { skinA: '#f0d7c6', skinB: '#d0ad98', hair: '#c7ad63', hairHi: '#f3d982', eye: '#7b6658', aura: '#c08cff', coat: '#17191b', coatHi: '#292c31', shirt: '#101214', pants: '#111214', boot: '#08090a' },
+    thomas: { skinA: '#f0d7c6', skinB: '#d0ad98', hair: '#3d2f26', hairHi: '#5a463a', eye: '#6d5a4e', aura: '#9d7bff', coat: '#151420', coatHi: '#26233a', shirt: '#0e0d1a', pants: '#121119', boot: '#0a090e' },
+    emilie: { skinA: '#f0d7c6', skinB: '#d0ad98', hair: '#241d18', hairHi: '#3a2f26', eye: '#5c4a3d', aura: '#9fb4d8', coat: '#1a1c22', coatHi: '#23262e', shirt: '#14161c', pants: '#17181d', boot: '#0c0d10' },
+    adrien: { skinA: '#eed4c4', skinB: '#cda998', hair: '#20181c', hairHi: '#39282e', eye: '#7b4a3a', aura: '#ff8c3a', coat: '#241a33', coatHi: '#31244a', shirt: '#181024', pants: '#1c1428', boot: '#0e0a14' }
+  };
+  function setHeroKey(k) { heroKey = (k === 'akira' || k === 'heros' || k === 'heroine' || k === 'garcon' || FRUIT_THEMES[k] || SHADOW_THEMES[k]) ? k : 'garcon'; }
   function fruitColors(k) { return FRUIT_THEMES[k] || null; }
+  function shadowColors(k) { return SHADOW_THEMES[k] || null; }
+
+  function shadowPoly(ctx, points, fill, stroke, width) {
+    ctx.beginPath();
+    ctx.moveTo(points[0], points[1]);
+    for (var i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width || 2; ctx.stroke(); }
+  }
+
+  function shadowLine(ctx, points, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(points[0], points[1]);
+    for (var i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+    ctx.stroke();
+  }
+
+  function drawShadowAura(ctx, cx, feetY, S, t, theme) {
+    ctx.save();
+    var aura = ctx.createRadialGradient(cx, feetY - S * 0.55, S * 0.04, cx, feetY - S * 0.55, S * 0.72);
+    aura.addColorStop(0, theme.aura + '55');
+    aura.addColorStop(1, theme.aura + '00');
+    ctx.fillStyle = aura;
+    ctx.fillRect(cx - S * 0.75, feetY - S * 1.35, S * 1.5, S * 1.45);
+    ctx.fillStyle = theme.aura;
+    for (var i = 0; i < 5; i++) {
+      var phase = (t / 900 + i * 0.19) % 1;
+      ctx.globalAlpha = (1 - phase) * 0.45;
+      ell(ctx, cx + Math.sin(t / 500 + i * 2.1) * S * (0.18 + i * 0.025), feetY - S * 0.15 - phase * S * 0.75, S * 0.018, S * 0.018);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawShadowHair(ctx, key, r, sway, theme) {
+    ctx.save();
+    ctx.fillStyle = theme.hair;
+    if (key === 'darel') {
+      ell(ctx, 0, -r * 0.62, r * 1.02, r * 0.72); ctx.fill();
+      for (var i = 0; i < 10; i++) {
+        var a = i / 10 * Math.PI * 2;
+        ell(ctx, Math.cos(a) * r * 0.82, -r * 0.66 + Math.sin(a) * r * 0.48, r * 0.25, r * 0.23); ctx.fill();
+      }
+      ctx.strokeStyle = theme.hairHi;
+      ctx.lineWidth = r * 0.06;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.72, -r * 0.48);
+      ctx.quadraticCurveTo(0, -r * 0.90, r * 0.72, -r * 0.48);
+      ctx.stroke();
+    } else if (key === 'lina') {
+      ell(ctx, 0, -r * 0.55, r * 0.96, r * 0.58); ctx.fill();
+      ell(ctx, r * 0.82, r * 0.05, r * 0.26, r * 0.82); ctx.fill();
+      ell(ctx, r * 1.02 + sway * r, r * 0.55, r * 0.20, r * 0.65); ctx.fill();
+      ctx.strokeStyle = theme.hairHi;
+      ctx.lineWidth = r * 0.07;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.72, -r * 0.52);
+      ctx.quadraticCurveTo(r * 1.20, r * 0.10, r * 0.92 + sway * r, r * 0.92);
+      ctx.stroke();
+    } else if (key === 'romane') {
+      ell(ctx, 0, -r * 0.58, r * 0.98, r * 0.62); ctx.fill();
+      ell(ctx, -r * 0.82, r * 0.10, r * 0.22, r * 0.68); ctx.fill();
+      ell(ctx, r * 0.82, r * 0.10, r * 0.22, r * 0.68); ctx.fill();
+      ctx.strokeStyle = theme.hairHi;
+      ctx.lineWidth = r * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.62, -r * 0.82); ctx.lineTo(-r * 0.20, -r * 0.48);
+      ctx.moveTo(r * 0.20, -r * 0.48); ctx.lineTo(r * 0.62, -r * 0.82);
+      ctx.stroke();
+    } else if (key === 'thomas') {
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.12, r * 0.98, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.fill();
+      ell(ctx, 0, -r * 0.58, r * 0.88, r * 0.42); ctx.fill();
+      ctx.strokeStyle = theme.hairHi;
+      ctx.lineWidth = r * 0.07;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.58, -r * 0.72); ctx.lineTo(-r * 0.16, -r * 0.48);
+      ctx.moveTo(r * 0.16, -r * 0.48); ctx.lineTo(r * 0.58, -r * 0.72);
+      ctx.stroke();
+    } else if (key === 'emilie') {
+      ell(ctx, -r * 0.78, r * 0.28, r * 0.24, r * 0.88); ctx.fill();
+      ell(ctx, r * 0.78, r * 0.28, r * 0.24, r * 0.88); ctx.fill();
+      ell(ctx, 0, -r * 0.82, r * 1.18, r * 0.18); ctx.fill();
+      shadowPoly(ctx, [-r * 0.72, -r * 0.84, -r * 0.52, -r * 1.34, r * 0.52, -r * 1.34, r * 0.72, -r * 0.84], '#14161e', '#2c2f3a', r * 0.06);
+      shadowLine(ctx, [0, -r * 1.32, 0, -r * 0.86], '#2c2f3a', r * 0.06);
+    } else if (key === 'adrien') {
+      ell(ctx, 0, -r * 0.58, r * 0.98, r * 0.62); ctx.fill();
+      for (var j = -2; j <= 2; j++) {
+        shadowPoly(ctx, [j * r * 0.30 - r * 0.14, -r * 0.72, j * r * 0.30, -r * (1.22 + (2 - Math.abs(j)) * 0.08), j * r * 0.30 + r * 0.14, -r * 0.72], theme.hair, null, 0);
+      }
+      ctx.strokeStyle = theme.hairHi;
+      ctx.lineWidth = r * 0.06;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.60, -r * 0.82); ctx.quadraticCurveTo(-r * 0.82, -r * 1.10, -r * 0.48, -r * 1.16);
+      ctx.moveTo(r * 0.20, -r * 0.90); ctx.quadraticCurveTo(r * 0.40, -r * 1.20, r * 0.68, -r * 1.02);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawShadowOutfit(ctx, key, S, theme) {
+    shadowPoly(ctx, [-S * 0.14, -S * 0.48, -S * 0.29, -S * 0.20, -S * 0.22, -S * 0.05, -S * 0.08, -S * 0.22], theme.coat, theme.coatHi, S * 0.012);
+    shadowPoly(ctx, [S * 0.14, -S * 0.48, S * 0.29, -S * 0.20, S * 0.22, -S * 0.05, S * 0.08, -S * 0.22], theme.coat, theme.coatHi, S * 0.012);
+    ell(ctx, -S * 0.17, -S * 0.50, S * 0.075, S * 0.060); ctx.fillStyle = theme.coatHi; ctx.fill();
+    ell(ctx, S * 0.17, -S * 0.50, S * 0.075, S * 0.060); ctx.fill();
+    shadowLine(ctx, [-S * 0.12, -S * 0.48, -S * 0.06, -S * 0.25, S * 0.12, -S * 0.48, S * 0.06, -S * 0.25], theme.shirt, S * 0.018);
+    if (key === 'thomas') {
+      ell(ctx, -S * 0.18, -S * 0.51, S * 0.095, S * 0.075); ctx.fillStyle = theme.coatHi; ctx.fill();
+      ell(ctx, S * 0.18, -S * 0.51, S * 0.095, S * 0.075); ctx.fill();
+      shadowLine(ctx, [-S * 0.26, -S * 0.54, -S * 0.10, -S * 0.47], theme.aura, S * 0.015);
+      shadowLine(ctx, [S * 0.26, -S * 0.54, S * 0.10, -S * 0.47], theme.aura, S * 0.015);
+    }
+    if (key === 'adrien') {
+      ctx.strokeStyle = theme.aura;
+      ctx.lineWidth = S * 0.014;
+      ctx.beginPath(); ctx.arc(0, -S * 0.36, S * 0.055, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  function drawShadowFaceExtras(ctx, key, r, theme) {
+    ctx.save();
+    if (key === 'lina') {
+      ctx.strokeStyle = '#d6b66e';
+      ctx.lineWidth = r * 0.07;
+      ctx.beginPath(); ctx.arc(-r * 0.96, r * 0.22, r * 0.16, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(r * 0.96, r * 0.22, r * 0.16, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (key === 'romane' || key === 'emilie' || key === 'adrien') {
+      ctx.strokeStyle = key === 'romane' ? '#b8b2a5' : '#dfe4ee';
+      ctx.lineWidth = r * 0.055;
+      ctx.strokeRect(-r * 0.57, -r * 0.10, r * 0.43, r * 0.30);
+      ctx.strokeRect(r * 0.14, -r * 0.10, r * 0.43, r * 0.30);
+      shadowLine(ctx, [-r * 0.14, r * 0.02, r * 0.14, r * 0.02], ctx.strokeStyle, r * 0.05);
+    }
+    if (key === 'thomas') {
+      ctx.fillStyle = theme.aura;
+      ctx.shadowColor = theme.aura;
+      ctx.shadowBlur = r * 0.20;
+      ell(ctx, 0, -r * 0.78, r * 0.10, r * 0.10); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    if (key === 'darel') {
+      ctx.fillStyle = '#56352a';
+      ell(ctx, 0, r * 0.60, r * 0.20, r * 0.10); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawShadowWeapon(ctx, key, x, y, S, t, act, flip) {
+    var theme = SHADOW_THEMES[key];
+    if (!theme) return;
+    ctx.save();
+    ctx.translate(x, y);
+    if (flip) ctx.scale(-1, 1);
+    ctx.rotate(-0.18 + (act === 'frapper' ? Math.sin(t / 140) * 0.35 : 0) + Math.sin(t / 500) * 0.06);
+    ctx.shadowColor = theme.aura;
+    ctx.shadowBlur = S * 0.07;
+    if (key === 'darel') {
+      shadowPoly(ctx, [0, -S * 0.025, S * 0.28, -S * 0.040, S * 0.36, 0, S * 0.28, S * 0.040, 0, S * 0.025], '#ff405f', '#ffd6df', S * 0.010);
+      shadowLine(ctx, [S * 0.06, 0, S * 0.29, 0], '#ffd6df', S * 0.010);
+      shadowPoly(ctx, [S * 0.02, -S * 0.05, S * 0.08, -S * 0.05, S * 0.08, S * 0.05, S * 0.02, S * 0.05], '#d9bd68', null, 0);
+    } else if (key === 'lina') {
+      ctx.strokeStyle = theme.aura;
+      ctx.lineWidth = S * 0.025;
+      ctx.beginPath(); ctx.arc(S * 0.04, 0, S * 0.24, -1.2, 1.2); ctx.stroke();
+      shadowLine(ctx, [S * 0.04, -S * 0.22, S * 0.04, S * 0.22], '#f3d37b', S * 0.012);
+      shadowLine(ctx, [-S * 0.10, 0, S * 0.25, 0], '#dffff0', S * 0.010);
+    } else if (key === 'romane') {
+      shadowLine(ctx, [0, S * 0.18, 0, -S * 0.34], '#6b4d30', S * 0.035);
+      ctx.fillStyle = '#b77aff';
+      ell(ctx, 0, -S * 0.43, S * 0.085, S * 0.085); ctx.fill();
+      ctx.strokeStyle = '#f2dcff';
+      ctx.lineWidth = S * 0.012;
+      ctx.beginPath(); ctx.arc(0, -S * 0.43, S * 0.12, 0, Math.PI * 2); ctx.stroke();
+    } else if (key === 'thomas') {
+      shadowPoly(ctx, [-S * 0.030, S * 0.12, -S * 0.040, -S * 0.48, 0, -S * 0.64, S * 0.040, -S * 0.48, S * 0.030, S * 0.12], '#8d94b8', theme.aura, S * 0.014);
+      shadowLine(ctx, [-S * 0.10, S * 0.10, S * 0.10, S * 0.10], '#6b4d30', S * 0.035);
+    } else if (key === 'emilie') {
+      shadowPoly(ctx, [0, -S * 0.035, S * 0.26, -S * 0.035, S * 0.26, S * 0.025, S * 0.07, S * 0.025, S * 0.04, S * 0.16, -S * 0.02, S * 0.12], '#39404f', '#c9d4e8', S * 0.012);
+      shadowLine(ctx, [S * 0.18, -S * 0.02, S * 0.31, -S * 0.02], theme.aura, S * 0.018);
+    } else if (key === 'adrien') {
+      shadowPoly(ctx, [-S * 0.13, -S * 0.08, S * 0.10, -S * 0.12, S * 0.14, S * 0.10, -S * 0.10, S * 0.14], '#3a2233', '#ffd9a8', S * 0.012);
+      ctx.fillStyle = theme.aura;
+      ell(ctx, S * 0.20, -S * 0.12, S * 0.065, S * 0.065); ctx.fill();
+      shadowLine(ctx, [-S * 0.07, -S * 0.01, S * 0.07, -S * 0.03], '#ffd9a8', S * 0.010);
+    }
+    ctx.restore();
+  }
 
   /* Personnage fruit de secours - tête de fruit expressive et corps humanoïde avec vêtements. */
   function drawFruitCharacter(ctx, si, inScene, s, o) {
@@ -1043,7 +1252,7 @@ function sceneEmotion(s) {
     var emph = speaking && strong && wPos < 0.4 ? (1 - wPos / 0.4) : 0;
     var jump = emph * S * 0.05;
     var feetY = (options.feetY == null ? HEIGHT * 0.70 : options.feetY) + bob - jump;
-    var headR = fruitColors(actorKey) ? S * 0.34 : S * 0.28;
+    var headR = fruitColors(actorKey) ? S * 0.34 : S * 0.20;
     var blink = ((inScene + (options.blinkOffset || 0)) % 3200) < 130;
     var mouth = speaking ? (wPos < 0.85 ? 0.25 + 0.75 * Math.abs(Math.sin(inScene / 95 + wIdx)) : 0.12) : 0.08;
     var mouthShape = speaking ? visemeForWord(raw, wIdx) : -1;
@@ -1055,23 +1264,43 @@ function sceneEmotion(s) {
     var pupilDY = options.lookY == null ? Math.cos(inScene / 2300 + si) * headR * 0.04 : options.lookY;
     var pS = emo === 'peur' ? 0.72 : 1;
     var act = sceneAction(s);
-    if (act === 'courir') lean += 0.10;
+    var actionProgress = Math.max(0, Math.min(1, inScene / Math.max(1, sceneMs)));
+    var punch = act === 'frapper' ? (Math.sin(inScene / 160) + 1) / 2 : 0;
+    var legSwing = 0;
+    if (act === 'courir') {
+      lean += 0.10;
+      cx += (actionProgress - 0.5) * S * 0.65;
+      legSwing = Math.sin(inScene / 90) * S * 0.12;
+    }
     if (act === 'tomber') lean += 0.16;
     if (act === 'sauter') jump = Math.max(jump, Math.abs(Math.sin(inScene / 240)) * S * 0.11);
     if (act === 'voler') feetY = HEIGHT * 0.66 + Math.sin(inScene / 300) * S * 0.04;
-    if (act === 'frapper') cx += Math.sin(inScene / 150) * S * 0.10;
+    if (act === 'frapper') cx += punch * S * 0.16;
+    if (act === 'reculer') {
+      cx -= actionProgress * S * 0.22;
+      lean -= 0.08;
+    }
+    if (act === 'examiner') {
+      lean += 0.04;
+      headTilt += Math.sin(inScene / 500) * 0.035;
+    }
     if (act === 'danser') {
       lean += Math.sin(inScene / 300) * 0.12;
+      cx += Math.sin(inScene / 300) * S * 0.18;
       feetY += Math.sin(inScene / 240) * S * 0.04;
+      legSwing = Math.sin(inScene / 240) * S * 0.08;
     }
     var th = fruitColors(actorKey);
+    var shadow = shadowColors(actorKey);
     var akira = actorKey === 'akira';
-    var skinA = th ? th.a : (akira ? '#f4c44e' : '#f7d0aa');
-    var skinB = th ? th.b : (akira ? '#d9942e' : '#eab887');
-    var handC = th ? th.hand : (akira ? '#f4c44e' : '#f3c79f');
-    var pantsColor = th ? th.c3 : (akira ? '#202020' : '#33507a');
-    var shirtColors = th ? [th.c1, th.c2, th.c3] : (akira ? ['#f4f1ea', '#d8d8d8', '#b9b9b9'] : (actorKey === 'heroine' ? ['#f7a8c4', '#e77da9', '#b95782'] : ['#3d5a8a', '#2b3f63', '#22344f']));
+    var skinA = th ? th.a : (shadow ? shadow.skinA : (akira ? '#d9a06f' : '#e0b08a'));
+    var skinB = th ? th.b : (shadow ? shadow.skinB : (akira ? '#b9774e' : '#c58e68'));
+    var handC = th ? th.hand : (shadow ? shadow.skinA : (akira ? '#d9a06f' : '#e0b08a'));
+    var pantsColor = th ? th.c3 : (shadow ? shadow.pants : (akira ? '#202020' : '#33507a'));
+    var shirtColors = th ? [th.c1, th.c2, th.c3] : (shadow ? [shadow.coatHi, shadow.coat, shadow.shirt] : (akira ? ['#f4f1ea', '#d8d8d8', '#b9b9b9'] : (actorKey === 'heroine' ? ['#f7a8c4', '#e77da9', '#b95782'] : ['#3d5a8a', '#2b3f63', '#22344f'])));
+    var faceLine = shadow ? shadow.hair : '#3a2a20';
 
+    if (shadow) drawShadowAura(ctx, cx, feetY, S, inScene, shadow);
     drawActionFX(ctx, act, inScene, cx, feetY, S);
     /* entree animee : pop avec ease-out au debut de chaque scene */
     var born = Math.min(1, inScene / 450);
@@ -1157,15 +1386,15 @@ function sceneEmotion(s) {
 
     /* jambes */
     ctx.fillStyle = pantsColor;
-    ell(ctx, -S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
-    ell(ctx, S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
+    ell(ctx, -S * 0.10 + legSwing, -S * 0.20, S * 0.075, S * 0.20); ctx.fill();
+    ell(ctx, S * 0.10 - legSwing, -S * 0.20, S * 0.075, S * 0.20); ctx.fill();
     /* baskets */
-    ctx.fillStyle = '#f5f5f2';
-    ell(ctx, -S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
-    ell(ctx, S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
-    ctx.fillStyle = '#d8d4cc';
-    ell(ctx, -S * 0.11, S * 0.02, S * 0.10, S * 0.012); ctx.fill();
-    ell(ctx, S * 0.11, S * 0.02, S * 0.10, S * 0.012); ctx.fill();
+    ctx.fillStyle = shadow ? shadow.boot : '#f5f5f2';
+    ell(ctx, -S * 0.11 + legSwing, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
+    ell(ctx, S * 0.11 - legSwing, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
+    ctx.fillStyle = shadow ? shadow.coatHi : '#d8d4cc';
+    ell(ctx, -S * 0.11 + legSwing, S * 0.02, S * 0.10, S * 0.012); ctx.fill();
+    ell(ctx, S * 0.11 - legSwing, S * 0.02, S * 0.10, S * 0.012); ctx.fill();
 
     /* corps (sweat a capuche bleu marine) */
     var bodyG = ctx.createLinearGradient(-S * 0.2, 0, S * 0.2, 0);
@@ -1185,9 +1414,10 @@ function sceneEmotion(s) {
       ctx.arc(0, -S * 0.53, S * 0.15, 0, Math.PI);
       ctx.stroke();
     }
+    if (shadow) drawShadowOutfit(ctx, actorKey, S, shadow);
 
     /* cordons de capuche qui se balancent (mouvement secondaire) - sauf en mode fruit */
-    if (!th && !akira) {
+    if (!th && !akira && !shadow) {
       ctx.strokeStyle = '#e8ecf4';
       ctx.lineWidth = S * 0.012;
       var cord = Math.sin(inScene / 300 + si * 2) * S * 0.02;
@@ -1203,24 +1433,34 @@ function sceneEmotion(s) {
 
     /* bras : balancement + geste leve sur les mots forts */
     var armSwing = Math.sin(inScene / 420 + si) * 0.16;
-    var raise = emph * 1.15 + (act === 'danser' ? 0.45 + 0.35 * Math.sin(inScene / 300) : 0);
-    ctx.strokeStyle = th ? th.c2 : (akira ? skinB : '#2b3f63');
-    ctx.lineWidth = S * 0.075;
+    var raise = emph * 1.15 + (act === 'examiner' ? 0.28 : 0) + (act === 'danser' ? 0.45 + 0.35 * Math.sin(inScene / 300) : 0);
+    var punchReach = act === 'frapper' ? punch * S * 0.32 : 0;
+    var leftHandX = -S * 0.21 + Math.sin(armSwing) * S * 0.05;
+    var leftHandY = -S * 0.24 - punch * S * 0.08;
+    var rightHandX = S * 0.21 - Math.sin(armSwing) * S * 0.05 + raise * S * 0.06 + punchReach;
+    var rightHandY = -S * 0.24 - raise * S * 0.22 - punch * S * 0.12;
+    ctx.strokeStyle = th ? th.c2 : (shadow ? shadow.skinB : (akira ? skinB : '#2b3f63'));
+    ctx.lineWidth = S * 0.065;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-S * 0.17, -S * 0.50);
-    ctx.lineTo(-S * 0.21 + Math.sin(armSwing) * S * 0.05, -S * 0.26 + Math.cos(armSwing) * S * 0.03);
+    ctx.lineTo(-S * 0.22 + Math.sin(armSwing) * S * 0.04, -S * 0.38);
+    ctx.lineTo(leftHandX, leftHandY);
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(S * 0.17, -S * 0.50);
-    ctx.lineTo(S * 0.21 - Math.sin(armSwing) * S * 0.05 + raise * S * 0.06, -S * 0.26 - Math.cos(armSwing) * S * 0.03 - raise * S * 0.22);
+    ctx.lineTo(S * 0.23 - Math.sin(armSwing) * S * 0.04 + punchReach * 0.35, -S * 0.38 - punch * S * 0.08);
+    ctx.lineTo(rightHandX, rightHandY);
     ctx.stroke();
-    /* mains */
     ctx.fillStyle = handC;
-    ell(ctx, -S * 0.21 + Math.sin(armSwing) * S * 0.05, -S * 0.24, S * 0.045, S * 0.045); ctx.fill();
-    ell(ctx, S * 0.21 - Math.sin(armSwing) * S * 0.05 + raise * S * 0.06, -S * 0.24 - raise * S * 0.22, S * 0.045, S * 0.045); ctx.fill();
-    ell(ctx, -S * 0.19 + Math.sin(armSwing) * S * 0.05, -S * 0.215, S * 0.02, S * 0.02); ctx.fill();
-    ell(ctx, S * 0.19 - Math.sin(armSwing) * S * 0.05 + raise * S * 0.06, -S * 0.215 - raise * S * 0.22, S * 0.02, S * 0.02); ctx.fill();
+    ell(ctx, leftHandX, leftHandY, S * 0.045, S * 0.045); ctx.fill();
+    ell(ctx, rightHandX, rightHandY, S * 0.045, S * 0.045); ctx.fill();
+    ell(ctx, leftHandX + S * 0.02, leftHandY + S * 0.025, S * 0.02, S * 0.02); ctx.fill();
+    ell(ctx, rightHandX - S * 0.02, rightHandY + S * 0.025, S * 0.02, S * 0.02); ctx.fill();
+    if (shadow) {
+      drawShadowWeapon(ctx, actorKey, rightHandX, rightHandY, S, inScene, act, false);
+      if (actorKey === 'darel') drawShadowWeapon(ctx, actorKey, leftHandX, leftHandY, S, inScene, act, true);
+    }
 
     ctx.fillStyle = skinB;
     ell(ctx, 0, -S * 0.69, S * 0.075, S * 0.12); ctx.fill();
@@ -1232,7 +1472,7 @@ function sceneEmotion(s) {
 
     /* capuche derriere la tete */
     if (!th) {
-      if (!akira) {
+      if (!akira && !shadow) {
         ctx.fillStyle = th ? th.c3 : '#22344f';
         ctx.beginPath();
         ctx.arc(0, headR * 0.08, headR * 1.18, 0, Math.PI * 2);
@@ -1278,7 +1518,7 @@ function sceneEmotion(s) {
       ctx.fill();
       ctx.restore();
     } else if (akira) {
-      ctx.fillStyle = '#2f7d32';
+      ctx.fillStyle = '#173b32';
       ctx.beginPath();
       ctx.arc(0, -headR * 0.12, headR * 0.98, Math.PI * 1.02, Math.PI * 1.98);
       ctx.fill();
@@ -1294,6 +1534,8 @@ function sceneEmotion(s) {
         ctx.fill();
         ctx.restore();
       }
+    } else if (shadow) {
+      drawShadowHair(ctx, actorKey, headR, hairSway, shadow);
     } else {
       /* cheveux : casque + meches qui suivent le mouvement */
       ctx.fillStyle = actorKey === 'heroine' ? '#241b2d' : '#3a2a20';
@@ -1322,21 +1564,21 @@ function sceneEmotion(s) {
 
     /* yeux grands et vivants : pupilles mobiles, reflets, etoile */
     var eyeY = headR * 0.05;
-    var eyeH0 = emo === 'peur' ? headR * 0.34 : (emo === 'wow' ? headR * 0.30 : (emo === 'colere' ? headR * 0.15 : (emo === 'sad' ? headR * 0.18 : headR * 0.24)));
+    var eyeH0 = emo === 'peur' ? headR * 0.26 : (emo === 'wow' ? headR * 0.23 : (emo === 'colere' ? headR * 0.12 : (emo === 'sad' ? headR * 0.14 : headR * 0.18)));
     var eyeH = blink ? headR * 0.03 : eyeH0;
     ctx.fillStyle = '#ffffff';
-    ell(ctx, -headR * 0.34, eyeY, headR * 0.21, Math.max(1, eyeH)); ctx.fill();
-    ell(ctx, headR * 0.34, eyeY, headR * 0.21, Math.max(1, eyeH)); ctx.fill();
+    ell(ctx, -headR * 0.34, eyeY, headR * 0.16, Math.max(1, eyeH)); ctx.fill();
+    ell(ctx, headR * 0.34, eyeY, headR * 0.16, Math.max(1, eyeH)); ctx.fill();
     if (!blink) {
-      ctx.fillStyle = emo === 'sad' ? '#3d6d8f' : (emo === 'colere' ? '#7a3b2e' : '#2f6f9f');
-      ell(ctx, -headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.13 * pS, eyeH * 0.9); ctx.fill();
-      ell(ctx, headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.13 * pS, eyeH * 0.9); ctx.fill();
+      ctx.fillStyle = shadow ? shadow.eye : (emo === 'sad' ? '#3d6d8f' : (emo === 'colere' ? '#7a3b2e' : '#2f6f9f'));
+      ell(ctx, -headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.10 * pS, eyeH * 0.9); ctx.fill();
+      ell(ctx, headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.10 * pS, eyeH * 0.9); ctx.fill();
       ctx.fillStyle = '#22303f';
-      ell(ctx, -headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.07 * pS, eyeH * 0.55); ctx.fill();
-      ell(ctx, headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.07 * pS, eyeH * 0.55); ctx.fill();
+      ell(ctx, -headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.055 * pS, eyeH * 0.55); ctx.fill();
+      ell(ctx, headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.055 * pS, eyeH * 0.55); ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ell(ctx, -headR * 0.30 + pupilDX, eyeY - headR * 0.05 + pupilDY, headR * 0.055, headR * 0.055); ctx.fill();
-      ell(ctx, headR * 0.38 + pupilDX, eyeY - headR * 0.05 + pupilDY, headR * 0.055, headR * 0.055); ctx.fill();
+      ell(ctx, -headR * 0.30 + pupilDX, eyeY - headR * 0.05 + pupilDY, headR * 0.04, headR * 0.04); ctx.fill();
+      ell(ctx, headR * 0.38 + pupilDX, eyeY - headR * 0.05 + pupilDY, headR * 0.04, headR * 0.04); ctx.fill();
       /* etoile scintillante, tour a tour dans chaque oeil */
       var spark = ((inScene + si * 640) % 4300) / 4300;
       if (spark < 0.12) {
@@ -1345,18 +1587,18 @@ function sceneEmotion(s) {
       }
     }
     /* ligne de cils superieure : regard anime marque */
-    ctx.strokeStyle = '#3a2a20';
+    ctx.strokeStyle = faceLine;
     ctx.lineWidth = headR * 0.055;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(-headR * 0.34, eyeY, headR * 0.21, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.arc(-headR * 0.34, eyeY, headR * 0.16, Math.PI * 1.12, Math.PI * 1.88);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(headR * 0.34, eyeY, headR * 0.21, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.arc(headR * 0.34, eyeY, headR * 0.16, Math.PI * 1.12, Math.PI * 1.88);
     ctx.stroke();
 
     /* sourcils expressifs selon l emotion */
-    ctx.strokeStyle = '#3a2a20';
+    ctx.strokeStyle = faceLine;
     ctx.lineWidth = headR * 0.07;
     ctx.lineCap = 'round';
     var browLift = emo === 'peur' ? headR * 0.22 : (emo === 'wow' ? headR * 0.16 : (emo === 'hype' ? headR * 0.10 : (emo === 'colere' ? -headR * 0.06 : 0)));
@@ -1369,6 +1611,8 @@ function sceneEmotion(s) {
     ctx.moveTo(headR * 0.18, eyeY - headR * 0.40 - browLift - browTilt);
     ctx.lineTo(headR * 0.52, eyeY - headR * 0.34 - browLift + browTilt);
     ctx.stroke();
+
+    if (shadow) drawShadowFaceExtras(ctx, actorKey, headR, shadow);
 
     /* nez + joues qui rougissent : visage plus travaille */
     ctx.strokeStyle = 'rgba(214, 150, 100, 0.9)';
@@ -1553,7 +1797,7 @@ function sceneEmotion(s) {
     if (!Array.isArray(cast) || cast.length < 2) {
       cast = [
         { speaker: 'hero', name: 'Akira', hero: 'akira' },
-        { speaker: 'companion', name: 'Citron', hero: 'citron' }
+        { speaker: 'companion', name: 'Lina', hero: 'heroine' }
       ];
     }
     return cast.slice(0, 2);
@@ -1580,14 +1824,34 @@ function sceneEmotion(s) {
   function dialogueTiming(project, scene, inScene, sceneMs) {
     var lines = dialogueLinesFor(project, scene);
     if (!lines.length) return null;
-    var lineMs = sceneMs / lines.length;
-    var index = Math.max(0, Math.min(lines.length - 1, Math.floor(inScene / lineMs)));
+    var weights = [];
+    var totalWeight = 0;
+    for (var w = 0; w < lines.length; w++) {
+      var weight = Math.max(3, String(lines[w].text || '').split(/\s+/).filter(Boolean).length);
+      weights.push(weight);
+      totalWeight += weight;
+    }
+    var starts = [];
+    var durations = [];
+    var cursor = 0;
+    for (var d = 0; d < lines.length; d++) {
+      var duration = sceneMs * weights[d] / totalWeight;
+      starts.push(cursor);
+      durations.push(duration);
+      cursor += duration;
+    }
+    var index = lines.length - 1;
+    for (var i = 0; i < lines.length; i++) {
+      if (inScene < starts[i] + durations[i] || i === lines.length - 1) { index = i; break; }
+    }
     return {
       lines: lines,
       line: lines[index],
       index: index,
-      lineMs: lineMs,
-      localMs: Math.max(0, inScene - index * lineMs),
+      lineMs: durations[index],
+      localMs: Math.max(0, inScene - starts[index]),
+      starts: starts,
+      durations: durations,
       text: lines[index].text,
       speaker: lines[index].speaker
     };
@@ -1889,6 +2153,8 @@ function sceneEmotion(s) {
     setHeroKey: setHeroKey,
     setArtKey: setArtKey,
     fruitColors: fruitColors,
+    shadowColors: shadowColors,
+    SHADOW_THEMES: SHADOW_THEMES,
     drawCharacter: drawCharacter,
     visemeForWord: visemeForWord,
     castForProject: castForProject,
