@@ -1481,6 +1481,22 @@ function sceneEmotion(s) {
     }
   }
 
+  function drawPendingScene(ctx, si, inScene, s) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 12, 22, 0.28)';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    var dots = '.'.repeat(1 + Math.floor(inScene / 500) % 3);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 30px ' + FONT_STACK;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('GÉNÉRATION IA EN COURS' + dots, WIDTH / 2, HEIGHT * 0.48);
+    ctx.font = '500 23px ' + FONT_STACK;
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.fillText('Le décor et le personnage arrivent…', WIDTH / 2, HEIGHT * 0.48 + 48);
+    ctx.restore();
+  }
+
   function drawFrame(ctx, project, tMs, images) {
     var scenes = sceneList(project);
     ctx.save();
@@ -1546,10 +1562,9 @@ function sceneEmotion(s) {
 
     s._sceneMs = sceneMs;
     if (!hasImg) {
-      drawCompanion(ctx, si, inScene, s);
-      drawCharacter(ctx, si, inScene, s);
+      if (spriteCanvases[0]) drawCharacter(ctx, si, inScene, s);
+      else drawPendingScene(ctx, si, inScene, s);
     }
-    if (!hasImg) drawSakura(ctx, si, inScene);
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);
     drawBigText(ctx, s.text, inScene);
