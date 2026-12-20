@@ -6206,7 +6206,7 @@
       try {
         await F.streamFree({
           messages: [
-            { role: 'system', content: VIDEO_SYSTEM + VIDEO_CONTINUITY_SYSTEM + VIDEO_STORY_SYSTEM + VIDEO_DIALOGUE_SYSTEM },
+            { role: 'system', content: VIDEO_SYSTEM + VIDEO_CONTINUITY_SYSTEM + VIDEO_STORY_SYSTEM + VIDEO_DIALOGUE_SYSTEM + VIDEO_NARRATIVE_SYSTEM },
             { role: 'user', content: userContent }
           ],
           temperature: 0.8,
@@ -6446,6 +6446,8 @@
   var VIDEO_STORY_SYSTEM = ' Priorité au récit causal : chaque scène doit avoir une cause et une conséquence visibles et apporter une information nouvelle. Commence par une situation compréhensible en une phrase, donne au héros un objectif concret, fais échouer ses tentatives, puis impose un choix qui déclenche le climax. Adapte le nombre d’étapes au nombre de scènes demandé sans sacrifier le twist ni la résolution. La dernière scène doit résoudre le conflit principal avant d’ouvrir une nouvelle question. Ne répète jamais le sujet, la même action, la même phrase ou la même idée avec des mots différents. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire. Utilise les beats hook, setup, escalation, twist, climax, resolution et cliffhanger. Le hook doit tenir en 8 mots maximum et être compris en moins de deux secondes. Si le style demandé est « serial », construis un micro-drama sériel original avec des personnages récurrents, un secret, une trahison, un cliffhanger et une question de vote pour les spectateurs ; ne copie aucune série existante.';
 
   var VIDEO_DIALOGUE_SYSTEM = ' Ajoute obligatoirement dans chaque scène un tableau dialogue de exactement deux répliques : [{"speaker":"hero","name":"nom du héros","text":"réplique courte"},{"speaker":"companion","name":"nom du compagnon","text":"réponse ou question"}]. Les deux personnages sont nommés et se répondent réellement : la réplique du compagnon doit répondre directement au contenu de la précédente et au sujet. Interdiction des templates et des phrases vides comme « apporte un élément nouveau », « attends » ou « on continue » sans contexte. Chaque réplique doit contenir une information concrète, une question pertinente ou une réaction émotionnelle liée à l’action, et faire avancer la cause et la conséquence du récit. Garde say comme résumé pour la compatibilité, mais les dialogues sont la version parlée et affichée. Le héros choisi reste le personnage principal et le compagnon un second acteur secondaire.';
+
+  var VIDEO_NARRATIVE_SYSTEM = ' Directive de réécriture narrative : construis une chaîne causale explicite avec les champs cause et consequence dans chaque scène. Chaque étape doit apporter une information concrète et nouvelle, faire échouer une hypothèse ou transformer le plan du héros ; Ne répète jamais une formule générique. Les dialogues doivent être deux répliques courtes qui se répondent réellement, avec une information, une question ou une réaction liée à l’action, jamais des phrases creuses comme « attends » ou « on continue ». Ajoute un objet delivery avec naturalTiming=true, tone=impact|suspense|force|clarté|question et pauseAfter en millisecondes pour guider le rythme : hook rapide, twist avec suspense, climax puissant, résolution claire et cliffhanger avec une pause. Varie la longueur des phrases et utilise la ponctuation pour marquer les respirations. Garde un français naturel, des actions visuelles distinctes et aucune affirmation inventée.';
 
   async function generateVideoProject() {
     if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
@@ -7069,9 +7071,9 @@
       var text = String(item.text || item.say || item.line || '').trim();
       if (!text) continue;
       var speaker = item.speaker === 'companion' || item.speaker === 'second' ? 'companion' : 'hero';
-      out.push({ speaker: speaker, name: item.name || (speaker === 'companion' ? 'Compagnon' : 'Héros'), text: text });
+      out.push({ speaker: speaker, name: item.name || (speaker === 'companion' ? 'Compagnon' : 'Héros'), text: text, delivery: item.delivery || (s && s.delivery) || null });
     }
-    if (!out.length && s && s.say) out.push({ speaker: 'hero', name: 'Héros', text: String(s.say) });
+    if (!out.length && s && s.say) out.push({ speaker: 'hero', name: 'Héros', text: String(s.say), delivery: (s && s.delivery) || null });
     return out;
   }
   function projectHasDialogue(p) {
@@ -7081,11 +7083,31 @@
   }
   function videoSceneProsody(s) {
     var text = String((s && s.say) || '');
+    var beat = String((s && s.beat) || '').toLowerCase();
+    var delivery = (s && s.delivery) || {};
     var speed = 0;
     var pitch = 0;
+    var pauseAfter = Number(delivery.pauseAfter) || 0;
+    if (beat === 'hook') { speed += 0.08; pitch += 0.03; }
+    else if (beat === 'twist' || beat === 'reversal') { speed -= 0.04; pitch += 0.08; }
+    else if (beat === 'climax') { speed += 0.04; pitch += 0.06; }
+    else if (beat === 'resolution' || beat === 'verification') { speed -= 0.03; pitch -= 0.02; }
+    else if (beat === 'cliffhanger') { speed -= 0.04; pitch += 0.06; }
+    else if (beat === 'choix') { speed -= 0.02; pitch += 0.03; }
     if (/!|incroyable|record|victoire|danse|musique/i.test(text)) { speed += 0.05; pitch += 0.04; }
     if (/\?|pourquoi|comment/i.test(text)) pitch += 0.06;
     if (/peur|noir|ombre|danger|monstre|silence/i.test(text)) { speed -= 0.04; pitch -= 0.05; }
+    return { speed: speed, pitch: pitch, pauseAfter: pauseAfter };
+  }
+  function videoDialogueProsody(line) {
+    var text = String((line && line.text) || '');
+    var speed = 0;
+    var pitch = 0;
+    if (/\?/.test(text)) pitch += 0.08;
+    if (/!/.test(text)) { speed += 0.04; pitch += 0.04; }
+    if (/[…]/.test(text) || /\.\.\./.test(text)) speed -= 0.06;
+    if (/[,;:—]/.test(text)) speed -= 0.02;
+    if (line && line.speaker === 'companion') speed -= 0.02;
     return { speed: speed, pitch: pitch };
   }
   function fillVideoVoiceProfile() {
@@ -7173,8 +7195,10 @@
         u.lang = 'fr-FR';
         var question = /\?\s*$/.test(txt);
         var shout = txt.indexOf('!') !== -1;
-        u.rate = Math.round((profile.rate + prosody.speed + (k % 3) * 0.01 + (shout ? 0.02 : 0)) * 100) / 100;
-        u.pitch = question ? basePitch + 0.08 : (shout ? basePitch + 0.05 : basePitch);
+        var rate = profile.rate + prosody.speed + (k % 3) * 0.01 + (shout ? 0.02 : 0);
+        var pitch = question ? basePitch + 0.08 : (shout ? basePitch + 0.05 : basePitch);
+        u.rate = Math.max(0.75, Math.min(1.35, Math.round(rate * 100) / 100));
+        u.pitch = Math.max(0.5, Math.min(1.5, pitch));
         u.volume = profile.volume;
         if (v) u.voice = v;
         speechSynthesis.speak(u);
@@ -7297,11 +7321,12 @@
   function speakDialogueLine(line, done, token) {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { done(); return; }
     var profile = videoSpeakerProfile(line.speaker);
+    var prosody = videoDialogueProsody(line);
     var utterance = new SpeechSynthesisUtterance(line.text);
     var voice = pickVideoVoice();
     utterance.lang = 'fr-FR';
-    utterance.rate = profile.rate;
-    utterance.pitch = profile.pitch;
+    utterance.rate = Math.max(0.75, Math.min(1.35, profile.rate + prosody.speed));
+    utterance.pitch = Math.max(0.5, Math.min(1.5, profile.pitch + prosody.pitch));
     utterance.volume = profile.volume;
     if (voice) utterance.voice = voice;
     utterance.onend = function () { if (token === videoViewer.dialogueToken) done(); };
@@ -7328,6 +7353,7 @@
       var lineDuration = timing && timing.durations ? timing.durations[index - 1] : sceneMs / lines.length;
       var lineStartedAt = Date.now();
       var profile = videoSpeakerProfile(line.speaker);
+      var lineProsody = videoDialogueProsody(line);
       var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
       var completed = false;
       var fallbackStarted = false;
@@ -7347,7 +7373,7 @@
       if (voiceApi && typeof Audio === 'function') {
         try {
           var audio = new Audio(voiceApi.buildGoogleUrl(line.text, {
-            lang: 'fr', speed: profile.googleSpeed, pitch: profile.googlePitch
+            lang: 'fr', speed: profile.googleSpeed + lineProsody.speed, pitch: profile.googlePitch + lineProsody.pitch
           }));
           videoViewer.sceneAudio = audio;
           audio.playbackRate = 1;
@@ -7447,7 +7473,7 @@
   }
   async function fetchDialogueLineAudioBlob(line) {
     if (!line || !line.text) return null;
-    return fetchAudioForText(line.text, 1200, { speed: 0, pitch: 0 }, videoSpeakerProfile(line.speaker));
+    return fetchAudioForText(line.text, 1200, videoDialogueProsody(line), videoSpeakerProfile(line.speaker));
   }
   /* Voix PAR SCENE : chaque phrase est prechargee et jouee au bon moment, parfaitement synchro. */
   var sceneAudioCache = {};
