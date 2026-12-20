@@ -10,7 +10,9 @@
   var LOAD_TIMEOUT_MS = 120000;
   var MAX_ATTEMPTS = 2;
   var IMAGE_SPACING_MS = 46000;
-  var chainTail = Promise.resolve();
+  var IMG_CONCURRENCY = 3;
+  var activeImgs = 0;
+  var imgQueue = [];
   var lastRequestAt = 0;
   var blockedUntil = 0;
 
@@ -28,7 +30,8 @@
     var size = capSize(opts);
     var seed = Number(opts.seed);
     if (!seed || seed < 0) seed = Math.floor(Math.random() * 1000000000);
-    return HOST + '/prompt/' + p + '?width=' + size.width + '&height=' + size.height + '&seed=' + seed;
+    var model = opts.model || 'flux';
+    return HOST + '/prompt/' + p + '?width=' + size.width + '&height=' + size.height + '&seed=' + seed + '&model=' + encodeURIComponent(model) + '&nologo=true';
   }
 
   function preload(url, timeoutMs) {
@@ -150,11 +153,22 @@
     throw lastErr || new Error('image');
   }
 
+  function pumpImgQueue() {
+    while (activeImgs < IMG_CONCURRENCY && imgQueue.length > 0) {
+      var job = imgQueue.shift();
+      activeImgs++;
+      job.run().then(job.resolve, job.reject).then(function () {
+        activeImgs--;
+        pumpImgQueue();
+      });
+    }
+  }
+
   function generateImage(prompt, opts) {
-    var run = function () { return generateImageOnce(prompt, opts); };
-    var next = chainTail.then(run, run);
-    chainTail = next.then(function () {}, function () {});
-    return next;
+    return new Promise(function (resolve, reject) {
+      imgQueue.push({ run: function () { return generateImageOnce(prompt, opts); }, resolve: resolve, reject: reject });
+      pumpImgQueue();
+    });
   }
 
   async function toObjectUrl(url) {

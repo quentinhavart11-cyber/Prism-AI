@@ -119,7 +119,7 @@
   function drawBigText(ctx, text, inScene) {
     var words = markedWords(String(text || '').toUpperCase());
     if (!words.length) return;
-    var baseFont = Math.round(WIDTH * 0.095);
+    var baseFont = Math.round(WIDTH * 0.105);
     var font = '900 ' + baseFont + 'px ' + FONT_STACK;
     ctx.font = font;
     var spaceW = ctx.measureText(' ').width;
@@ -325,6 +325,7 @@
       drawFrame(ctx, project, 0, images);
       var stream = null;
       try { stream = canvas.captureStream(30); } catch (eCap) { reject(eCap); return; }
+      if (opts.audioTrack) { try { stream.addTrack(opts.audioTrack); } catch (eTrack) {} }
       var mime = pickMime();
       var rec = null;
       try {
@@ -340,6 +341,7 @@
       };
       rec.onerror = function () { reject(new Error('record')); };
       rec.start(250);
+      if (opts.onStart) { try { opts.onStart(); } catch (eStart2) {} }
       play(canvas, project, images, {
         onScene: opts.onScene,
         onProgress: opts.onProgress,

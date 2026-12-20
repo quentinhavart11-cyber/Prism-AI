@@ -6018,6 +6018,11 @@
     var attempts = 3;
     for (var a = 0; a < attempts; a++) {
       var out = '';
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var attemptTimer = null;
+      if (controller) {
+        attemptTimer = setTimeout(function () { try { controller.abort(); } catch (eAbort) {} }, 40000);
+      }
       if (a > 0 && status) {
         status.classList.remove('hidden');
         status.textContent = '🎬 Le moteur rame — nouvelle tentative ' + (a + 1) + ' sur 3\u2026';
@@ -6029,13 +6034,14 @@
             { role: 'user', content: userContent }
           ],
           temperature: 0.8,
-          signal: null,
+          signal: controller ? controller.signal : null,
           onDelta: function (chunk) { out += chunk; }
         });
       } catch (eVid) { out = ''; }
+      if (attemptTimer) clearTimeout(attemptTimer);
       var parsed = parseVideoJson(out);
       if (countVideoScenes(parsed) >= 3) return parsed;
-      if (a < attempts - 1) await new Promise(function (r) { setTimeout(r, 2500 + a * 2500); });
+      if (a < attempts - 1) await new Promise(function (r) { setTimeout(r, 1500 + a * 1500); });
     }
     if (typeof localFallback === 'function') {
       var local = localFallback();
@@ -6179,7 +6185,7 @@
     return (n === 15 || n === 60) ? n : 30;
   }
 
-  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok à des millions de vues (histoires animées virales). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description fixe et courte des personnages et du décor, réutilisée pour générer TOUTES les images dans le même style","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots percutants en majuscules avec chiffres et mots-clés","say":"narration voix off de 1 à 2 phrases qui fait avancer l histoire","img":"description visuelle de la scène en français : décor, personnages, action, émotion, lumière"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : la PREMIÈRE scène est un hook qui stoppe le scroll en 3 secondes (question choc, situation impossible, chiffre énorme) ; tension croissante entre les scènes ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 12 scènes pour 60 secondes ; texte à l écran très court et percutant, avec 1 ou 2 mots-clés essentiels mis entre *étoiles* (ils seront affichés en jaune) ; say : narration courte et rythmée, phrases de 12 mots maximum pour les sous-titres ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + gros chiffres + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {\"title\":\"titre court de la vidéo\",\"character\":\"description fixe et courte des personnages et du décor, réutilisée pour générer TOUTES les images dans le même style 3D animé cinématographique\",\"scenes\":[{\"text\":\"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES contenant un chiffre choc mis entre *étoiles* (ils seront affichés en jaune ; exemples : *78 000 MILLIARDS* d euros, *97%* des gens, *1 SUR 8*),\"say\":\"narration voix off de 1 à 2 phrases qui fait avancer l histoire, phrases de 12 mots maximum\",\"img\":\"description visuelle de la scène en français : décor, personnages nommés, action, émotion, lumière cinématographique\"}],\"caption\":\"légende TikTok courte qui donne envie de commenter\",\"hashtags\":[\"#motcle\"]} Règles d or : la PREMIÈRE scène est un hook qui stoppe le scroll en 3 secondes (chiffre ÉNORME ou question impossible) ; CHAQUE scène contient un chiffre précis et choquant (sommes en euros, pourcentages, durées, records, comparaisons saisissantes) mis en avant dans le texte à l écran ; tension croissante avec un rebondissement au milieu ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 12 scènes pour 60 secondes ; histoire drama crédible et vraiment travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
 
   async function generateVideoProject() {
     if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
@@ -6270,11 +6276,14 @@
     videoWakeSync();
     var status = $('video-status');
     var urls = videoCache[id] || (videoCache[id] = seedVideoUrls(p));
-    for (var i = 0; i < p.scenes.length; i++) {
-      if (urls[i]) continue;
-      if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Image ' + (i + 1) + '/' + p.scenes.length + ' en cours… (garde l app ouverte \u2014 chaque image apparait des qu elle est prete)'; }
-      try {
-        var res = await I.generateImage(buildVideoImagePrompt(p, i), { width: 720, height: 1280, maxSide: 1280, spacingMs: 12000 });
+    var missing = [];
+    for (var i = 0; i < p.scenes.length; i++) { if (!urls[i]) missing.push(i); }
+    var done = 0;
+    var total = missing.length;
+    if (status && total > 0) { status.classList.remove('hidden'); status.textContent = '🎨 0/' + total + ' images prêtes… (garde l app ouverte \u2014 chaque image apparait des qu elle est prete)'; }
+    var jobs = missing.map(function (i) {
+      return I.generateImage(buildVideoImagePrompt(p, i), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'turbo' }).then(function (res) {
+        done++;
         urls[i] = res.objectUrl || res.url;
         persistVideoImages(id, null, res.url, i);
         if (videoViewer.project && videoViewer.project.id === id) {
@@ -6282,8 +6291,10 @@
           paintVideoPoster();
           renderVideoScenes();
         }
-      } catch (eImg) { /* scène sans image : fond coloré élégant */ }
-    }
+        if (status) status.textContent = '🎨 ' + done + '/' + total + ' images prêtes…';
+      }).catch(function (eImg) { done++; /* scène sans image : fond coloré élégant */ });
+    });
+    await Promise.all(jobs);
     videoImgsBusy = false;
     videoWakeSync();
     if (status) status.classList.add('hidden');
@@ -6302,10 +6313,10 @@
     videoImgsBusy = true;
     videoWakeSync();
     var status = $('video-status');
-    if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Nouvelle image pour la scène ' + (sceneIdx + 1) + '… (~45 s)'; }
+    if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Nouvelle image pour la scène ' + (sceneIdx + 1) + '… (~15 s)'; }
     var urls = videoCache[p.id] || (videoCache[p.id] = p.scenes.map(function () { return null; }));
     try {
-      var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 12000 });
+      var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'turbo' });
       urls[sceneIdx] = res.objectUrl || res.url;
       persistVideoImages(p.id, null, res.url, sceneIdx);
       if (videoViewer.project && videoViewer.project.id === p.id) {
@@ -6314,7 +6325,7 @@
         renderVideoScenes();
       }
       toast('🎨 Image régénérée !');
-    } catch (eImg) { toast('⚠️ Image ratée — réessaie dans ~45 s.'); }
+    } catch (eImg) { toast('⚠️ Image ratée — réessaie dans ~15 s.'); }
     videoImgsBusy = false;
     videoWakeSync();
     if (status) status.classList.add('hidden');
@@ -6388,20 +6399,46 @@
     if (videoViewer.stopFn) { try { videoViewer.stopFn(); } catch (eStop) {} }
     videoViewer.stopFn = null;
     videoViewer.playing = false;
+    videoViewer.audioReady = false;
+    if (videoViewer.audio) { try { videoViewer.audio.pause(); } catch (eAu2) {} videoViewer.audio = null; }
     videoWakeSync();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
     paintPlayBtn();
   }
 
+  var videoVoiceCache = null;
+  function bestVideoVoice() {
+    if (videoVoiceCache) return videoVoiceCache;
+    try {
+      var vs = speechSynthesis.getVoices() || [];
+      var prefs = ['Google fran\u00e7ais', 'Thomas', 'Am\u00e9lie', 'Audrey', 'Microsoft Paul', 'Microsoft Hortense', 'Microsoft Denise'];
+      for (var i = 0; i < prefs.length; i++) {
+        for (var k = 0; k < vs.length; k++) {
+          if (vs[k].name && vs[k].name.indexOf(prefs[i]) !== -1 && vs[k].lang && vs[k].lang.slice(0, 2) === 'fr') { videoVoiceCache = vs[k]; return videoVoiceCache; }
+        }
+      }
+      for (var m = 0; m < vs.length; m++) { if (vs[m].lang && vs[m].lang.slice(0, 2) === 'fr') { videoVoiceCache = vs[m]; return videoVoiceCache; } }
+    } catch (eVoice) {}
+    return null;
+  }
+  if (typeof window !== 'undefined' && window.speechSynthesis && speechSynthesis.addEventListener) {
+    try { speechSynthesis.addEventListener('voiceschanged', function () { videoVoiceCache = null; }); } catch (eVC) {}
+  }
+
   function speakVideoScene(i) {
     try {
       if (!videoVoiceOn || !window.speechSynthesis) return;
+      if (videoViewer.audio && videoViewer.audioReady) return;
       var p = videoViewer.project;
       var s = p && p.scenes ? p.scenes[i] : null;
       if (!s || !s.say) return;
       var u = new SpeechSynthesisUtterance(s.say);
       u.lang = 'fr-FR';
-      u.rate = 1.05;
+      u.rate = 0.95;
+      u.pitch = 1;
+      u.volume = 1;
+      var v = bestVideoVoice();
+      if (v) u.voice = v;
       speechSynthesis.speak(u);
     } catch (eSpeak) {}
   }
@@ -6411,6 +6448,34 @@
     if (!box) return;
     var items = box.querySelectorAll('.video-scene');
     for (var k = 0; k < items.length; k++) items[k].classList.toggle('video-scene--on', k === i);
+  }
+
+  function narrationText(p) {
+    var parts = [];
+    if (p && p.scenes) { for (var i = 0; i < p.scenes.length; i++) { if (p.scenes[i] && p.scenes[i].say) parts.push(p.scenes[i].say); } }
+    return parts.join(' ');
+  }
+  function narrationAudioUrl(p) {
+    var t = narrationText(p);
+    if (!t) return '';
+    return 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 1800)) + '?model=openai-audio&voice=nova';
+  }
+  async function fetchNarrationAudio(p) {
+    var url = narrationAudioUrl(p);
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!url || typeof fetch !== 'function' || typeof AC !== 'function') return null;
+    try {
+      var res = await fetch(url);
+      if (!res.ok) return null;
+      var buf = await res.arrayBuffer();
+      if (!buf || !buf.byteLength) return null;
+      var ac = new AC();
+      var decoded = await new Promise(function (resolve, reject) {
+        try { var pr = ac.decodeAudioData(buf, resolve, reject); if (pr && pr.then) pr.then(resolve, reject); } catch (eDec) { reject(eDec); }
+      });
+      if (!decoded) return null;
+      return { ctx: ac, buffer: decoded };
+    } catch (eAud2) { return null; }
   }
 
   function playVideoProject() {
@@ -6424,6 +6489,16 @@
     videoWakeSync();
     paintPlayBtn();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
+    videoViewer.audioReady = false;
+    var aUrl = narrationAudioUrl(p);
+    if (aUrl && typeof Audio === 'function') {
+      try {
+        var au = new Audio(aUrl);
+        au.onplaying = function () { videoViewer.audioReady = true; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eCa) {} };
+        videoViewer.audio = au;
+        au.play().catch(function () { videoViewer.audio = null; });
+      } catch (eAu) { videoViewer.audio = null; }
+    }
     videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
       onScene: function (i) { speakVideoScene(i); highlightVideoScene(i); },
       onDone: function () { videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); videoWakeSync(); }
@@ -6446,7 +6521,22 @@
       canvas.width = V.WIDTH;
       canvas.height = V.HEIGHT;
       if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.images, 6000);
+      var audioKit = await fetchNarrationAudio(p);
+      var audioTrack = null;
+      var srcNode = null;
+      if (audioKit) {
+        try {
+          var dest = audioKit.ctx.createMediaStreamDestination();
+          srcNode = audioKit.ctx.createBufferSource();
+          srcNode.buffer = audioKit.buffer;
+          srcNode.connect(dest);
+          srcNode.connect(audioKit.ctx.destination);
+          if (dest.stream.getAudioTracks && dest.stream.getAudioTracks().length) audioTrack = dest.stream.getAudioTracks()[0];
+        } catch (eMix) { audioTrack = null; }
+      }
       var blob = await V.record(canvas, p, videoViewer.images, {
+        audioTrack: audioTrack,
+        onStart: function () { if (srcNode) { try { srcNode.start(0); } catch (eAud) {} } },
         onProgress: function (pc) { if (status) status.textContent = '🎬 Enregistrement… ' + pc + '%'; }
       });
       var ext = (blob.type && blob.type.indexOf('mp4') !== -1) ? 'mp4' : 'webm';
