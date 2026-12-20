@@ -403,6 +403,20 @@
     ctx.restore();
   }
 
+    /* Camera vivante : balancement organique permanent (jamais fige). */
+  function swayX(si, inScene) { return Math.sin(inScene / 820 + si * 1.7) * 5; }
+  function swayY(si, inScene) { return Math.cos(inScene / 1140 + si) * 4; }
+  function drawShot(ctx, image, si, inScene, prog, zoom) {
+    ctx.save();
+    ctx.translate(swayX(si, inScene), swayY(si, inScene));
+    drawCoverMove(ctx, image, camMove(si), prog, (zoom || 1) * 1.04);
+    ctx.restore();
+  }
+
+  /* Plans B (2e keyframe) : coupe + fondu a mi-scene, comme un vrai montage. */
+  var motionImages = [];
+  function setMotionImages(list) { motionImages = Array.isArray(list) ? list : []; }
+
   function drawFrame(ctx, project, tMs, images) {
     var scenes = sceneList(project);
     ctx.save();
@@ -418,13 +432,24 @@
     var inTrans = si > 0 && inScene < TRANS_MS;
     if (inTrans) {
       var prevImg = images ? images[si - 1] : null;
-      if (prevImg && prevImg.complete && prevImg.naturalWidth > 8) drawCoverMove(ctx, prevImg, camMove(si - 1), 1);
+      if (prevImg && prevImg.complete && prevImg.naturalWidth > 8) drawShot(ctx, prevImg, si - 1, inScene, 1, 1);
       else { drawSceneBackdrop(ctx, si - 1); }
       ctx.globalAlpha = Math.min(1, inScene / TRANS_MS);
     }
     var punch = 1 + 0.06 * Math.pow(1 - Math.min(1, inScene / 350), 2);
     if (img && img.complete && img.naturalWidth > 8) {
-      drawCoverMove(ctx, img, camMove(si), inScene / SCENE_MS, punch);
+      var motion = motionImages && motionImages[si];
+      var motionReady = motion && motion.complete && motion.naturalWidth > 8;
+      var halfMs = SCENE_MS * 0.55;
+      var mIn = inScene - halfMs;
+      if (motionReady && mIn >= 0) {
+        drawShot(ctx, img, si, inScene, inScene / SCENE_MS, punch);
+        if (mIn < TRANS_MS) ctx.globalAlpha = Math.min(1, mIn / TRANS_MS);
+        drawShot(ctx, motion, si, inScene, inScene / SCENE_MS, punch);
+        if (mIn < TRANS_MS) ctx.globalAlpha = 1;
+      } else {
+        drawShot(ctx, img, si, inScene, inScene / SCENE_MS, punch);
+      }
     } else {
       drawSceneBackdrop(ctx, si);
     }
@@ -566,6 +591,7 @@
     SCENE_MS: SCENE_MS,
     PALETTE: PALETTE,
     drawSceneBackdrop: drawSceneBackdrop,
+    setMotionImages: setMotionImages,
     HL_COLOR: HL_COLOR,
     totalDuration: totalDuration,
     sceneAt: sceneAt,
