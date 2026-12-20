@@ -23,7 +23,7 @@
 - Mode **Drame sériel** original : personnages récurrents, secrets, trahisons, cliffhangers et votes des spectateurs.
 - Bible de continuité commune : même héros, décor, accessoires, lumière et palette sur toutes les images, les poses et les parties suivantes.
 - Graines de génération stables, légendes avec appel à l’action et hashtags pertinents pour faciliter le partage.
-- Hook de 1,8 s, durée totale respectée et transitions animées synchronisées avec la narration.
+- Hook de 2,7 à 3,6 s selon la durée, durée totale respectée et transitions animées synchronisées avec la narration.
 - Profils de voix narrateur, héros, mystère et science, avec audios de scène synchronisés à l’aperçu et à l’export.
 - Export CapCut en un ZIP : vidéo MP4 ou WebM, sous-titres SRT, couverture PNG, titres, légende, hashtags et guide d’import.
 - Héros fruits convertis en personnages humanoïdes, avec leurs couleurs et leurs feuilles caractéristiques.

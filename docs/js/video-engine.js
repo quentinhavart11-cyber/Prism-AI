@@ -49,7 +49,7 @@
       for (var i = 0; i < count; i++) short.push(base + (i < remainder ? 1 : 0));
       return short;
     }
-    var hook = Math.max(1000, Math.min(1800, Math.round(total * 0.12)));
+    var hook = Math.max(2400, Math.min(3600, Math.round(total * 0.18)));
     var remaining = total - hook;
     var step = Math.floor(remaining / (count - 1));
     var durations = [hook];
