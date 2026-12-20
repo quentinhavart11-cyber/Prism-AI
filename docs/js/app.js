@@ -5837,6 +5837,47 @@
     astuce: 'une astuce qui change tout, gardée secrète jusqu à la fin pour que tout le monde regarde jusqu au bout',
     mythe: 'tout le monde croit une chose, mais la réalité est choquante : la révélation tombe à la fin'
   };
+  var VIDEO_PREMISES = [
+    { t: "Je me suis réveillé 500 ans dans le futur", s: "histoire" },
+    { t: "Le jour où tout le monde a disparu… sauf moi", s: "histoire" },
+    { t: "À 3 h du matin, mon téléphone a sonné. C était moi.", s: "histoire" },
+    { t: "Mon reflet a arrêté de me copier", s: "histoire" },
+    { t: "J ai trouvé une porte au fond de ma cave", s: "histoire" },
+    { t: "Le dernier humain sur Terre n est pas seul", s: "histoire" },
+    { t: "Mon prof m a humilié devant tous. J ai eu ma revanche.", s: "histoire" },
+    { t: "On m a payé 10 000 € pour ne rien dire pendant 24 h", s: "histoire" },
+    { t: "J ai gagné à la loterie… et tout a basculé", s: "histoire" },
+    { t: "L élève le plus pauvre de l école est devenu milliardaire", s: "histoire" },
+    { t: "Je me suis réveillé avec un billet de un million dans ma poche", s: "histoire" },
+    { t: "Le train de 23 h 47 n existait pas hier", s: "histoire" },
+    { t: "Top 3 des endroits interdits au public", s: "top" },
+    { t: "Top 3 des animaux qui ont survécu à l impossible", s: "top" },
+    { t: "Top 3 des sommes d argent les plus folles de l histoire", s: "top" },
+    { t: "Top 3 des coïncidences impossibles à expliquer", s: "top" },
+    { t: "Top 3 des inventions restées secrètes", s: "top" },
+    { t: "Cette astuce de mémoire choque les profs", s: "astuce" },
+    { t: "L astuce que les gens riches ne disent jamais", s: "astuce" },
+    { t: "Retenir n importe quoi en 10 secondes", s: "astuce" },
+    { t: "Tout le monde croit que les piranhas dévorent tout", s: "mythe" },
+    { t: "Tout le monde croit qu on utilise 10 % de son cerveau", s: "mythe" },
+    { t: "Tout le monde croit que Napoléon était petit", s: "mythe" },
+    { t: "Tout le monde croit que la Grande Muraille se voit de l espace", s: "mythe" }
+  ];
+
+  function surpriseVideo() {
+    var pick = VIDEO_PREMISES[Math.floor(Math.random() * VIDEO_PREMISES.length)];
+    var topicEl = $('video-topic');
+    if (topicEl) topicEl.value = pick.t;
+    var stylesEl = $('video-styles');
+    if (stylesEl) {
+      var chips = stylesEl.querySelectorAll('.fiche-level');
+      for (var c = 0; c < chips.length; c++) {
+        chips[c].classList.toggle('fiche-level--on', chips[c].getAttribute('data-video-style') === pick.s);
+      }
+    }
+    generateVideoProject();
+  }
+
   var videoBusy = false;
   var videoImgsBusy = false;
   var videoImgsOn = true;
@@ -5875,7 +5916,7 @@
     return n === 15 ? 15 : 30;
   }
 
-  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok à des millions de vues (histoires animées virales). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description fixe et courte des personnages et du décor, réutilisée pour générer TOUTES les images dans le même style","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots percutants en majuscules avec chiffres et mots-clés","say":"narration voix off de 1 à 2 phrases qui fait avancer l histoire","img":"description visuelle de la scène en français : décor, personnages, action, émotion, lumière"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : la PREMIÈRE scène est un hook qui stoppe le scroll en 3 secondes (question choc, situation impossible, chiffre énorme) ; tension croissante entre les scènes ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes ; texte à l écran très court et percutant ; français naturel sans aucune faute.';
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok à des millions de vues (histoires animées virales). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description fixe et courte des personnages et du décor, réutilisée pour générer TOUTES les images dans le même style","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots percutants en majuscules avec chiffres et mots-clés","say":"narration voix off de 1 à 2 phrases qui fait avancer l histoire","img":"description visuelle de la scène en français : décor, personnages, action, émotion, lumière"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : la PREMIÈRE scène est un hook qui stoppe le scroll en 3 secondes (question choc, situation impossible, chiffre énorme) ; tension croissante entre les scènes ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes ; texte à l écran très court et percutant, avec 1 ou 2 mots-clés essentiels mis entre *étoiles* (ils seront affichés en jaune) ; say : narration courte et rythmée, phrases de 12 mots maximum pour les sous-titres ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
 
   async function generateVideoProject() {
     if (videoBusy) return;
@@ -6248,6 +6289,8 @@
   function bindVideoForm() {
     var videoGenBtn = $('btn-video-generate');
     if (videoGenBtn) videoGenBtn.addEventListener('click', generateVideoProject);
+    var videoSurpriseBtn = $('btn-video-surprise');
+    if (videoSurpriseBtn) videoSurpriseBtn.addEventListener('click', surpriseVideo);
     var videoStyles = $('video-styles');
     if (videoStyles) videoStyles.addEventListener('click', function (e) {
       var b = e.target.closest('[data-video-style]');
