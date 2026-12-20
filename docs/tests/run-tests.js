@@ -3583,6 +3583,25 @@ test('v203 : le module de continuité est chargé et les prompts imposent le mê
   assert.ok(app.includes('seed: videoSeed'));
 });
 
+test('v204 : le héros Akira reprend le modèle humanoïde de la référence', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const vid = fs.readFileSync(path.join(__dirname, '..', 'js', 'videos.js'), 'utf8');
+  assert.ok(app.includes("akira: { label: '🍍 Akira'"));
+  assert.ok(app.includes('peau dorée') && app.includes('cheveux verts foncé'));
+  assert.ok(app.includes('T-shirt blanc') && app.includes('pantalon noir') && app.includes('chaîne en or'));
+  assert.ok(html.includes('data-video-hero="akira"'));
+  assert.ok(vid.includes("heroKey = (k === 'akira' || FRUIT_THEMES[k]) ? k : 'garcon'"));
+  assert.ok(vid.includes("akira ? '#f4c44e'") && vid.includes("akira ? '#202020'"));
+  assert.ok(vid.includes("ctx.fillStyle = '#2f7d32'") && vid.includes("ctx.strokeStyle = '#ffd60a'"));
+  const V = require(path.join(__dirname, '..', 'js', 'videos.js'));
+  V.setHeroKey('akira');
+  assert.strictEqual(V.fruitColors('akira'), null);
+  V.setHeroKey('fraise');
+  assert.ok(V.fruitColors('fraise'));
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

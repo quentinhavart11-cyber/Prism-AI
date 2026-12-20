@@ -725,7 +725,7 @@ function sceneEmotion(s) {
     pasteque: { a: '#7ed957', b: '#45a049', hi: '#b8ef9a', c1: '#8ee06a', c2: '#54b458', c3: '#377e3b', hand: '#d2f2bd', leaf: '#2e7d32' },
     avocat: { a: '#a8d46b', b: '#5f8f33', hi: '#c8e89a', c1: '#9cc95e', c2: '#6b9b3a', c3: '#4c7326', hand: '#eef6cf', leaf: '#33691e' }
   };
-  function setHeroKey(k) { heroKey = FRUIT_THEMES[k] ? k : 'garcon'; }
+  function setHeroKey(k) { heroKey = (k === 'akira' || FRUIT_THEMES[k]) ? k : 'garcon'; }
   function fruitColors(k) { return FRUIT_THEMES[k] || null; }
 
   /* Personnage fruit de secours - qualite studio : corps de fruit modele, graines/rayures/feuilles,
@@ -978,9 +978,12 @@ function sceneEmotion(s) {
     if (act === 'voler') feetY = HEIGHT * 0.66 + Math.sin(inScene / 300) * S * 0.04;
     if (act === 'frapper') cx += Math.sin(inScene / 150) * S * 0.10;
     var th = fruitColors(heroKey);
-    var skinA = th ? th.a : '#f7d0aa';
-    var skinB = th ? th.b : '#eab887';
-    var handC = th ? th.hand : '#f3c79f';
+    var akira = heroKey === 'akira';
+    var skinA = th ? th.a : (akira ? '#f4c44e' : '#f7d0aa');
+    var skinB = th ? th.b : (akira ? '#d9942e' : '#eab887');
+    var handC = th ? th.hand : (akira ? '#f4c44e' : '#f3c79f');
+    var pantsColor = th ? th.c3 : (akira ? '#202020' : '#33507a');
+    var shirtColors = th ? [th.c1, th.c2, th.c3] : (akira ? ['#f4f1ea', '#d8d8d8', '#b9b9b9'] : ['#3d5a8a', '#2b3f63', '#22344f']);
 
     drawActionFX(ctx, act, inScene, cx, feetY, S);
     /* entree animee : pop avec ease-out au debut de chaque scene */
@@ -1049,7 +1052,7 @@ function sceneEmotion(s) {
     ctx.globalAlpha = enter;
 
     /* jambes */
-    ctx.fillStyle = th ? th.c3 : '#33507a';
+    ctx.fillStyle = pantsColor;
     ell(ctx, -S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
     ell(ctx, S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
     /* baskets */
@@ -1062,18 +1065,25 @@ function sceneEmotion(s) {
 
     /* corps (sweat a capuche bleu marine) */
     var bodyG = ctx.createLinearGradient(-S * 0.2, 0, S * 0.2, 0);
-    bodyG.addColorStop(0, th ? th.c1 : '#3d5a8a');
-    bodyG.addColorStop(0.5, th ? th.c2 : '#2b3f63');
-    bodyG.addColorStop(1, th ? th.c3 : '#22344f');
+    bodyG.addColorStop(0, shirtColors[0]);
+    bodyG.addColorStop(0.5, shirtColors[1]);
+    bodyG.addColorStop(1, shirtColors[2]);
     ctx.fillStyle = bodyG;
     ell(ctx, 0, -S * 0.36, S * 0.20, S * 0.26); ctx.fill();
     /* poche ventrale du sweat */
     ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.fillRect(-S * 0.015, -S * 0.58, S * 0.03, S * 0.40);
     ell(ctx, 0, -S * 0.40, S * 0.115, S * 0.045); ctx.fill();
+    if (akira) {
+      ctx.strokeStyle = '#ffd60a';
+      ctx.lineWidth = S * 0.018;
+      ctx.beginPath();
+      ctx.arc(0, -S * 0.53, S * 0.15, 0, Math.PI);
+      ctx.stroke();
+    }
 
     /* cordons de capuche qui se balancent (mouvement secondaire) - sauf en mode fruit */
-    if (!th) {
+    if (!th && !akira) {
       ctx.strokeStyle = '#e8ecf4';
       ctx.lineWidth = S * 0.012;
       var cord = Math.sin(inScene / 300 + si * 2) * S * 0.02;
@@ -1090,7 +1100,7 @@ function sceneEmotion(s) {
     /* bras : balancement + geste leve sur les mots forts */
     var armSwing = Math.sin(inScene / 420 + si) * 0.16;
     var raise = emph * 1.15;
-    ctx.strokeStyle = th ? th.c2 : '#2b3f63';
+    ctx.strokeStyle = th ? th.c2 : (akira ? skinB : '#2b3f63');
     ctx.lineWidth = S * 0.075;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -1114,15 +1124,23 @@ function sceneEmotion(s) {
     ctx.rotate(headTilt);
 
     /* capuche derriere la tete */
-    ctx.fillStyle = th ? th.c3 : '#22344f';
-    ctx.beginPath();
-    ctx.arc(0, headR * 0.08, headR * 1.18, 0, Math.PI * 2);
-    ctx.fill();
+    if (!th) {
+      if (!akira) {
+        ctx.fillStyle = th ? th.c3 : '#22344f';
+        ctx.beginPath();
+        ctx.arc(0, headR * 0.08, headR * 1.18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     /* oreilles */
     ctx.fillStyle = skinB;
     ell(ctx, -headR * 0.98, headR * 0.05, headR * 0.14, headR * 0.18); ctx.fill();
     ell(ctx, headR * 0.98, headR * 0.05, headR * 0.14, headR * 0.18); ctx.fill();
+    if (akira) {
+      ctx.fillStyle = '#ffd60a';
+      ell(ctx, headR * 1.02, headR * 0.20, headR * 0.05, headR * 0.08); ctx.fill();
+    }
 
     /* visage */
     var headG = ctx.createLinearGradient(-headR, 0, headR, 0);
@@ -1151,6 +1169,23 @@ function sceneEmotion(s) {
       else ctx.arc(0, 0, headR * 0.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    } else if (akira) {
+      ctx.fillStyle = '#2f7d32';
+      ctx.beginPath();
+      ctx.arc(0, -headR * 0.12, headR * 0.98, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.fill();
+      for (var ak = -3; ak <= 3; ak++) {
+        ctx.save();
+        ctx.translate(ak * headR * 0.25, -headR * 0.72);
+        ctx.rotate(hairSway + ak * 0.10);
+        ctx.beginPath();
+        ctx.moveTo(-headR * 0.12, 0);
+        ctx.lineTo(0, -headR * (0.58 + (3 - Math.abs(ak)) * 0.08));
+        ctx.lineTo(headR * 0.12, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
     } else {
       /* cheveux : casque + meches qui suivent le mouvement */
       ctx.fillStyle = '#3a2a20';
