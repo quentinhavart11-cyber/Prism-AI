@@ -28,6 +28,7 @@
 - Export CapCut direct : la vidéo MP4 ou WebM est téléchargée ou partagée sans ZIP ni fichiers texte superflus.
 - Héros fruits convertis en personnages humanoïdes, avec leurs couleurs et leurs feuilles caractéristiques.
 - Preset **Salade2fruit** : décors de danse cinématographiques, sprites humanoïdes adultes et chorégraphie, avec fallback natif si les images IA sont indisponibles.
+- Fallback Salade2fruit amélioré : moteur de personnages adulte, lumière dorée, verrières et tour Eiffel, avec réparation des dialogues génériques des vieilles vidéos.
 - Remix **Salade2fruit** depuis une vidéo existante sans effacer l’original, avec des replis vocaux temporisés pour conserver la synchronisation.
 
 ### Confort & personnalisation

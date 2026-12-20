@@ -72,17 +72,56 @@
   function isGenericLine(value) {
     var text = norm(value).replace(/\s+/g, ' ').trim();
     if (text.length < 3) return true;
-    return /^(attends|on continue|on avance|dis-moi ce que tu vois|on vérifie ça ensemble|tu es d’accord avec ce classement|qu['’]est-ce qui arrive après|pour qui votes-tu \?)$/.test(text);
+    if (/apporte un.element nouveau|laisse-moi voir|que va-t-on decouvrir/.test(text)) return true;
+    return /^(attends|on continue|on avance|dis-moi ce que tu vois|on verifie ca ensemble|tu es d'accord avec ce classement|qu['’]est-ce qui arrive apres|pour qui votes-tu \?)$/.test(text);
+  }
+
+  function isGenericNarration(value) {
+    var text = norm(value);
+    return /apporte un.element nouveau|laisse-moi voir|que va-t-on decouvrir|bruit dans le noir|quelque chose (bouge|se passe)|une porte s.ouvre|un indice contredit|obstacle devient/.test(text);
+  }
+
+  function contextualHeroLine(scene) {
+    var action = norm(((scene && scene.action) || '') + ' ' + ((scene && scene.img) || '') + ' ' + ((scene && scene.text) || ''));
+    if (/bruit|voix|signal/.test(action)) return 'J’entends quelque chose qui ne devrait pas exister.';
+    if (/porte|ouvre/.test(action)) return 'Cette porte ne devrait pas être ouverte.';
+    if (/danse|choregraphie|musique/.test(action)) return 'Regarde ce mouvement, il est parfait.';
+    if (/frappe|combat|poing|attaque/.test(action)) return 'Il faut frapper maintenant !';
+    if (/court|cours|fuit|poursuit/.test(action)) return 'Il court vers nous, il faut agir !';
+    if (/tombe|chute/.test(action)) return 'Il est au sol, il faut l’aider !';
+    var beat = String((scene && scene.beat) || '').toLowerCase();
+    var lines = {
+      hook: 'Je viens de voir quelque chose d’important.',
+      setup: 'Je dois vérifier cette hypothèse.',
+      indice: 'Cette preuve contredit ce qu’on pensait.',
+      obstacle: 'Le plan initial ne peut plus fonctionner.',
+      escalade: 'On n’a plus le temps d’hésiter.',
+      twist: 'Attends… cette information change tout.',
+      choix: 'Je dois choisir maintenant.',
+      climax: 'Maintenant, je dis toute la vérité.',
+      reversal: 'Le résultat change encore les choses.',
+      resolution: 'Les faits sont enfin cohérents.',
+      verification: 'Faisons un dernier test.',
+      aftermath: 'J’assume mes choix.',
+      payoff: 'Il reste une question importante.',
+      cliffhanger: 'Et si la prochaine révélation changeait tout ?'
+    };
+    return lines[beat] || 'Que fait-il vraiment ?';
   }
 
   function genericDialogue(lines) {
     if (!Array.isArray(lines) || lines.length !== 2) return true;
-    return isGenericLine(lines[0] && lines[0].text) || isGenericLine(lines[1] && lines[1].text) || (lines[0] && lines[1] && lines[0].speaker === lines[1].speaker);
+    return isGenericLine(lines[0] && lines[0].text) || isGenericLine(lines[1] && lines[1].text) || isGenericNarration(lines[0] && lines[0].text) || isGenericNarration(lines[1] && lines[1].text) || (lines[0] && lines[1] && lines[0].speaker === lines[1].speaker);
   }
 
   function contextualResponse(scene, previous) {
     var beat = scene && scene.beat ? String(scene.beat).toLowerCase() : '';
-    if (beat === 'voix') return 'D’où vient ce signal ? Ne bouge pas.';
+    var action = norm(((scene && scene.action) || '') + ' ' + ((scene && scene.img) || '') + ' ' + ((scene && scene.text) || ''));
+    if (beat === 'voix' || /bruit|voix|signal/.test(action)) return 'D’où vient ce signal ? Ne bouge pas.';
+    if (/porte|ouvre/.test(action)) return 'Qui a ouvert cette porte ?';
+    if (/danse|choregraphie|musique/.test(action)) return 'Tu sens ce rythme ?';
+    if (/frappe|combat|poing|attaque/.test(action)) return 'Tu frappes ou tu fuis ?';
+    if (/court|cours|fuit|poursuit/.test(action)) return 'On le suit ou on le bloque ?';
     var responses = {
       hook: 'Qu’est-ce qui t’a fait penser cela ?',
       setup: 'Quelle preuve va confirmer ta thèse ?',
@@ -108,11 +147,13 @@
     var cast = continuityCast(continuity);
     var existing = normalizeDialogue(scene && scene.dialogue, continuity);
     if (!genericDialogue(existing)) return existing;
-    var heroText = limitWords(clean(scene && scene.heroLine ? scene.heroLine : (scene && scene.say), 180).replace(/\*/g, ''), 10) || 'Que va-t-on découvrir ?';
+    var heroSource = clean(scene && scene.heroLine ? scene.heroLine : (scene && scene.say), 180).replace(/\*/g, '');
+    var heroText = limitWords(heroSource, 10) || contextualHeroLine(scene);
+    if (isGenericLine(heroText) || isGenericNarration(heroSource)) heroText = contextualHeroLine(scene);
     var companionText = limitWords(contextualResponse(scene, previous), 10);
     for (var i = 0; i < existing.length; i++) {
       var line = existing[i];
-      if (isGenericLine(line.text)) continue;
+      if (isGenericLine(line.text) || isGenericNarration(line.text)) continue;
       if (line.speaker === 'companion') companionText = line.text;
       else heroText = line.text;
     }
@@ -684,6 +725,14 @@
     return attachDialogue(scenes, continuity);
   }
 
+  function repairProject(project) {
+    if (!project || !Array.isArray(project.scenes)) return project;
+    var continuity = Object.assign({}, project.continuity || createContinuity(project));
+    if (Array.isArray(project.cast) && project.cast.length >= 2) continuity.cast = project.cast;
+    attachDialogue(project.scenes, continuity);
+    return project;
+  }
+
   function seed(value) {
     var str = String(value || 'prism');
     var hash = 0;
@@ -699,6 +748,7 @@
     castForHero: castForHero,
     normalizeDialogue: normalizeDialogue,
     attachDialogue: attachDialogue,
+    repairProject: repairProject,
     fallbackScenes: fallbackScenes,
     completeScenes: completeScenes,
     isDuplicateScene: isDuplicateScene,

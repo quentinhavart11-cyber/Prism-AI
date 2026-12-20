@@ -297,6 +297,64 @@
       ctx.fill();
     }
   }
+  function drawSaladeLandmark(ctx, si) {
+    var glow = ctx.createRadialGradient(WIDTH * 0.78, HEIGHT * 0.18, 8, WIDTH * 0.78, HEIGHT * 0.18, WIDTH * 0.55);
+    glow.addColorStop(0, 'rgba(255, 241, 176, 0.72)');
+    glow.addColorStop(0.35, 'rgba(255, 183, 92, 0.24)');
+    glow.addColorStop(1, 'rgba(255, 153, 74, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT * 0.72);
+    for (var side = 0; side < 2; side++) {
+      var wx = side ? WIDTH * 0.84 : WIDTH * 0.055;
+      ctx.fillStyle = 'rgba(255, 224, 157, 0.16)';
+      ctx.fillRect(wx, HEIGHT * 0.15, WIDTH * 0.105, HEIGHT * 0.37);
+      ctx.strokeStyle = 'rgba(255, 218, 143, 0.42)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(wx, HEIGHT * 0.15, WIDTH * 0.105, HEIGHT * 0.37);
+      ctx.lineWidth = 3;
+      for (var m = 1; m < 4; m++) {
+        ctx.beginPath();
+        ctx.moveTo(wx + WIDTH * 0.105 * m / 4, HEIGHT * 0.15);
+        ctx.lineTo(wx + WIDTH * 0.105 * m / 4, HEIGHT * 0.52);
+        ctx.stroke();
+      }
+    }
+    var tx = WIDTH * 0.77;
+    var ty = HEIGHT * 0.68;
+    var th = HEIGHT * 0.35;
+    var tw = th * 0.30;
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.strokeStyle = 'rgba(70, 30, 38, 0.72)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -th);
+    ctx.lineTo(-tw * 0.08, -th * 0.72);
+    ctx.lineTo(-tw * 0.28, -th * 0.34);
+    ctx.lineTo(-tw * 0.52, 0);
+    ctx.moveTo(0, -th);
+    ctx.lineTo(tw * 0.08, -th * 0.72);
+    ctx.lineTo(tw * 0.28, -th * 0.34);
+    ctx.lineTo(tw * 0.52, 0);
+    ctx.moveTo(-tw * 0.20, -th * 0.62);
+    ctx.lineTo(tw * 0.20, -th * 0.62);
+    ctx.moveTo(-tw * 0.34, -th * 0.32);
+    ctx.lineTo(tw * 0.34, -th * 0.32);
+    ctx.moveTo(-tw * 0.45, -th * 0.08);
+    ctx.lineTo(tw * 0.45, -th * 0.08);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -th * 0.08, tw * 0.22, Math.PI, 0);
+    ctx.stroke();
+    ctx.restore();
+    var floorGlow = ctx.createLinearGradient(0, HEIGHT * 0.62, 0, HEIGHT);
+    floorGlow.addColorStop(0, 'rgba(255, 205, 115, 0)');
+    floorGlow.addColorStop(1, 'rgba(255, 183, 82, 0.24)');
+    ctx.fillStyle = floorGlow;
+    ctx.fillRect(0, HEIGHT * 0.62, WIDTH, HEIGHT * 0.38);
+  }
+
   function drawSceneBackdrop(ctx, si, s) {
     var artPal = ART_PALETTES[artKey] || PALETTE;
     var base = artPal[((si % artPal.length) + artPal.length) % artPal.length];
@@ -327,6 +385,15 @@
     else ctx.arc(WIDTH * 0.5, HEIGHT * 0.79, WIDTH * 0.42, 0, Math.PI * 2);
     ctx.fill();
     drawBackdropProps(ctx, si, s, base);
+    if (artKey === 'salade2fruit') {
+      var gold = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+      gold.addColorStop(0, 'rgba(60, 20, 45, 0.20)');
+      gold.addColorStop(0.55, 'rgba(190, 90, 55, 0.16)');
+      gold.addColorStop(1, 'rgba(255, 190, 90, 0.24)');
+      ctx.fillStyle = gold;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      drawSaladeLandmark(ctx, si);
+    }
   }
 
   /* Etalonnage cinema : ombres froides en haut, tons chauds en bas. */
@@ -1437,6 +1504,19 @@ function sceneEmotion(s) {
       return;
     }
 
+    if (artKey === 'salade2fruit' && !th && global.PrismVideoEngine && typeof global.PrismVideoEngine.drawCharacter === 'function') {
+      var engineAction = act === 'danser' ? 'dance' : (act === 'frapper' ? 'fight' : (act === 'courir' ? 'run' : (act === 'sauter' || act === 'voler' ? 'jump' : (act === 'tomber' ? 'fall' : (act === 'examiner' ? 'examine' : 'talk')))));
+      global.PrismVideoEngine.drawCharacter(ctx, actorKey, cx, feetY, S, inScene, s, {
+        action: engineAction,
+        speaking: speaking,
+        sceneMs: sceneMs,
+        enter: enter,
+        flip: options.flip
+      });
+      ctx.globalAlpha = 1;
+      return;
+    }
+
     /* burst d energie jaune derriere le personnage sur les mots forts */
     if (emph > 0.05) {
       ctx.save();
@@ -2048,7 +2128,7 @@ function sceneEmotion(s) {
         hero: actor.hero || (i === 0 ? heroKey : 'citron'),
         cx: x,
         feetY: HEIGHT * 0.72,
-        scale: shot.wide ? 0.25 : 0.34,
+        scale: artKey === 'salade2fruit' ? (shot.wide ? 0.31 : 0.40) : (shot.wide ? 0.25 : 0.34),
         duration: timing ? timing.lineMs : sceneMs,
         text: active && timing ? timing.line.text : '',
         speaking: active,
@@ -2134,7 +2214,8 @@ function sceneEmotion(s) {
     drawShockwave(ctx, si, inScene);
     drawSpeedLines(ctx, si, inScene);
 
-    var dialogue = drawDialogueCast(ctx, project, si, inScene, sceneMs, s, cinema);
+    var imageHasCast = hasImg && project.art !== 'salade2fruit' && project.animationIA !== true;
+    var dialogue = imageHasCast ? dialogueTiming(project, s, inScene, sceneMs) : drawDialogueCast(ctx, project, si, inScene, sceneMs, s, cinema);
     ctx.restore();
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);
