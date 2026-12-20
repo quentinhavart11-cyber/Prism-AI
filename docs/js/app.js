@@ -6159,6 +6159,25 @@
       saveVideos(all);
     } catch (ePersist2) { /* non bloquant */ }
   }
+  function seedMotion2Urls(p) {
+    var n = p && p.scenes ? p.scenes.length : 0;
+    var out = [];
+    for (var i = 0; i < n; i++) out.push((p.motion2Urls && p.motion2Urls[i]) || null);
+    return out;
+  }
+  function persistVideoMotion2(id, remoteUrl, idx) {
+    try {
+      var all = loadVideos();
+      for (var i2 = 0; i2 < all.length; i2++) {
+        if (all[i2].id === id) {
+          if (!Array.isArray(all[i2].motion2Urls)) all[i2].motion2Urls = [];
+          if (typeof idx === 'number' && remoteUrl) all[i2].motion2Urls[idx] = remoteUrl;
+          break;
+        }
+      }
+      saveVideos(all);
+    } catch (ePersist3) { /* non bloquant */ }
+  }
   function setVideoFormState(style, seconds) {
     var stylesEl = $('video-styles');
     if (stylesEl) {
@@ -6179,11 +6198,14 @@
       if (Date.now() - (v.createdAt || 0) > 12 * 3600 * 1000) continue;
       if (!videoCache[v.id]) videoCache[v.id] = seedVideoUrls(v);
       if (!motionCache[v.id]) motionCache[v.id] = seedMotionUrls(v);
+      if (!motion2Cache[v.id]) motion2Cache[v.id] = seedMotion2Urls(v);
       var missing = false;
       for (var k = 0; k < videoCache[v.id].length; k++) { if (!videoCache[v.id][k]) { missing = true; break; } }
       var motionMissing = false;
       for (var k2 = 0; k2 < motionCache[v.id].length; k2++) { if (!motionCache[v.id][k2] && videoCache[v.id][k2]) { motionMissing = true; break; } }
-      if ((missing || motionMissing) && videoImgsOn) generateVideoImages(v.id);
+      var motion2Missing = false;
+      for (var k3 = 0; k3 < motion2Cache[v.id].length; k3++) { if (!motion2Cache[v.id][k3] && videoCache[v.id][k3]) { motion2Missing = true; break; } }
+      if ((missing || motionMissing || motion2Missing) && videoImgsOn) generateVideoImages(v.id);
     }
   }
   function resumePendingVideoJob() {
@@ -6215,6 +6237,7 @@
   var videoViewer = { project: null, images: [], playing: false, exporting: false, stopFn: null };
   var videoCache = {};
   var motionCache = {};
+  var motion2Cache = {};
 
   function videoApi() {
     return (typeof window !== 'undefined' && window.PrismVideos) ? window.PrismVideos : null;
@@ -6309,6 +6332,8 @@
     for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);
     motionCache[project.id] = [];
     for (var c2 = 0; c2 < scenes.length; c2++) motionCache[project.id].push(null);
+    motion2Cache[project.id] = [];
+    for (var c3 = 0; c3 < scenes.length; c3++) motion2Cache[project.id].push(null);
     if (topicEl) topicEl.value = '';
     renderVideosList();
     openVideoViewer(project.id);
@@ -6340,16 +6365,19 @@
     'regarde vers le ciel, bouche ouverte d étonnement',
     'poings serrés, expression déterminée',
     'recule d un pas, bras écartés, surprise totale',
-    'serre sa main contre lui, expression inquiète'
+    'serre sa main contre lui, expression inquiète',
+    'court à pleine vitesse vers la caméra',
+    'tombe à genoux, poings au sol',
+    'regarde son reflet dans l eau, songeur'
   ];
   function buildVideoImagePrompt(p, i, poseIdx) {
     var hero = videoCharacterOf(p);
     var style = 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, profondeur de champ, image verticale TikTok.';
     var shotIdx = ((i % VIDEO_SHOTS.length) + VIDEO_SHOTS.length) % VIDEO_SHOTS.length;
-    if (poseIdx) shotIdx = (shotIdx + 3) % VIDEO_SHOTS.length;
+    if (poseIdx) shotIdx = (shotIdx + 3 * poseIdx) % VIDEO_SHOTS.length;
     var shot = VIDEO_SHOTS[shotIdx];
     var scene = (p.scenes[i] && p.scenes[i].img) ? p.scenes[i].img : p.topic;
-    var pose = poseIdx ? ' Pose du personnage : ' + VIDEO_POSES[(i * 3 + poseIdx) % VIDEO_POSES.length] + '.' : '';
+    var pose = poseIdx ? ' Pose du personnage : ' + VIDEO_POSES[(i * 3 + poseIdx * 4) % VIDEO_POSES.length] + '.' : '';
     return 'Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. Ce personnage est TOUJOURS bien visible au premier plan de l image. ' + style + ' ' + shot + '.' + pose + ' Scène ' + (i + 1) + ' : ' + scene;
   }
 
@@ -6419,25 +6447,31 @@
       }
     }
     var motionUrls = motionCache[id] || (motionCache[id] = seedMotionUrls(p));
-    var motionTodo = [];
-    for (var m7 = 0; m7 < p.scenes.length; m7++) { if (!motionUrls[m7] && urls[m7]) motionTodo.push(m7); }
-    if (motionTodo.length) {
-      if (status) { status.classList.remove('hidden'); status.textContent = '🎞️ Animation de ' + motionTodo.length + ' scène(s)…'; }
-      for (var m8 = 0; m8 < motionTodo.length; m8++) {
-        var i4 = motionTodo[m8];
+    var motion2Urls = motion2Cache[id] || (motion2Cache[id] = seedMotion2Urls(p));
+    for (var mp = 1; mp <= 2; mp++) {
+      var mUrls = mp === 1 ? motionUrls : motion2Urls;
+      var mTodo = [];
+      for (var m7 = 0; m7 < p.scenes.length; m7++) { if (!mUrls[m7] && urls[m7]) mTodo.push(m7); }
+      if (!mTodo.length) continue;
+      if (status) { status.classList.remove('hidden'); status.textContent = '🎞️ Animation ' + mp + '/2 — ' + mTodo.length + ' plan(s)…'; }
+      for (var m8 = 0; m8 < mTodo.length; m8++) {
+        var i4 = mTodo[m8];
         try {
-          var res4 = await I.generateImage(buildVideoImagePrompt(p, i4, 1), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
-          motionUrls[i4] = res4.objectUrl || res4.url;
-          persistVideoMotion(id, res4.url, i4);
+          var res4 = await I.generateImage(buildVideoImagePrompt(p, i4, mp), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
+          mUrls[i4] = res4.objectUrl || res4.url;
+          if (mp === 1) persistVideoMotion(id, res4.url, i4); else persistVideoMotion2(id, res4.url, i4);
           if (videoViewer.project && videoViewer.project.id === id) {
-            if (!Array.isArray(videoViewer.motionImages)) videoViewer.motionImages = [];
-            while (videoViewer.motionImages.length < p.scenes.length) videoViewer.motionImages.push(null);
-            videoViewer.motionImages[i4] = videoApi().loadImages([motionUrls[i4]])[0];
-            if (videoApi() && typeof videoApi().setMotionImages === 'function') videoApi().setMotionImages(videoViewer.motionImages);
+            var mArr = mp === 1 ? videoViewer.motionImages : videoViewer.motion2Images;
+            if (!Array.isArray(mArr)) mArr = [];
+            while (mArr.length < p.scenes.length) mArr.push(null);
+            mArr[i4] = videoApi().loadImages([mUrls[i4]])[0];
+            if (mp === 1) videoViewer.motionImages = mArr; else videoViewer.motion2Images = mArr;
+            if (videoApi() && typeof videoApi().setMotionImages === 'function') videoApi().setMotionImages(videoViewer.motionImages || []);
+            if (videoApi() && typeof videoApi().setMotionImages2 === 'function') videoApi().setMotionImages2(videoViewer.motion2Images || []);
             paintVideoPoster();
             renderVideoScenes();
           }
-        } catch (eImg4) { /* scène sans 2e plan : le 1er reste en place */ }
+        } catch (eImg4) { /* plan manquant : le plan precedent reste en place */ }
       }
     }
     videoImgsBusy = false;
@@ -6489,6 +6523,8 @@
     videoViewer.images = V ? V.loadImages(urls) : [];
     videoViewer.motionImages = V ? V.loadImages(motionCache[id] || (motionCache[id] = seedMotionUrls(p))) : [];
     if (V && typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages);
+    videoViewer.motion2Images = V ? V.loadImages(motion2Cache[id] || (motion2Cache[id] = seedMotion2Urls(p))) : [];
+    if (V && typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images);
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
     if (videoImgsOn && !videoImgsBusy) {
       var missKick = false;
@@ -6527,8 +6563,9 @@
     var urls = videoCache[p.id] || [];
     var html = '';
     for (var i = 0; i < p.scenes.length; i++) {
-      var motionUrls2 = motionCache[p.id] || [];
-      var has = urls[i] ? (motionUrls2[i] ? '🎞️ scène animée' : '✅ image prête') : (videoImgsOn ? '🎨 image en attente' : '🖼️ fond coloré');
+      var mUrlsA = motionCache[p.id] || [];
+      var mUrlsB = motion2Cache[p.id] || [];
+      var has = urls[i] ? ((mUrlsA[i] || mUrlsB[i]) ? '🎞️ scène animée' : '✅ image prête') : (videoImgsOn ? '🎨 image en attente' : '🖼️ fond coloré');
       html += '<div class="video-scene"><div class="video-scene-head"><span class="video-scene-num">Scène ' + (i + 1) + '</span><span class="video-scene-img">' + has + '</span>' +
         (urls[i] ? '' : '<button class="chip video-scene-regen" type="button" data-vact="regen-img" data-scene="' + i + '" aria-label="Régénérer l image de cette scène">🎨</button>') + '</div>' +
         '<div class="video-scene-text">' + H.escapeHtml(p.scenes[i].text) + '</div>' +
@@ -6544,6 +6581,7 @@
     if (!V || !canvas || !p || videoViewer.playing) return;
     var ctx = canvas.getContext('2d');
     if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
+    if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     V.drawFrame(ctx, p, 1, videoViewer.images);
   }
 
@@ -6770,6 +6808,7 @@
     }
     playSoundtrack(p);
     if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
+    if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
       onScene: function (i) { speakVideoScene(i); highlightVideoScene(i); },
       onDone: function () { videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); videoWakeSync(); }
@@ -6794,6 +6833,8 @@
       if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.images, 6000);
       if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
       if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motionImages, 3000);
+      if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
+      if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motion2Images, 2000);
       var audioTrack = null;
       var srcNode = null;
       var sndNode = null;
@@ -6905,6 +6946,7 @@
     saveVideos(next);
     delete videoCache[id];
     delete motionCache[id];
+    delete motion2Cache[id];
     if (videoViewer.project && videoViewer.project.id === id) {
       stopVideoPlay();
       videoViewer.project = null;
@@ -6978,6 +7020,8 @@
     for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);
     motionCache[project.id] = [];
     for (var c2 = 0; c2 < scenes.length; c2++) motionCache[project.id].push(null);
+    motion2Cache[project.id] = [];
+    for (var c3 = 0; c3 < scenes.length; c3++) motion2Cache[project.id].push(null);
     renderVideosList();
     openVideoViewer(project.id);
     buzz(8);
