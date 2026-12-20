@@ -65,6 +65,7 @@
     </div>
   </main>
   <script src="js/imagegen.js"></script>
+  <script src="js/video-voice.js"></script>
   <script src="js/prototype-video.js"></script>
   <script>
     (function () {
@@ -143,6 +144,22 @@
               systemVoice(scene.say);
             }
           };
+        } else if (window.PrismVideoVoice && typeof window.PrismVideoVoice.buildGoogleUrl === 'function') {
+          var googleAudio = new Audio(window.PrismVideoVoice.buildGoogleUrl(scene.say, { lang: 'fr', speed: 1.06, pitch: 0.94 }));
+          currentAudio = googleAudio;
+          googleAudio.onended = function () { if (currentAudio === googleAudio) currentAudio = null; };
+          googleAudio.onerror = function () {
+            if (currentAudio === googleAudio) {
+              currentAudio = null;
+              systemVoice(scene.say);
+            }
+          };
+          googleAudio.play().catch(function () {
+            if (currentAudio === googleAudio) {
+              currentAudio = null;
+              systemVoice(scene.say);
+            }
+          });
         } else {
           systemVoice(scene.say);
         }
@@ -186,6 +203,35 @@
         restartBtn.disabled = false;
         setStatus('Génération terminée. Lance la lecture pour voir le prototype.');
       }
+      async function fetchPrototypeVoice(index) {
+        var scene = api.SCENES[index];
+        if (window.PrismVideoVoice && typeof window.PrismVideoVoice.fetchGoogleAudio === 'function') {
+          var googleBlob = await window.PrismVideoVoice.fetchGoogleAudio(scene.say, {
+            lang: 'fr',
+            speed: 1.06,
+            pitch: 0.94,
+            minSize: 1200,
+            timeoutMs: 30000
+          });
+          if (googleBlob) return googleBlob;
+        }
+        var controller = new AbortController();
+        var timer = setTimeout(function () { controller.abort(); }, 25000);
+        try {
+          var response = await fetch('https://text.pollinations.ai/openai', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: scene.say }], voice: 'onyx' })
+          });
+          if (!response.ok) return null;
+          var blob = await response.blob();
+          return blob.size >= 1000 ? blob : null;
+        } catch (error) {
+          return null;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
       async function generateVoice() {
         if (generatingVoice) return;
         generatingVoice = true;
@@ -195,29 +241,15 @@
         }
         voiceUrls = [];
         voiceBtn.disabled = true;
-        setStatus('Génération de la voix IA unique…');
+        setStatus('Génération de la voix Google TTS…');
         for (var i = 0; i < api.SCENES.length; i++) {
-          var controller = new AbortController();
-          var timer = setTimeout(function () { controller.abort(); }, 25000);
-          try {
-            var response = await fetch('https://text.pollinations.ai/openai', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: api.SCENES[i].say }], voice: 'onyx' })
-            });
-            if (!response.ok) throw new Error('voice-http');
-            var blob = await response.blob();
-            if (!blob.size || blob.size < 1000) throw new Error('voice-empty');
-            voiceUrls[i] = URL.createObjectURL(blob);
-          } catch (error) {
-            setStatus('Voix IA indisponible pour la scène ' + (i + 1) + '. Le repli système reste actif.');
-          } finally {
-            clearTimeout(timer);
-          }
+          var blob = await fetchPrototypeVoice(i);
+          if (blob) voiceUrls[i] = URL.createObjectURL(blob);
+          else setStatus('Voix indisponible pour la scène ' + (i + 1) + '. Le repli reste actif.');
         }
         generatingVoice = false;
         voiceBtn.disabled = false;
-        setStatus('Voix IA préparée lorsque disponible. Tu peux lancer la lecture.');
+        setStatus('Voix préparée lorsque disponible. Tu peux lancer la lecture.');
       }
       player = api.createPlayer(canvas, {
         images: images,

@@ -199,16 +199,43 @@
     };
   }
 
+  var REPEAT_VARIANTS = [
+    { text: 'La *preuve* est là', say: 'Un détail concret confirme le soupçon.', action: 'examine une preuve nouvelle' },
+    { text: 'L’*obstacle* devient réel', say: 'Le chemin se complique davantage.', action: 'recule devant un obstacle plus dangereux' },
+    { text: 'La *tension* monte d’un cran', say: 'Chaque seconde compte davantage.', action: 'accélère pour comprendre' },
+    { text: 'Le *mensonge* est révélé', say: 'Une version des faits ne tient pas.', action: 'découvre une contradiction' },
+    { text: 'Le *choix* devient urgent', say: 'Il ne reste plus de temps pour hésiter.', action: 'choisit une issue difficile' },
+    { text: 'La *révélation* change tout', say: 'La vérité oblige à agir.', action: 'affronte la vérité' },
+    { text: 'L’*indice* devient une alerte', say: 'Un signe supplémentaire confirme le danger.', action: 'réagit à une alerte nouvelle' },
+    { text: 'Le *secret* se rapproche', say: 'La vérité est maintenant à portée de main.', action: 'poursuit le secret' },
+    { text: 'Le *temps* manque', say: 'Il faut décider immédiatement.', action: 'agit contre la montre' },
+    { text: 'Le *risque* augmente', say: 'Chaque choix a un prix.', action: 'accepte un risque plus grand' },
+    { text: 'La *vérité* se rapproche', say: 'Un dernier indice change la donne.', action: 'découvre le dernier indice' },
+    { text: 'Le *climax* arrive', say: 'Tout va basculer dans les prochaines secondes.', action: 'affronte le climax' }
+  ];
+  function variantForBeat(beat, occurrence) {
+    var variant = REPEAT_VARIANTS[(occurrence - 1) % REPEAT_VARIANTS.length];
+    return { text: variant.text, say: variant.say, beat: beat.beat, emotion: beat.emotion, action: variant.action };
+  }
   function fallbackScenes(options) {
     options = options || {};
     var continuity = options.continuity || createContinuity(options);
     var total = targetScenes(options.seconds);
     var scenes = [];
+    var usedBeats = {};
+    var repeatCount = 0;
     for (var i = 0; i < total; i++) {
       var beat = beatAt(i, total, continuity.style, !!options.isSuite);
       if (i === 0 && !options.isSuite) {
         beat = hookFor(continuity.topic, continuity.style);
       }
+      var beatKey = beat.beat || ('scene-' + i);
+      var occurrence = usedBeats[beatKey] || 0;
+      if (occurrence > 0) {
+        repeatCount++;
+        beat = variantForBeat(beat, repeatCount);
+      }
+      usedBeats[beatKey] = occurrence + 1;
       scenes.push(makeScene(beat, continuity));
     }
     return scenes;
