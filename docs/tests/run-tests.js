@@ -4022,6 +4022,88 @@ test('v212 : chaque héros Shadow Fight joue une action animée sans sprite', ()
   }
 });
 
+test('v212 : les sous-titres SRT suivent les scènes et les dialogues', () => {
+  const VE = require(path.join(__dirname, '..', 'js', 'video-export.js'));
+  const project = {
+    sceneDurations: [1000, 2000],
+    scenes: [
+      { say: 'Hook', dialogue: [{ text: 'Première réplique' }, { text: 'Deuxième réplique avec plus de mots' }] },
+      { say: 'Fin de l histoire' }
+    ]
+  };
+  const cues = VE.subtitleCues(project);
+  assert.strictEqual(cues.length, 3);
+  assert.strictEqual(cues[0].start, 0);
+  assert.strictEqual(cues[1].start, cues[0].end);
+  assert.strictEqual(cues[2].start, 1000);
+  assert.strictEqual(cues[2].end, 3000);
+  assert.strictEqual(VE.timecode(3661001), '01:01:01,001');
+  const srt = VE.srt(project);
+  assert.ok(srt.includes('00:00:00,000 -->'));
+  assert.ok(srt.includes('3\n00:00:01,000 --> 00:00:03,000\nFin de l histoire'));
+  assert.ok(!srt.includes('*'));
+  const VS = require(path.join(__dirname, '..', 'js', 'video-story.js'));
+  const V = require(path.join(__dirname, '..', 'js', 'videos.js'));
+  const story = VS.localStory({ topic: 'Synchronisation', style: 'histoire', seconds: 15, hero: 'akira' });
+  const timedProject = { hero: 'akira', cast: story.cast, sceneDurations: [4000], scenes: [story.scenes[0]] };
+  const timing = V.dialogueTiming(timedProject, story.scenes[0], 0, 4000);
+  const timedCues = VE.subtitleCues(timedProject);
+  assert.deepStrictEqual(timedCues.map((cue) => cue.start), timing.starts);
+  assert.strictEqual(timedCues[timedCues.length - 1].end, 4000);
+});
+
+test('v212 : le kit CapCut est complet et le ZIP accepte les fichiers binaires', () => {
+  const VE = require(path.join(__dirname, '..', 'js', 'video-export.js'));
+  const Z = require(path.join(__dirname, '..', 'js', 'zip.js'));
+  const project = {
+    title: 'Le secret du club',
+    titleOptions: ['Le secret du club', 'Le club cache quelque chose'],
+    caption: 'Tu tranches ?',
+    hashtags: ['#capcut', '#fyp'],
+    scenes: [{ text: 'HOOK *MAINTENANT*' }]
+  };
+  const kit = VE.publicationText(project);
+  assert.ok(kit.includes('TITRE PRINCIPAL : Le secret du club'));
+  assert.ok(kit.includes('TEXTE DE COUVERTURE : HOOK MAINTENANT'));
+  assert.ok(kit.includes('#capcut #fyp'));
+  assert.ok(kit.includes('commentaire'));
+  assert.strictEqual(VE.fileBase('Le secret du club'), 'le-secret-du-club');
+  assert.ok(VE.capcutGuide('webm').includes('WebM'));
+  assert.ok(VE.capcutGuide('mp4').includes('MP4'));
+  const zipped = Z.zip({ 'video.mp4': new Uint8Array([0, 1, 2, 255]), 'subtitles.srt': '1\n00:00:00,000 --> 00:00:01,000\nTest' });
+  assert.ok(zipped instanceof Uint8Array);
+  assert.ok(Buffer.from(zipped).includes(Buffer.from([0, 1, 2, 255])));
+});
+
+test('v212 : le bouton CapCut, le module et le cache sont branchés', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const vid = fs.readFileSync(path.join(__dirname, '..', 'js', 'videos.js'), 'utf8');
+  const VS = require(path.join(__dirname, '..', 'js', 'video-story.js'));
+  assert.ok(app.includes('exportCapcutProject') && app.includes('downloadCapcutPackage'));
+  assert.ok(app.includes('export-capcut') && app.includes('preferMp4: capcut'));
+  assert.ok(html.includes('js/video-export.js?v=212') && sw.includes('./js/video-export.js?v=212'));
+  assert.ok(html.includes('?v=212') && html.includes('>v212</span>') && sw.includes('prism-ai-v212'));
+  assert.ok(vid.includes("pickMime(opts.preferMp4 ? 'mp4' : '')"));
+  assert.ok(VS.hashtags('Le secret du club', 'histoire').includes('#capcut'));
+});
+
+test('v212 : l export CapCut préfère le MP4 avec un secours WebM', () => {
+  const V = require(path.join(__dirname, '..', 'js', 'videos.js'));
+  const previous = global.MediaRecorder;
+  try {
+    global.MediaRecorder = { isTypeSupported: (type) => type.indexOf('mp4') !== -1 };
+    assert.ok(V.pickMime('mp4').indexOf('video/mp4') === 0);
+    global.MediaRecorder = { isTypeSupported: (type) => type.indexOf('mp4') === -1 && type.indexOf('webm') !== -1 };
+    assert.ok(V.pickMime('mp4').indexOf('video/webm') === 0);
+  } finally {
+    if (previous) global.MediaRecorder = previous;
+    else delete global.MediaRecorder;
+  }
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

@@ -24,6 +24,7 @@
 - Graines de génération stables, légendes avec appel à l’action et hashtags pertinents pour faciliter le partage.
 - Hook de 1,8 s, durée totale respectée et transitions animées synchronisées avec la narration.
 - Profils de voix narrateur, héros, mystère et science, avec audios de scène synchronisés à l’aperçu et à l’export.
+- Export CapCut en un ZIP : vidéo MP4 ou WebM, sous-titres SRT, couverture PNG, titres, légende, hashtags et guide d’import.
 - Héros fruits convertis en personnages humanoïdes, avec leurs couleurs et leurs feuilles caractéristiques.
 
 ### Confort & personnalisation

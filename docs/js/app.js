@@ -16,6 +16,7 @@
   var SL = window.PrismSlides;
   var I = window.PrismImage;
   var VS = window.PrismVideoStory;
+  var VE = window.PrismVideoExport;
 
   if (!P || !H || !S || !M || !R || !A || !L || !F) {
     document.addEventListener('DOMContentLoaded', function () {
@@ -6935,7 +6936,8 @@
     }
     html += '</div><div class="video-kit-label">Légende</div><div class="video-caption">' + H.escapeHtml(p.caption || '') + '</div>';
     html += '<div class="video-kit-label">Hashtags</div><div class="video-tags">' + H.escapeHtml((p.hashtags || []).join(' ')) + '</div>';
-    html += '<div class="video-kit-checklist">✅ Hook 2 s · ✓ Sous-titres karaoké · ✓ Appel à l’action · ✓ Hashtags pertinents</div>';
+    html += '<div class="video-kit-checklist">✅ Hook 2 s · ✓ Sous-titres karaoké · ✓ Appel à l’action · ✓ Hashtags pertinents · ✓ Export CapCut</div>';
+    html += '<div class="video-capcut-guide"><strong>CapCut en un téléchargement :</strong> vidéo + sous-titres SRT + couverture + kit de publication. Ouvre le guide inclus dans le ZIP.</div>';
     html += '<div class="video-kit-actions"><button class="chip" type="button" data-vact="copy">📋 Copier le kit</button><button class="chip" type="button" data-vact="copy-tags"># Copier les hashtags</button></div></div>';
     return html;
   }
@@ -6948,6 +6950,7 @@
       '<div class="video-stage"><canvas id="video-canvas" width="720" height="1280" role="img" aria-label="Aperçu de la vidéo"></canvas></div>' +
       '<div class="fiche-card-actions">' +
       '<button class="chip" type="button" data-vact="play" id="btn-video-play">▶️ Aperçu</button>' +
+      '<button class="btn-primary video-capcut-export" type="button" data-vact="export-capcut">🎬 Exporter pour CapCut</button>' +
       '<button class="chip" type="button" data-vact="export">⬇️ Enregistrer / Partager</button>' +
       '<button class="chip" type="button" data-vact="next-part">➡️ Partie suivante</button>' +
       '<button class="chip" type="button" data-vact="copy">📋 Légende + hashtags</button>' +
@@ -7631,7 +7634,9 @@
     });
   }
 
-  async function exportVideoProject() {
+  async function exportVideoProject(options) {
+    options = options || {};
+    var capcut = options.capcut === true;
     var V = videoApi();
     var p = videoViewer.project;
     if (!V || !p) return;
@@ -7735,6 +7740,7 @@
       }
       var blob = await V.record(canvas, p, videoViewer.images, {
         audioTrack: audioTrack,
+        preferMp4: capcut,
         onStart: function () {
           if (srcNode) { try { srcNode.start(0); } catch (eAud) {} }
           for (var narrStart = 0; narrStart < narrSceneNodes.length; narrStart++) {
@@ -7745,6 +7751,13 @@
         onProgress: function (pc) { if (status) status.textContent = '🎬 Enregistrement… ' + pc + '%'; }
       });
       var ext = (blob.type && blob.type.indexOf('mp4') !== -1) ? 'mp4' : 'webm';
+      if (capcut) {
+        await downloadCapcutPackage(p, blob, slug, canvas, V);
+        videoViewer.exporting = false;
+        videoWakeSync();
+        if (status) status.classList.add('hidden');
+        return;
+      }
       var file = null;
       try { file = new File([blob], 'prism-' + slug + '.' + ext, { type: blob.type || 'video/webm' }); } catch (eFile) { file = null; }
       var shared = false;
@@ -7753,7 +7766,7 @@
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], title: p.title || 'Ma vidéo Prism' });
             shared = true;
-            toast('📤 Vidéo partagée ! Publie-la sur TikTok.');
+            toast('📤 Vidéo partagée ! Publie-la sur TikTok, Shorts ou CapCut.');
           }
         } catch (eShare) { shared = false; }
       }
@@ -7766,7 +7779,7 @@
         a.click();
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 8000);
-        toast('🎬 Vidéo enregistrée ! Importe-la dans TikTok.');
+        toast('🎬 Vidéo enregistrée ! Importe-la dans CapCut, TikTok ou Shorts.');
       }
     } catch (eExp) {
       toast('⚠️ Export impossible sur ce navigateur — essaie depuis Chrome.');
@@ -7776,7 +7789,63 @@
     if (status) status.classList.add('hidden');
   }
 
+  function downloadVideoBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 8000);
+  }
+
+  function videoBlobBytes(blob) {
+    if (blob && typeof blob.arrayBuffer === 'function') {
+      return blob.arrayBuffer().then(function (buffer) { return new Uint8Array(buffer); });
+    }
+    return new Promise(function (resolve, reject) {
+      try {
+        var reader = new FileReader();
+        reader.onload = function () { resolve(new Uint8Array(reader.result)); };
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(blob);
+      } catch (eReader) { reject(eReader); }
+    });
+  }
+
+  async function downloadCapcutPackage(p, blob, slug, canvas, V) {
+    var ext = blob.type && blob.type.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+    if (!VE || !window.PrismZip) {
+      downloadVideoBlob(blob, 'prism-' + slug + '.' + ext);
+      toast('🎬 Vidéo enregistrée. Recharge Prism pour obtenir le paquet CapCut complet.');
+      return;
+    }
+    var base = VE.fileBase(p.title || p.topic) || slug;
+    var files = {};
+    files[base + '.' + ext] = await videoBlobBytes(blob);
+    files['subtitles.srt'] = VE.srt(p);
+    files['publication.txt'] = VE.publicationText(p);
+    files['LISEZ-MOI-CapCut.txt'] = VE.capcutGuide(ext);
+    var cover = await new Promise(function (resolve) {
+      try {
+        V.drawFrame(canvas.getContext('2d'), p, 1, videoViewer.images);
+        if (typeof canvas.toBlob === 'function') canvas.toBlob(resolve, 'image/png');
+        else resolve(null);
+      } catch (eCover) { resolve(null); }
+    });
+    if (cover) files['cover.png'] = await videoBlobBytes(cover);
+    var zipped = window.PrismZip.zip(files);
+    downloadVideoBlob(new Blob([zipped], { type: 'application/zip' }), base + '-capcut.zip');
+    toast(ext === 'mp4' ? '📦 Paquet CapCut MP4 téléchargé : vidéo, SRT, couverture et kit.' : '📦 Paquet CapCut WebM téléchargé. Lis le guide pour convertir en MP4 si nécessaire.');
+  }
+
+  function exportCapcutProject() {
+    return exportVideoProject({ capcut: true });
+  }
+
   function videoPublishText(p) {
+    if (VE && typeof VE.publicationText === 'function') return VE.publicationText(p);
     var options = videoTitleOptionsOf(p).slice();
     if (p.title && options.indexOf(p.title) === -1) options.unshift(p.title);
     var lines = ['TITRES :'];
@@ -7970,6 +8039,7 @@
         else if (act === 'del') { deleteVideo(id); }
         else if (act === 'play') { playVideoProject(); }
         else if (act === 'export') { exportVideoProject(); }
+        else if (act === 'export-capcut') { exportCapcutProject(); }
         else if (act === 'next-part') { continueVideoSeries(id); }
         else if (act === 'use-title') { useVideoTitle(parseInt(btn.getAttribute('data-title-index'), 10)); }
         else if (act === 'copy-tags') { copyVideoTags(); }

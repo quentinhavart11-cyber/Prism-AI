@@ -27,6 +27,7 @@ var SHELL = [
   './js/zip.js?v=212',
   './js/video-voice.js?v=212',
   './js/video-story.js?v=212',
+  './js/video-export.js?v=212',
   './js/videos.js?v=212',
   './js/app.js?v=212',
   './manifest.webmanifest',
