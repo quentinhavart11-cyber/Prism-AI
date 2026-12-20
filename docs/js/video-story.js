@@ -368,6 +368,7 @@
       plan: vocabulary.plan,
       truth: vocabulary.truth
     };
+    var choreography = ['danse en duo avec émotion', 'court en chorégraphie', 'tourne en danse', 'frappe une pose de danse', 'danse avec passion'];
     var scenes = [];
     for (var i = 0; i < indices.length; i++) {
       var source = arc[indices[i]];
@@ -385,6 +386,7 @@
         beat.text = limitWords(beat.text.replace(/\*/g, ''), 7);
       }
       if (beat.beat === 'hook' && ['histoire', 'frisson', 'serial'].indexOf(continuity.style) !== -1) beat.action = 'court après la vérité';
+      if (continuity.art === 'salade2fruit') beat.action = choreography[i % choreography.length];
       beat.say = limitWords(beat.say, 20);
       beat.hero = limitWords(beat.hero, 10);
       beat.companion = limitWords(beat.companion, 10);

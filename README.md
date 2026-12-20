@@ -27,6 +27,7 @@
 - Profils de voix narrateur, héros, mystère et science, avec audios de scène synchronisés à l’aperçu et à l’export.
 - Export CapCut en un ZIP : vidéo MP4 ou WebM, sous-titres SRT, couverture PNG, titres, légende, hashtags et guide d’import.
 - Héros fruits convertis en personnages humanoïdes, avec leurs couleurs et leurs feuilles caractéristiques.
+- Preset **Salade2fruit** : décors de danse cinématographiques, sprites humanoïdes adultes et chorégraphie, avec fallback natif si les images IA sont indisponibles.
 
 ### Confort & personnalisation
 - **4 thèmes** : 🔥 Braise, 🌊 Océan, 🌲 Forêt, 🌸 Rose
