@@ -12,6 +12,16 @@
   var HEIGHT = 1280;
   var SCENE_MS = 4200;
   var FADE_MS = 240;
+  var TRANS_MS = 380;
+  /* Mouvements de camera façon Kling / Veo / Runway : un plan different par scene. */
+  var CAM_MOVES = [
+    { from: 1.0, to: 1.12, dx: 0, dy: 0 },
+    { from: 1.12, to: 1.12, dx: -26, dy: 0 },
+    { from: 1.12, to: 1.0, dx: 0, dy: 0 },
+    { from: 1.12, to: 1.12, dx: 26, dy: 0 },
+    { from: 1.12, to: 1.12, dx: 0, dy: -26 },
+    { from: 1.08, to: 1.16, dx: -18, dy: -18 }
+  ];
   var HL_COLOR = '#ffd60a';
   var PALETTE = ['#1c2430', '#1f4e79', '#23423a', '#40243a', '#3b3a36', '#5b3a2e'];
   var FONT_STACK = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -67,14 +77,69 @@
     return lines;
   }
 
-  function drawCover(ctx, img, zoom) {
+  function easeInOut(x) {
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+  function camMove(si) {
+    return CAM_MOVES[((si % CAM_MOVES.length) + CAM_MOVES.length) % CAM_MOVES.length];
+  }
+  function drawCoverMove(ctx, img, move, prog) {
     var iw = img.naturalWidth || img.width;
     var ih = img.naturalHeight || img.height;
     if (!iw || !ih) return;
-    var sc = Math.max(WIDTH / iw, HEIGHT / ih) * (zoom || 1);
+    var e = easeInOut(Math.max(0, Math.min(1, prog)));
+    var zoom = move ? (move.from + (move.to - move.from) * e) : 1;
+    var sc = Math.max(WIDTH / iw, HEIGHT / ih) * Math.max(1, zoom);
     var dw = iw * sc;
     var dh = ih * sc;
-    ctx.drawImage(img, (WIDTH - dw) / 2, (HEIGHT - dh) / 2, dw, dh);
+    var ox = (WIDTH - dw) / 2 + (move ? move.dx * e : 0);
+    var oy = (HEIGHT - dh) / 2 + (move ? move.dy * e : 0);
+    ctx.drawImage(img, ox, oy, dw, dh);
+  }
+
+  /* Etalonnage cinema : ombres froides en haut, tons chauds en bas. */
+  function drawGrade(ctx) {
+    var g = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    g.addColorStop(0, 'rgba(24, 46, 82, 0.10)');
+    g.addColorStop(0.55, 'rgba(0, 0, 0, 0)');
+    g.addColorStop(1, 'rgba(96, 48, 16, 0.10)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  }
+
+  /* Grain de film leger, anime image par image. */
+  var grainCanvas = null;
+  function getGrain() {
+    if (grainCanvas || typeof document === 'undefined') return grainCanvas;
+    try {
+      var c = document.createElement('canvas');
+      c.width = 160;
+      c.height = 160;
+      var g = c.getContext('2d');
+      var im = g.createImageData(160, 160);
+      for (var i = 0; i < im.data.length; i += 4) {
+        var v = 120 + Math.floor(Math.random() * 135);
+        im.data[i] = v;
+        im.data[i + 1] = v;
+        im.data[i + 2] = v;
+        im.data[i + 3] = 26;
+      }
+      g.putImageData(im, 0, 0);
+      grainCanvas = c;
+    } catch (eGrain) { grainCanvas = null; }
+    return grainCanvas;
+  }
+  function drawGrain(ctx, tMs) {
+    var c = getGrain();
+    if (!c) return;
+    ctx.save();
+    ctx.globalAlpha = 0.05;
+    var ox = (Math.floor(tMs / 66) * 53) % 160;
+    var oy = (Math.floor(tMs / 47) * 31) % 160;
+    for (var x = -ox; x < WIDTH; x += 160) {
+      for (var y = -oy; y < HEIGHT; y += 160) ctx.drawImage(c, x, y);
+    }
+    ctx.restore();
   }
 
   function drawProgress(ctx, project, si, prog) {
@@ -166,12 +231,17 @@
       }
       var x = WIDTH / 2 - total / 2;
       var y = startY + li * lineH;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 4;
       for (var wi = 0; wi < line.length; wi++) {
         ctx.strokeText(line[wi].w, x, y);
         ctx.fillStyle = line[wi].hl ? HL_COLOR : '#ffffff';
         ctx.fillText(line[wi].w, x, y);
         x += widths[wi] + spaceW;
       }
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
     }
     ctx.restore();
   }
@@ -237,8 +307,10 @@
         ctx.fillStyle = 'rgba(0,0,0,0.4)';
         ctx.strokeStyle = 'rgba(0,0,0,0.88)';
         ctx.strokeText(page[wordIdx], x, y);
+        if (active) { ctx.shadowColor = 'rgba(255, 214, 10, 0.55)'; ctx.shadowBlur = 14; }
         ctx.fillStyle = active ? HL_COLOR : '#ffffff';
         ctx.fillText(page[wordIdx], x, y);
+        ctx.shadowBlur = 0;
         x += widths[k] + spaceW;
         globalIdx++;
       }
@@ -257,22 +329,33 @@
     var inScene = t - si * SCENE_MS;
     var prog = Math.min(1, inScene / SCENE_MS);
 
-    ctx.fillStyle = PALETTE[si % PALETTE.length];
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
     var img = images && images[si];
-    if (img && img.complete && img.naturalWidth > 8) {
-      drawCover(ctx, img, 1 + 0.09 * prog);
+    var inTrans = si > 0 && inScene < TRANS_MS;
+    if (inTrans) {
+      var prevImg = images ? images[si - 1] : null;
+      if (prevImg && prevImg.complete && prevImg.naturalWidth > 8) drawCoverMove(ctx, prevImg, camMove(si - 1), 1);
+      else { ctx.fillStyle = PALETTE[(si - 1) % PALETTE.length]; ctx.fillRect(0, 0, WIDTH, HEIGHT); }
+      ctx.globalAlpha = Math.min(1, inScene / TRANS_MS);
     }
+    if (img && img.complete && img.naturalWidth > 8) {
+      drawCoverMove(ctx, img, camMove(si), inScene / SCENE_MS);
+    } else {
+      ctx.fillStyle = PALETTE[si % PALETTE.length];
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    }
+    ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(10, 14, 22, 0.22)';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    drawGrade(ctx);
     drawVignette(ctx);
+    drawGrain(ctx, t);
 
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);
     drawBigText(ctx, s.text, inScene);
     drawSubtitles(ctx, s.say, inScene, SCENE_MS);
 
-    if (inScene < FADE_MS) {
+    if (si === 0 && inScene < FADE_MS) {
       ctx.fillStyle = 'rgba(0,0,0,' + (1 - inScene / FADE_MS).toFixed(3) + ')';
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
     }
