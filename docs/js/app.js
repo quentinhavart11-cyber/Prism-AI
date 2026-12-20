@@ -6503,13 +6503,49 @@
 
   function buildVideoSpritePrompt(p, poseIdx) {
     var hero = videoCharacterOf(p);
-    var base = 'Rendu 3D anim\u00e9 de qualit\u00e9 cin\u00e9ma, style Pixar et DreamWorks, grosse t\u00eate cartoon, tr\u00e8s grands yeux expressifs brillants, couleurs vives, personnage ENTIER en pied bien centr\u00e9, pieds bien visibles, de face, sans d\u00e9cor, sans autres personnages, sans texte, FOND VERT UNI type \u00e9cran vert chroma key, lumi\u00e8re uniforme.';
+    var base = 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, lumiere uniforme.';
     var poses = [
       'Pose neutre : debout, bras le long du corps, expression calme, bouche ferm\u00e9e.',
       'Pose de dialogue : bouche GRANDE OUVERTE en train de parler, expression vivante, un bras l\u00e9g\u00e8rement lev\u00e9.',
       'Pose de surprise : yeux tr\u00e8s \u00e9carquill\u00e9s, bouche ouverte en O, les deux bras lev\u00e9s vers le haut.'
     ];
     return hero + '. ' + base + ' ' + poses[poseIdx % 3];
+  }
+
+  /* Poses du personnage generees EN PREMIER : le vrai heros IA apparait des les premieres secondes. */
+  async function generateVideoSprites(id, status) {
+    var p = videoById(id);
+    if (!p) return;
+    var spriteUrls = spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p));
+    var sTodo = [];
+    for (var sp = 0; sp < 3; sp++) { if (!spriteUrls[sp]) sTodo.push(sp); }
+    if (!sTodo.length) return;
+    if (status) { status.classList.remove('hidden'); status.textContent = '\ud83c\udfad Poses du personnage \u2014 0/' + sTodo.length + '\u2026'; }
+    var sDone = 0;
+    for (var sp2 = 0; sp2 < sTodo.length; sp2++) {
+      var spIdx = sTodo[sp2];
+      var resS = null;
+      try {
+        resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
+      } catch (eS) { /* nouvelle tentative en mode rapide */ }
+      if (!resS) {
+        try { resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, model: 'turbo' }); } catch (eS2) { /* pose manquante : le personnage dessine prend le relais */ }
+      }
+      if (!resS) continue;
+      spriteUrls[spIdx] = resS.objectUrl || resS.url;
+      persistVideoSprite(id, resS.url, spIdx);
+      sDone++;
+      if (videoViewer.project && videoViewer.project.id === id) {
+        var sArr = videoViewer.spriteImages;
+        if (!Array.isArray(sArr)) sArr = [];
+        while (sArr.length < 3) sArr.push(null);
+        sArr[spIdx] = videoApi().loadImages([spriteUrls[spIdx]])[0];
+        videoViewer.spriteImages = sArr;
+        if (videoApi() && typeof videoApi().setCharacterSprites === 'function') videoApi().setCharacterSprites(videoViewer.spriteImages);
+        paintVideoPoster();
+      }
+      if (status) status.textContent = '\ud83c\udfad Poses du personnage \u2014 ' + sDone + '/' + sTodo.length + '\u2026';
+    }
   }
 
   async function generateVideoImages(id) {
@@ -6521,6 +6557,8 @@
     videoWakeSync();
     var status = $('video-status');
     var urls = videoCache[id] || (videoCache[id] = seedVideoUrls(p));
+    /* le personnage d abord : c est lui qui donne le ton de la video */
+    await generateVideoSprites(id, status);
     var missing = [];
     for (var i = 0; i < p.scenes.length; i++) { if (!urls[i]) missing.push(i); }
     var done = 0;
@@ -6603,32 +6641,6 @@
             renderVideoScenes();
           }
         } catch (eImg4) { /* plan manquant : le plan precedent reste en place */ }
-      }
-    }
-    var spriteUrls = spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p));
-    var sTodo = [];
-    for (var sp = 0; sp < 3; sp++) { if (!spriteUrls[sp]) sTodo.push(sp); }
-    if (sTodo.length) {
-      if (status) { status.classList.remove('hidden'); status.textContent = '\ud83c\udfad Poses du personnage \u2014 0/' + sTodo.length + '\u2026'; }
-      var sDone = 0;
-      for (var sp2 = 0; sp2 < sTodo.length; sp2++) {
-        var spIdx = sTodo[sp2];
-        try {
-          var resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
-          spriteUrls[spIdx] = resS.objectUrl || resS.url;
-          persistVideoSprite(id, resS.url, spIdx);
-          sDone++;
-          if (videoViewer.project && videoViewer.project.id === id) {
-            var sArr = videoViewer.spriteImages;
-            if (!Array.isArray(sArr)) sArr = [];
-            while (sArr.length < 3) sArr.push(null);
-            sArr[spIdx] = videoApi().loadImages([spriteUrls[spIdx]])[0];
-            videoViewer.spriteImages = sArr;
-            if (videoApi() && typeof videoApi().setCharacterSprites === 'function') videoApi().setCharacterSprites(videoViewer.spriteImages);
-            paintVideoPoster();
-          }
-          if (status) status.textContent = '\ud83c\udfad Poses du personnage \u2014 ' + sDone + '/' + sTodo.length + '\u2026';
-        } catch (eS) { /* pose manquante : le personnage dessin\u00e9 prend le relais */ }
       }
     }
     videoImgsBusy = false;
