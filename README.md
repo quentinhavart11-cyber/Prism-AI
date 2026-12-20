@@ -22,6 +22,7 @@
 - Arc narratif complet : hook immédiat, escalade, twist et cliffhanger, avec un repli local cohérent si le moteur IA est indisponible.
 - Bible de continuité commune : même héros, décor, accessoires, lumière et palette sur toutes les images, les poses et les parties suivantes.
 - Graines de génération stables, légendes avec appel à l’action et hashtags pertinents pour faciliter le partage.
+- Hook de 1,8 s, durée totale respectée et transitions animées synchronisées avec la narration.
 
 ### Confort & personnalisation
 - **4 thèmes** : 🔥 Braise, 🌊 Océan, 🌲 Forêt, 🌸 Rose

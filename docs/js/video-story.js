@@ -107,6 +107,17 @@
     return seconds === 15 ? 4 : (seconds === 60 ? 14 : 7);
   }
 
+  function sceneDurations(seconds) {
+    var count = targetScenes(seconds);
+    var total = Math.max(1000, (Number(seconds) || 30) * 1000);
+    var hook = Math.min(1800, Math.round(total * 0.12));
+    var remaining = total - hook;
+    var base = Math.floor(remaining / (count - 1));
+    var durations = [hook];
+    for (var i = 1; i < count; i++) durations.push(i === count - 1 ? remaining - base * (count - 2) : base);
+    return durations;
+  }
+
   function inferSetting(topic, style) {
     var t = norm(topic);
     if (has(t, ['ecole', 'classe', 'prof', 'eleve', 'cours'])) return 'une salle de classe au matin, tableau vert et bancs en bois';
@@ -247,6 +258,7 @@
       hero: options.hero || 'heros',
       setting: continuity.setting,
       scenes: scenes,
+      sceneDurations: sceneDurations(options.seconds),
       caption: caption(continuity.topic, continuity.style, continuity.title),
       hashtags: hashtags(continuity.topic, continuity.style),
       continuity: continuity,
@@ -291,6 +303,7 @@
 
   var api = {
     targetScenes: targetScenes,
+    sceneDurations: sceneDurations,
     inferSetting: inferSetting,
     createContinuity: createContinuity,
     fallbackScenes: fallbackScenes,
