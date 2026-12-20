@@ -2057,9 +2057,11 @@ function sceneEmotion(s) {
     return function stop() { stopped = true; };
   }
 
-  function pickMime() {
+  function pickMime(preferred) {
     if (typeof MediaRecorder === 'undefined') return '';
-    var cands = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    var cands = preferred === 'mp4'
+      ? ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+      : ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
     for (var i = 0; i < cands.length; i++) {
       try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (eM) { /* ignore */ }
     }
@@ -2077,7 +2079,7 @@ function sceneEmotion(s) {
         try { stream = canvas.captureStream(30); } catch (eCap2) { reject(eCap2); return; }
       }
       if (opts.audioTrack) { try { stream.addTrack(opts.audioTrack); } catch (eTrack) {} }
-      var mime = pickMime();
+      var mime = pickMime(opts.preferMp4 ? 'mp4' : '');
       var rec = null;
       try {
         rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 16000000 }) : new MediaRecorder(stream);

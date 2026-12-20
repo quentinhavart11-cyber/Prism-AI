@@ -49,6 +49,10 @@
     return strToBytes(str);
   }
 
+  function isBinary(value) {
+    return typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView && ArrayBuffer.isView(value);
+  }
+
   function u16(arr, pos, val) {
     arr[pos] = val & 0xFF;
     arr[pos + 1] = (val >>> 8) & 0xFF;
@@ -69,13 +73,13 @@
   }
 
   /*
-   * files : objet { nom: contenuString }. Noms vides ou non-string ignorés.
+   * files : objet { nom: contenuString ou tableau binaire }. Noms vides ou types ignorés.
    * Retour : Uint8Array (archive ZIP valide, méthode store).
    */
   function zip(files) {
     var names = [];
     for (var key in files) {
-      if (Object.prototype.hasOwnProperty.call(files, key) && typeof files[key] === 'string' && key) {
+      if (Object.prototype.hasOwnProperty.call(files, key) && (typeof files[key] === 'string' || isBinary(files[key])) && key) {
         names.push(key);
       }
     }
@@ -91,7 +95,7 @@
 
     for (var i = 0; i < names.length; i++) {
       var nameBytes = utf8ToBytes(names[i]);
-      var dataBytes = utf8ToBytes(files[names[i]]);
+      var dataBytes = typeof files[names[i]] === 'string' ? utf8ToBytes(files[names[i]]) : new Uint8Array(files[names[i]].buffer, files[names[i]].byteOffset, files[names[i]].byteLength);
       var crc = crc32(dataBytes);
 
       var local = new Uint8Array(30 + nameBytes.length + dataBytes.length);

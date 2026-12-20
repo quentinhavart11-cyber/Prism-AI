@@ -456,12 +456,12 @@
       science: 'Ce résultat change tout : '
     };
     var questions = {
-      histoire: 'Tu penses quoi ?',
-      top: 'Tu mets quel numéro en premier ?',
-      astuce: 'Tu vas tester ?',
-      mythe: 'Tu tranches ?',
-      frisson: 'Tu restes ou tu testes ?',
-      science: 'Tu es d’accord ?'
+      histoire: 'Tu penses quoi ? Commente !',
+      top: 'Tu mets quel numéro en premier ? Commente !',
+      astuce: 'Tu vas tester ? Dis-le en commentaire !',
+      mythe: 'Tu tranches ? Donne ton verdict !',
+      frisson: 'Tu restes ou tu testes ? Commente !',
+      science: 'Tu es d’accord ? Explique pourquoi !'
     };
     return clean((hooks[style] || hooks.histoire) + subject + ' 👀 ' + (questions[style] || questions.histoire), 200);
   }
@@ -470,24 +470,24 @@
     var subject = short(topic || title, 48) || 'cette histoire';
     var options = {
       histoire: [
-        '« ' + subject + ' » : la vérité qui bascule tout',
-        subject + ' : l’histoire que personne n’attendait',
-        'PARTIE 1 : ' + subject + ' — reste jusqu’au bout'
+        subject + ' : le moment où tout bascule',
+        '« ' + subject + ' » : ce que tu as manqué',
+        'Histoire : ' + subject + ' — reste pour la fin'
       ],
       top: [
-        'TOP 3 : ' + subject + ' — le n°1 va te choquer',
-        subject + ' : les 3 faits que tu ne connais pas',
-        'Ne rate pas le n°1 de ce top'
+        'TOP 3 : ' + subject + ' — ne rate pas le n°1',
+        subject + ' : 3 points à connaître',
+        'Le n°1 de ' + subject + ' va te surprendre'
       ],
       astuce: [
-        subject + ' : l’astuce que tout le monde rate',
-        'Teste cette astuce : ' + subject,
-        'Le secret de ' + subject + ' est enfin révélé'
+        subject + ' : l’astuce simple à tester',
+        'Essaie cette astuce : ' + subject,
+        subject + ' : le réglage qui change tout'
       ],
       mythe: [
         subject + ' : mythe ou réalité ?',
-        'Tout le monde se trompe sur ' + subject,
-        subject + ' : la vérité dérange'
+        'Vérifions ensemble : ' + subject,
+        subject + ' : ce qu’il faut vraiment savoir'
       ],
       frisson: [
         subject + ' : ne regarde pas la suite…',
@@ -495,9 +495,9 @@
         subject + ' — tu oserais rester ?'
       ],
       science: [
-        subject + ' : la découverte qui change tout',
-        subject + ' : ce que la science révèle',
-        'Mythe ou fait scientifique ? ' + subject
+        subject + ' : ce qu’il faut comprendre',
+        subject + ' : mythe ou fait scientifique ?',
+        'Science : ' + subject + ' expliqué simplement'
       ]
     };
     var source = options[style] || options.histoire;
@@ -525,6 +525,7 @@
     var words = norm(topic).split(/[^a-z0-9]+/).filter(function (word) { return word.length > 2 && !STOP_WORDS[word]; });
     for (var i = 0; i < words.length && tags.length < 2; i++) add(words[i]);
     add(STYLE_TAGS[style] || '#videos');
+    add('#capcut');
     add('#fyp');
     add('#pourtoi');
     if (Array.isArray(extra)) for (var j = 0; j < extra.length && tags.length < 7; j++) add(extra[j]);
