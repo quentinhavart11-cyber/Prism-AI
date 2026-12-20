@@ -3,6 +3,12 @@
 
   var GOOGLE_ENDPOINT = 'https://tts-api.netlify.app/';
   var DIRECT_GOOGLE_ENDPOINT = 'https://translate.google.com/translate_tts';
+  var POLLINATIONS_ENDPOINT = 'https://text.pollinations.ai/';
+  var POLLINATIONS_VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];
+
+  function pollinationsVoice(value) {
+    return POLLINATIONS_VOICES.indexOf(value) !== -1 ? value : 'nova';
+  }
 
   function numberInRange(value, fallback, min, max) {
     var number = Number(value);
@@ -22,6 +28,61 @@
     var value = String(text || '').trim().slice(0, 200);
     var lang = String(options.lang || 'fr');
     return DIRECT_GOOGLE_ENDPOINT + '?ie=UTF-8&client=tw-ob&tl=' + encodeURIComponent(lang) + '&q=' + encodeURIComponent(value);
+  }
+  function buildPollinationsAudioUrl(text, options) {
+    options = options || {};
+    var value = String(text || '').trim().slice(0, 700);
+    var voice = pollinationsVoice(options.voice);
+    return POLLINATIONS_ENDPOINT + encodeURIComponent(value) +
+      '?model=openai-audio&voice=' + encodeURIComponent(voice) +
+      '&modalities=text,audio&audio[voice]=' + encodeURIComponent(voice) + '&audio[format]=mp3';
+  }
+  async function fetchPollinationsAudio(text, options) {
+    options = options || {};
+    var value = String(text || '').trim();
+    if (!value || typeof fetch !== 'function') return null;
+    var voice = pollinationsVoice(options.voice);
+    var min = Number(options.minSize) || 1200;
+    var requests = [
+      {
+        url: POLLINATIONS_ENDPOINT + 'openai',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'openai-audio',
+          modalities: ['text', 'audio'],
+          audio: { voice: voice, format: 'mp3' },
+          voice: voice,
+          messages: [{ role: 'user', content: value.slice(0, 2600) }]
+        })
+      },
+      { url: buildPollinationsAudioUrl(value, { voice: voice }), method: 'GET', body: null }
+    ];
+    for (var i = 0; i < requests.length; i++) {
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = null;
+      if (controller) timer = setTimeout(function () { try { controller.abort(); } catch (eAbort) {} }, options.timeoutMs || 15000);
+      try {
+        var response = await fetch(requests[i].url, {
+          method: requests[i].method,
+          headers: requests[i].headers,
+          body: requests[i].body,
+          signal: controller ? controller.signal : undefined
+        });
+        if (response.ok) {
+          var contentType = (response.headers && response.headers.get && response.headers.get('content-type')) || '';
+          if (!contentType || /audio|mpeg|octet-stream/i.test(contentType)) {
+            var blob = await response.blob();
+            if (blob && blob.size > min && (!blob.type || /audio|mpeg|octet-stream/i.test(blob.type))) {
+              if (timer) clearTimeout(timer);
+              return blob;
+            }
+          }
+        }
+      } catch (error) {}
+      if (timer) clearTimeout(timer);
+    }
+    return null;
   }
   async function fetchDirectGoogleAudio(text, options) {
     options = options || {};
@@ -85,8 +146,12 @@
   var api = {
     GOOGLE_ENDPOINT: GOOGLE_ENDPOINT,
     DIRECT_GOOGLE_ENDPOINT: DIRECT_GOOGLE_ENDPOINT,
+    POLLINATIONS_ENDPOINT: POLLINATIONS_ENDPOINT,
+    POLLINATIONS_VOICES: POLLINATIONS_VOICES,
     buildGoogleUrl: buildGoogleUrl,
     buildDirectGoogleUrl: buildDirectGoogleUrl,
+    buildPollinationsAudioUrl: buildPollinationsAudioUrl,
+    fetchPollinationsAudio: fetchPollinationsAudio,
     fetchDirectGoogleAudio: fetchDirectGoogleAudio,
     fetchGoogleAudio: fetchGoogleAudio
   };

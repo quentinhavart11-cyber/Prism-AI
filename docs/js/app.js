@@ -7137,10 +7137,10 @@
   }
 
   var VIDEO_VOICE_PROFILES = {
-    narrateur: { ai: 'onyx', googleSpeed: 1.0, googlePitch: 1.0, rate: 0.98, pitch: 1.0, volume: 1 },
-    hero: { ai: 'nova', googleSpeed: 1.02, googlePitch: 1.02, rate: 1.02, pitch: 1.03, volume: 1 },
-    mystere: { ai: 'coral', googleSpeed: 0.96, googlePitch: 0.96, rate: 0.94, pitch: 0.96, volume: 0.95 },
-    science: { ai: 'sage', googleSpeed: 1.0, googlePitch: 1.0, rate: 1.0, pitch: 1.0, volume: 1 }
+    narrateur: { ai: 'nova', googleSpeed: 1.0, googlePitch: 1.0, rate: 0.98, pitch: 1.0, volume: 1 },
+    hero: { ai: 'onyx', googleSpeed: 1.02, googlePitch: 1.02, rate: 1.02, pitch: 1.03, volume: 1 },
+    mystere: { ai: 'fable', googleSpeed: 0.96, googlePitch: 0.96, rate: 0.94, pitch: 0.96, volume: 0.95 },
+    science: { ai: 'shimmer', googleSpeed: 1.0, googlePitch: 1.0, rate: 1.0, pitch: 1.0, volume: 1 }
   };
   function currentVideoVoiceProfile() {
     var key = 'narrateur';
@@ -7163,7 +7163,7 @@
     var base = videoVoiceProfile();
     var preset = VIDEO_SPEAKER_PROFILES[speaker] || VIDEO_SPEAKER_PROFILES.hero;
     return {
-      ai: speaker === 'companion' ? 'coral' : base.ai,
+      ai: speaker === 'companion' ? 'shimmer' : base.ai,
       googleSpeed: (base.googleSpeed || 1.04) + preset.googleSpeed - 1.04,
       googlePitch: (base.googlePitch || 0.96) + preset.googlePitch - 1.0,
       rate: (base.rate || 1) + preset.rate - 1,
@@ -7278,7 +7278,7 @@
       if (!v || !v.name) continue;
       if (v.lang && String(v.lang).slice(0, 2) === 'fr') fr.push(v); else other.push(v);
     }
-    var html = '<option value="">Voix automatique (la meilleure)</option>';
+    var html = '<option value="">Voix IA neuronales (recommandée)</option>';
     for (var f = 0; f < fr.length; f++) html += '<option value="' + fr[f].name.replace(/"/g, '') + '">' + fr[f].name + ' \u2605</option>';
     if (!fr.length) { for (var o = 0; o < other.length; o++) html += '<option value="' + other[o].name.replace(/"/g, '') + '">' + other[o].name + '</option>'; }
     sel.innerHTML = html;
@@ -7381,6 +7381,9 @@
   function videoVoiceAudioSource(voiceApi, text, profile, prosody) {
     var value = String(text || '').trim();
     var speed = Math.max(0.85, Math.min(1.2, (profile.googleSpeed || 1.04) + ((prosody && prosody.speed) || 0)));
+    if (value.length <= 700 && typeof voiceApi.buildPollinationsAudioUrl === 'function') {
+      return { url: voiceApi.buildPollinationsAudioUrl(value, { voice: profile.ai }), rate: speed };
+    }
     if (value.length <= 200 && typeof voiceApi.buildDirectGoogleUrl === 'function') {
       return { url: voiceApi.buildDirectGoogleUrl(value, { lang: 'fr' }), rate: speed };
     }
@@ -7615,8 +7618,12 @@
     var min = minSize || 2000;
     var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
     var selectedProfile = profileOverride || videoVoiceProfile();
-    var googleProfile = selectedProfile;
     var prosodyAdjust = prosody || {};
+    var profileVoice = selectedProfile.ai;
+    if (voiceApi && typeof voiceApi.fetchPollinationsAudio === 'function') {
+      var aiBlob = await voiceApi.fetchPollinationsAudio(t, { voice: profileVoice, minSize: min, timeoutMs: 10000 });
+      if (aiBlob) return aiBlob;
+    }
     if (profileOverride && voiceApi && typeof voiceApi.fetchDirectGoogleAudio === 'function' && String(t).trim().length <= 200) {
       var directBlob = await voiceApi.fetchDirectGoogleAudio(t, {
         lang: 'fr',
@@ -7628,34 +7635,12 @@
     if (voiceApi && typeof voiceApi.fetchGoogleAudio === 'function') {
       var googleBlob = await voiceApi.fetchGoogleAudio(t, {
         lang: 'fr',
-        speed: (googleProfile.googleSpeed || 1.04) + (prosodyAdjust.speed || 0),
-        pitch: (googleProfile.googlePitch || 0.96) + (prosodyAdjust.pitch || 0),
+        speed: (selectedProfile.googleSpeed || 1.04) + (prosodyAdjust.speed || 0),
+        pitch: (selectedProfile.googlePitch || 0.96) + (prosodyAdjust.pitch || 0),
         minSize: min,
         timeoutMs: 12000
       });
       if (googleBlob) return googleBlob;
-    }
-    var profileVoice = selectedProfile.ai;
-    var tries = [
-      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: profileVoice }) },
-      { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=' + encodeURIComponent(profileVoice), method: 'GET', body: null }
-    ];
-    for (var i = 0; i < tries.length; i++) {
-      var signal = null;
-      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-      var timer = null;
-      if (ctrl) { signal = ctrl.signal; timer = setTimeout(function () { try { ctrl.abort(); } catch (eAb) {} }, 10000); }
-      try {
-        var res = await fetch(tries[i].url, { method: tries[i].method, headers: tries[i].body ? { 'Content-Type': 'application/json' } : undefined, body: tries[i].body, signal: signal });
-        if (res.ok) {
-          var ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
-          if (ct.indexOf('audio') !== -1 || ct.indexOf('mpeg') !== -1 || ct.indexOf('octet-stream') !== -1 || !ct) {
-            var blob = await res.blob();
-            if (blob && blob.size > min && (!blob.type || /audio|mpeg|octet-stream/i.test(blob.type))) { if (timer) clearTimeout(timer); return blob; }
-          }
-        }
-      } catch (eAud) { /* essai suivant */ }
-      if (timer) clearTimeout(timer);
     }
     return null;
   }
