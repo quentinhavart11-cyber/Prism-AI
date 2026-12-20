@@ -6255,8 +6255,13 @@
     var out = [];
     for (var i = 0; i < n; i++) out.push(null);
     if (p && Array.isArray(p.imageUrls)) {
+      var seenUrls = {};
       for (var j = 0; j < n && j < p.imageUrls.length; j++) {
-        if (p.imageUrls[j]) out[j] = p.imageUrls[j];
+        var url = p.imageUrls[j];
+        if (!url) continue;
+        if (seenUrls[url]) continue;
+        seenUrls[url] = true;
+        out[j] = url;
       }
     }
     return out;
@@ -6686,8 +6691,8 @@
     var anchor = continuity ? ' Continuité obligatoire : décor unique « ' + String(continuity.setting).slice(0, 120) + ' », mêmes accessoires, même lumière et même palette.' : ' Garde le même personnage et le même décor que les scènes précédentes.';
     var motion = poseIdx ? ' MÊME PLAN : ne change ni le décor, ni le personnage, ni les accessoires ; seule la pose bouge.' : '';
     var direction = animated
-      ? ' Décor de scène vertical, SANS PERSONNAGE NI SILHOUETTE, pour recevoir un personnage humanoïde animé séparément. '
-      : ' Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. Ce personnage est TOUJOURS bien visible au premier plan de l image, en pleine action. ';
+      ? ' Décor de scène vertical, SANS PERSONNAGE NI SILHOUETTE, pour recevoir un personnage humanoïde animé séparément. UNE SEULE SCÈNE, AUCUNE RÉPÉTION, AUCUN COLLAGE, AUCUN PERSONNAGE DUPLIQUÉ. '
+      : ' Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. UNE SEULE PERSONNE, AUCUN COLLAGE, AUCUNE RÉPÉTION. Ce personnage est TOUJOURS bien visible au premier plan de l image, en pleine action. ';
     return direction + style + ' ' + shot + '.' + anchor + motion + pose + ' Scène ' + (i + 1) + ' : ' + scene + '. plein cadre vertical.';
   }
 
@@ -6709,19 +6714,19 @@
       'Pose de danse inversée : corps en rotation, bras croisés en contre-poids, regard vers la caméra, énergie et fluidité de chorégraphie.'
     ];
     var anchor = continuity ? ' CHARACTER SHEET STRICT : même visage, même tenue, mêmes proportions et mêmes couleurs que le personnage de toutes les scènes.' : ' Garde exactement le même personnage pour toutes les poses.';
-    var humanoid = p && p.hero ? ' CORPS HUMANOÏDE COMPLET, PROPORTIONS HUMAINES, PAS UNE BOULE DE FRUIT.' : '';
+    var humanoid = p && p.hero ? ' UNE SEULE PERSONNE ADULTE, CORPS ENTIER, AUCUN AUTRE PERSONNAGE, AUCUN COLLAGE. CORPS HUMANOÏDE COMPLET, PROPORTIONS HUMAINES, PAS UNE BOULE DE FRUIT.' : '';
     return actorName + hero + '. ' + base + ' ' + poses[poseIdx % VIDEO_SPRITE_COUNT] + humanoid + anchor;
   }
 
   /* Poses du personnage generees EN PREMIER : le vrai heros IA apparait des les premieres secondes. */
-  async function generateSpriteSet(id, status, companion) {
+  async function generateSpriteSet(id, status, companion, force) {
     var p = videoById(id);
     if (!p || !I || typeof I.generateImage !== 'function') return;
     var cache = companion ? companionSpriteCache : spriteCache;
     var spriteUrls = cache[id] || (cache[id] = companion ? seedCompanionSpriteUrls(p) : seedSpriteUrls(p));
     var spriteIndexes = videoSpriteIndexes(p);
     var sTodo = [];
-    for (var si = 0; si < spriteIndexes.length; si++) { var sp = spriteIndexes[si]; if (!spriteUrls[sp]) sTodo.push(sp); }
+    for (var si = 0; si < spriteIndexes.length; si++) { var sp = spriteIndexes[si]; if (force || !spriteUrls[sp]) sTodo.push(sp); }
     if (!sTodo.length) return;
     var label = companion ? 'du compagnon' : 'du personnage';
     if (status) { status.classList.remove('hidden'); status.textContent = '\ud83c\udfad Poses ' + label + ' \u2014 0/' + sTodo.length + '\u2026'; }
@@ -6771,11 +6776,11 @@
     }
     for (var sp2 = 0; sp2 < sTodo.length; sp2++) await generateOne(sTodo[sp2]);
   }
-  async function generateVideoSprites(id, status) {
+  async function generateVideoSprites(id, status, force) {
     var p = videoById(id);
     if (!p) return;
-    await generateSpriteSet(id, status, false);
-    if (p.art === 'salade2fruit') await generateSpriteSet(id, status, true);
+    await generateSpriteSet(id, status, false, force);
+    if (p.art === 'salade2fruit') await generateSpriteSet(id, status, true, force);
   }
 
   async function generateVideoImagesFast(id, p, status, urls) {
@@ -6819,10 +6824,10 @@
     for (var gi = 0; gi < generated.length; gi++) persistVideoImages(id, null, generated[gi].url, generated[gi].index);
   }
 
-  async function generateVideoImages(id) {
+  async function generateVideoImages(id, forceSprites) {
     if (videoImgsBusy) return;
     try {
-      await generateVideoImagesWorker(id);
+      await generateVideoImagesWorker(id, forceSprites);
     } catch (eImages) {
       toast('⚠️ Génération interrompue — les images déjà prêtes sont conservées.');
     } finally {
@@ -6832,7 +6837,7 @@
       if (status) status.classList.add('hidden');
     }
   }
-  async function generateVideoImagesWorker(id) {
+  async function generateVideoImagesWorker(id, forceSprites) {
     if (videoImgsBusy) return;
     var p = videoById(id);
     if (!p) return;
@@ -6844,7 +6849,7 @@
     var withAnimation = p.animationIA === true || currentVideoAnimation();
     if (!withAnimation || p.art === 'salade2fruit') {
       if (p.art === 'salade2fruit') {
-        try { await generateVideoSprites(id, status); } catch (eReferenceSprites) {}
+        try { await generateVideoSprites(id, status, forceSprites); } catch (eReferenceSprites) {}
       }
       try { await generateVideoImagesFast(id, p, status, urls); }
       catch (eFast) { if (status) status.textContent = '⚠️ Quelques images sont indisponibles.'; }
@@ -6861,7 +6866,7 @@
       return;
     }
     /* le personnage d abord : c est lui qui donne le ton de la video */
-    await generateVideoSprites(id, status);
+    await generateVideoSprites(id, status, forceSprites);
     var missing = [];
     for (var i = 0; i < p.scenes.length; i++) { if (!urls[i]) missing.push(i); }
     var done = 0;
@@ -7891,6 +7896,7 @@
     if (status) status.classList.add('hidden');
   }
   function videoExportErrorMessage(error) {
+    if (error && error.message === 'sprites-not-ready') return '⏳ Les personnages IA ne sont pas encore prêts — attends la génération puis réessaie.';
     return error && error.message === 'timeout' ? '⚠️ Export trop long — réessaie dans Chrome ou Edge.' : '⚠️ Export impossible sur ce navigateur — essaie depuis Chrome.';
   }
   function handleVideoExportFailure(error) {
@@ -7928,8 +7934,33 @@
     if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
     if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
       if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await videoExportAudioTask(function () { return V.whenLoaded(videoViewer.motion2Images, 2000); }, preparationDeadline);
-      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await videoExportAudioTask(function () { return V.whenLoaded(videoViewer.spriteImages, p.art === 'salade2fruit' ? 6000 : 2000); }, preparationDeadline);
-      if (p.aiBackgrounds && typeof V.whenLoaded === 'function') await videoExportAudioTask(function () { return V.whenLoaded(videoViewer.companionSpriteImages, p.art === 'salade2fruit' ? 6000 : 2000); }, preparationDeadline);
+      if (p.art === 'salade2fruit' && typeof V.spritesReady === 'function' && (!V.spritesReady(false) || !V.spritesReady(true)) && !videoImgsBusy) {
+        if (status) status.textContent = '🎭 Régénération des personnages IA…';
+        generateVideoImages(p.id, true);
+      }
+      if (p.art === 'salade2fruit' && typeof V.spritesReady === 'function') {
+        var spriteDeadline = Date.now() + 15000;
+        await videoExportAudioTask(function () {
+          return new Promise(function (resolve) {
+            function checkSprites() {
+              if (V.spritesReady(false) && V.spritesReady(true)) { resolve(true); return; }
+              if (Date.now() >= spriteDeadline) { resolve(false); return; }
+              setTimeout(checkSprites, 500);
+            }
+            checkSprites();
+          });
+        }, spriteDeadline);
+      } else if (p.art !== 'salade2fruit' && p.aiBackgrounds && typeof V.whenLoaded === 'function') {
+        await videoExportAudioTask(function () {
+          return Promise.all([
+            V.whenLoaded(videoViewer.spriteImages, 2000),
+            V.whenLoaded(videoViewer.companionSpriteImages, 2000)
+          ]);
+        }, preparationDeadline);
+      }
+      if (p.art === 'salade2fruit' && (typeof V.spritesReady !== 'function' || !V.spritesReady(false) || !V.spritesReady(true))) {
+        throw new Error('sprites-not-ready');
+      }
       var audioTrack = null;
       var srcNode = null;
       var sndNode = null;
