@@ -1175,8 +1175,28 @@
           render(maxDim, quality);
         };
         img.onerror = function () {
+          /* image non decodee par Image() : on retente avec createImageBitmap (formats recents) */
           var raw = String(reader.result || '');
-          if (/^data:image\//.test(raw)) { cb(raw); return; }
+          if (typeof createImageBitmap === 'function' && typeof Blob === 'function' && raw.indexOf('base64,') !== -1) {
+            try {
+              var b64 = raw.slice(raw.indexOf('base64,') + 7);
+              var bin = atob(b64);
+              var buf = new Uint8Array(bin.length);
+              for (var bi = 0; bi < bin.length; bi++) buf[bi] = bin.charCodeAt(bi);
+              createImageBitmap(new Blob([buf], { type: 'image/jpeg' })).then(function (bm) {
+                try {
+                  var k2 = Math.min(1, maxDim / Math.max(bm.width, bm.height));
+                  var cv2 = document.createElement('canvas');
+                  cv2.width = Math.max(1, Math.round(bm.width * k2));
+                  cv2.height = Math.max(1, Math.round(bm.height * k2));
+                  cv2.getContext('2d').drawImage(bm, 0, 0, cv2.width, cv2.height);
+                  var out2 = cv2.toDataURL('image/jpeg', quality);
+                  cb(out2.length <= MAX_DATAURL_CHARS ? out2 : null);
+                } catch (eB2) { cb(null); }
+              }, function () { cb(null); });
+              return;
+            } catch (eB) { /* on continue vers l echec propre */ }
+          }
           cb(null);
         };
         img.src = String(reader.result || '');
@@ -6106,7 +6126,8 @@
     scenes.push({ text: 'La suite est encore plus *fou*', say: 'La suite est encore plus folle — abonne toi pour la partie suivante.', img: subject });
     return {
       title: subject.slice(0, 60),
-      character: VIDEO_HERO,
+      character: VIDEO_HEROES[currentVideoHero()].desc,
+      hero: currentVideoHero(),
       scenes: scenes,
       caption: subject + ' 👀 La suite en partie 2 ?',
       hashtags: localHashtags(subject),
@@ -6366,6 +6387,7 @@
     var status = $('video-status');
     var style = currentVideoStyle();
     var seconds = currentVideoSeconds();
+    var heroKey = currentVideoHero();
     saveVideoJob({ type: 'new', topic: topic, style: style, seconds: seconds, ts: Date.now() });
     if (btn) btn.disabled = true;
     if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit ton histoire virale… (30 s à 2 min si le moteur rame)'; }
@@ -6400,7 +6422,8 @@
       style: style,
       seconds: seconds,
       title: String(parsed && parsed.title ? parsed.title : topic).slice(0, 60),
-      character: videoCharacterOf({ character: parsed && parsed.character ? parsed.character : '' }),
+      hero: heroKey,
+      character: videoCharacterOf({ hero: heroKey, character: parsed && parsed.character ? parsed.character : '' }),
       scenes: scenes,
       caption: String(parsed && parsed.caption ? parsed.caption : topic).slice(0, 200),
       hashtags: hashtags,
@@ -6433,7 +6456,23 @@
     'plan d ensemble spectaculaire, grande profondeur de champ'
   ];
   var VIDEO_HERO = 'un jeune garçon de dessin animé 3D style Pixar moderne, grosse tête cartoon, très grands yeux expressifs brillants, sourcils épais, peau claire, cheveux bruns courts, sweat à capuche bleu marine, jean bleu, baskets blanches';
+  /* Heros facon salade2fruit (AI Fruit Story) : fiche personnage reutilisee mot pour mot dans toutes les scenes. */
+  var VIDEO_HEROES = {
+    fraise: { label: '\ud83c\udf53 Fraise', desc: 'une fraise anthropomorphe de dessin anime 3D style Pixar, corps de fraise rouge brillant couvert de petites graines dorees, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte et tige sur la tete, petits bras et petites jambes, expressions tres exagerees' },
+    mangue: { label: '\ud83e\udd6d Mangue', desc: 'une mangue anthropomorphe de dessin anime 3D style Pixar, corps de mangue orange et jaune tout rond, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
+    pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une pasteque anthropomorphe de dessin anime 3D style Pixar, corps de pasteque vert raye tout rond, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite boucle de liane verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
+    avocat: { label: '\ud83e\udd51 Avocat', desc: 'un avocat anthropomorphe de dessin anime 3D style Pixar, corps d avocat en forme de poire avec peau verte foncee, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
+    garcon: { label: '\ud83e\udd32 Garcon 3D', desc: VIDEO_HERO }
+  };
+  function currentVideoHero() {
+    var on = document.querySelector('#video-heroes .fiche-level--on');
+    var k = on ? String(on.getAttribute('data-video-hero') || '') : '';
+    if (!VIDEO_HEROES[k]) { try { k = localStorage.getItem('prism-video-hero') || 'fraise'; } catch (eLh) { k = 'fraise'; } }
+    if (!VIDEO_HEROES[k]) k = 'fraise';
+    return k;
+  }
   function videoCharacterOf(p) {
+    if (p && p.hero && VIDEO_HEROES[p.hero]) return VIDEO_HEROES[p.hero].desc;
     var c = String(p && p.character ? p.character : '').trim();
     if (c.length < 30) return VIDEO_HERO;
     return c;
@@ -6643,6 +6682,7 @@
     if (V && typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages);
     videoViewer.motion2Images = V ? V.loadImages(motion2Cache[id] || (motion2Cache[id] = seedMotion2Urls(p))) : [];
     videoViewer.spriteImages = V ? V.loadImages(spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p))) : [];
+    if (V && typeof V.setHeroKey === 'function') V.setHeroKey((p && p.hero) || 'garcon');
     if (V && typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages);
     if (V && typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images);
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
@@ -6703,6 +6743,7 @@
     if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
     if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
+    if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
     V.drawFrame(ctx, p, 1, videoViewer.images);
   }
 
@@ -6723,25 +6764,85 @@
     paintPlayBtn();
   }
 
-  var videoVoiceCache = null;
-  function bestVideoVoice() {
-    if (videoVoiceCache) return videoVoiceCache;
-    try {
-      var vs = speechSynthesis.getVoices() || [];
-      var prefs = ['Google fran\u00e7ais', 'Thomas', 'Am\u00e9lie', 'Audrey', 'Microsoft Paul', 'Microsoft Hortense', 'Microsoft Denise'];
-      for (var i = 0; i < prefs.length; i++) {
-        for (var k = 0; k < vs.length; k++) {
-          if (vs[k].name && vs[k].name.indexOf(prefs[i]) !== -1 && vs[k].lang && vs[k].lang.slice(0, 2) === 'fr') { videoVoiceCache = vs[k]; return videoVoiceCache; }
-        }
-      }
-      for (var m = 0; m < vs.length; m++) { if (vs[m].lang && vs[m].lang.slice(0, 2) === 'fr') { videoVoiceCache = vs[m]; return videoVoiceCache; } }
-    } catch (eVoice) {}
+  /* Voix naturelle : on note chaque voix fr et on garde la meilleure (Nature, Online, Premium, Google...). */
+  var VIDEO_VOICE_BONUS = [['Natural', 7], ['Nature', 7], ['Online', 6], ['Premium', 5], ['Enhanced', 4], ['Google', 3], ['Denise', 3], ['Thomas', 3], ['Audrey', 3], ['Am\u00e9lie', 3], ['Amelie', 3], ['Hortense', 3], ['Marie', 2], ['Paul', 2], ['Siri', 2]];
+  function scoreVideoVoice(v) {
+    var name = String(v && v.name ? v.name : '');
+    var score = 0;
+    for (var i = 0; i < VIDEO_VOICE_BONUS.length; i++) { if (name.indexOf(VIDEO_VOICE_BONUS[i][0]) !== -1) score += VIDEO_VOICE_BONUS[i][1]; }
+    if (v && v.lang && String(v.lang).toLowerCase() === 'fr-fr') score += 2;
+    if (v && v.localService) score += 1;
+    return score;
+  }
+  function pickVideoVoice() {
+    var savedName = '';
+    try { savedName = localStorage.getItem('prism-video-voice') || ''; } catch (eLs) {}
+    var vs = [];
+    try { vs = speechSynthesis.getVoices() || []; } catch (eGv) {}
+    if (savedName) {
+      for (var s = 0; s < vs.length; s++) { if (vs[s] && vs[s].name === savedName) return vs[s]; }
+    }
+    var best = null;
+    var bestScore = -1;
+    for (var k = 0; k < vs.length; k++) {
+      var v = vs[k];
+      if (!v || !v.lang || String(v.lang).slice(0, 2) !== 'fr') continue;
+      var sc = scoreVideoVoice(v);
+      if (sc > bestScore) { best = v; bestScore = sc; }
+    }
+    if (best) return best;
+    for (var m = 0; m < vs.length; m++) { if (vs[m] && vs[m].lang && String(vs[m].lang).slice(0, 2) === 'fr') return vs[m]; }
     return null;
   }
+  function bestVideoVoice() { return pickVideoVoice(); }
+  function fillVideoVoiceSelect() {
+    var sel = document.getElementById('video-voice');
+    if (!sel) return;
+    var vs = [];
+    try { vs = speechSynthesis.getVoices() || []; } catch (eGv2) {}
+    var fr = [];
+    var other = [];
+    for (var i = 0; i < vs.length; i++) {
+      var v = vs[i];
+      if (!v || !v.name) continue;
+      if (v.lang && String(v.lang).slice(0, 2) === 'fr') fr.push(v); else other.push(v);
+    }
+    var html = '<option value="">Voix automatique (la meilleure)</option>';
+    for (var f = 0; f < fr.length; f++) html += '<option value="' + fr[f].name.replace(/"/g, '') + '">' + fr[f].name + ' \u2605</option>';
+    if (!fr.length) { for (var o = 0; o < other.length; o++) html += '<option value="' + other[o].name.replace(/"/g, '') + '">' + other[o].name + '</option>'; }
+    sel.innerHTML = html;
+    var savedName2 = '';
+    try { savedName2 = localStorage.getItem('prism-video-voice') || ''; } catch (eLs2) {}
+    if (!savedName2) { var bv = pickVideoVoice(); if (bv) savedName2 = bv.name; }
+    if (savedName2) {
+      for (var s2 = 0; s2 < sel.options.length; s2++) { if (sel.options[s2].value === savedName2) { sel.selectedIndex = s2; break; } }
+    }
+  }
   if (typeof window !== 'undefined' && window.speechSynthesis && speechSynthesis.addEventListener) {
-    try { speechSynthesis.addEventListener('voiceschanged', function () { videoVoiceCache = null; }); } catch (eVC) {}
+    try { speechSynthesis.addEventListener('voiceschanged', function () { fillVideoVoiceSelect(); }); } catch (eVC) {}
   }
 
+  /* Prosodie : chaque phrase est dite avec son rythme et sa hauteur (questions plus aigues, exclamations plus vives). */
+  function speakVideoLines(text) {
+    try {
+      if (!window.speechSynthesis) return;
+      var v = pickVideoVoice();
+      var chunks = String(text).match(/[^.!?\u2026]+[.!?\u2026]*/g) || [String(text)];
+      for (var k = 0; k < chunks.length; k++) {
+        var txt = chunks[k].trim();
+        if (!txt) continue;
+        var u = new SpeechSynthesisUtterance(txt);
+        u.lang = 'fr-FR';
+        var question = /\?\s*$/.test(txt);
+        var shout = txt.indexOf('!') !== -1;
+        u.rate = Math.round((1.02 + (k % 3) * 0.015 + (shout ? 0.03 : 0)) * 100) / 100;
+        u.pitch = question ? 1.08 : (shout ? 1.05 : 1.0);
+        u.volume = 1;
+        if (v) u.voice = v;
+        speechSynthesis.speak(u);
+      }
+    } catch (eLines) {}
+  }
   function speakVideoScene(i) {
     try {
       if (!videoVoiceOn || !window.speechSynthesis) return;
@@ -6749,14 +6850,8 @@
       var p = videoViewer.project;
       var s = p && p.scenes ? p.scenes[i] : null;
       if (!s || !s.say) return;
-      var u = new SpeechSynthesisUtterance(s.say);
-      u.lang = 'fr-FR';
-      u.rate = 0.95;
-      u.pitch = 1;
-      u.volume = 1;
-      var v = bestVideoVoice();
-      if (v) u.voice = v;
-      speechSynthesis.speak(u);
+      try { speechSynthesis.cancel(); } catch (eCx) {}
+      speakVideoLines(s.say);
     } catch (eSpeak) {}
   }
 
@@ -6931,6 +7026,7 @@
     if (typeof V.setMotionImages === 'function') V.setMotionImages(videoViewer.motionImages || []);
     if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
+    if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
     videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
       onScene: function (i) { speakVideoScene(i); highlightVideoScene(i); },
       onDone: function () { videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); videoWakeSync(); }
@@ -6957,6 +7053,7 @@
       if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motionImages, 3000);
       if (typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images || []);
     if (typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages || []);
+    if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
       if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.motion2Images, 2000);
       if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.spriteImages, 2000);
       var audioTrack = null;
@@ -7130,7 +7227,8 @@
       style: prev.style || 'histoire',
       seconds: prev.seconds || 30,
       title: (baseTitle + ' — Partie ' + part).slice(0, 60),
-      character: videoCharacterOf(prev),
+      hero: prev.hero || currentVideoHero(),
+      character: videoCharacterOf({ hero: prev.hero || currentVideoHero(), character: String(prev.character || '') }),
       scenes: scenes,
       caption: String(parsed && parsed.caption ? parsed.caption : baseTitle).slice(0, 200),
       hashtags: hashtags.length ? hashtags : (prev.hashtags || []).slice(),
@@ -7214,6 +7312,27 @@
       videoVoiceBtn.classList.toggle('chip--selected', videoVoiceOn);
       videoVoiceBtn.textContent = videoVoiceOn ? '🔊 Voix : activée' : '🔊 Voix : désactivée';
       if (!videoVoiceOn) { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eVsp) {} }
+    });
+    var videoHeroesEl = $('video-heroes');
+    if (videoHeroesEl) videoHeroesEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-video-hero]');
+      if (!b) return;
+      var chipsH = videoHeroesEl.querySelectorAll('.fiche-level');
+      for (var ch = 0; ch < chipsH.length; ch++) chipsH[ch].classList.remove('fiche-level--on');
+      b.classList.add('fiche-level--on');
+      try { localStorage.setItem('prism-video-hero', b.getAttribute('data-video-hero')); } catch (eLh2) {}
+    });
+    var videoVoiceSel = $('video-voice');
+    if (videoVoiceSel) {
+      fillVideoVoiceSelect();
+      videoVoiceSel.addEventListener('change', function () {
+        try { localStorage.setItem('prism-video-voice', videoVoiceSel.value); } catch (eLv) {}
+      });
+    }
+    var videoVoiceTestBtn = $('btn-video-voice-test');
+    if (videoVoiceTestBtn) videoVoiceTestBtn.addEventListener('click', function () {
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eVt) {}
+      speakVideoLines('Salut, c est Prism ! Bienvenue dans une nouvelle histoire incroyable. Tu es pret ? Alors c est parti !');
     });
     bindVideoActions();
     document.addEventListener('visibilitychange', function () {

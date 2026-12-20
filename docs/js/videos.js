@@ -566,6 +566,17 @@ function sceneEmotion(s) {
   /* Personnage anime temps reel v2 : jeu d acteur complet - emotions,
    visemes A/E/O, hochement de tete, geste leve sur les mots forts,
    cheveux qui suivent, squash and stretch, etoile dans l oeil. */
+  /* Heros fruits facon AI Fruit Story : palette du fruit pour le fallback dessine. */
+  var heroKey = 'garcon';
+  var FRUIT_THEMES = {
+    fraise: { a: '#ff6b6b', b: '#d63a40', c1: '#ff7576', c2: '#e0393e', c3: '#b32e33', hand: '#ffdcae', leaf: '#3f9b4f' },
+    mangue: { a: '#ffd166', b: '#f09f33', c1: '#ffce6b', c2: '#f4a63a', c3: '#c98420', hand: '#ffe6ad', leaf: '#3f9b4f' },
+    pasteque: { a: '#7ed957', b: '#45a049', c1: '#8ee06a', c2: '#54b458', c3: '#377e3b', hand: '#d2f2bd', leaf: '#2e7d32' },
+    avocat: { a: '#a8d46b', b: '#5f8f33', c1: '#9cc95e', c2: '#6b9b3a', c3: '#4c7326', hand: '#eef6cf', leaf: '#33691e' }
+  };
+  function setHeroKey(k) { heroKey = FRUIT_THEMES[k] ? k : 'garcon'; }
+  function fruitColors(k) { return FRUIT_THEMES[k] || null; }
+
   function drawCharacter(ctx, si, inScene, s) {
     var S = WIDTH * 0.36;
     var emo = sceneEmotion(s);
@@ -594,6 +605,10 @@ function sceneEmotion(s) {
     var pupilDX = Math.sin(inScene / 1700 + si * 2.1) * headR * 0.07;
     var pupilDY = Math.cos(inScene / 2300 + si) * headR * 0.04;
     var pS = emo === 'peur' ? 0.72 : 1;
+    var th = fruitColors(heroKey);
+    var skinA = th ? th.a : '#f7d0aa';
+    var skinB = th ? th.b : '#eab887';
+    var handC = th ? th.hand : '#f3c79f';
 
     /* entree animee : pop avec ease-out au debut de chaque scene */
     var born = Math.min(1, inScene / 450);
@@ -653,7 +668,7 @@ function sceneEmotion(s) {
     ctx.globalAlpha = enter;
 
     /* jambes */
-    ctx.fillStyle = '#33507a';
+    ctx.fillStyle = th ? th.c3 : '#33507a';
     ell(ctx, -S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
     ell(ctx, S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
     /* baskets */
@@ -666,9 +681,9 @@ function sceneEmotion(s) {
 
     /* corps (sweat a capuche bleu marine) */
     var bodyG = ctx.createLinearGradient(-S * 0.2, 0, S * 0.2, 0);
-    bodyG.addColorStop(0, '#3d5a8a');
-    bodyG.addColorStop(0.5, '#2b3f63');
-    bodyG.addColorStop(1, '#22344f');
+    bodyG.addColorStop(0, th ? th.c1 : '#3d5a8a');
+    bodyG.addColorStop(0.5, th ? th.c2 : '#2b3f63');
+    bodyG.addColorStop(1, th ? th.c3 : '#22344f');
     ctx.fillStyle = bodyG;
     ell(ctx, 0, -S * 0.36, S * 0.20, S * 0.26); ctx.fill();
     /* poche ventrale du sweat */
@@ -676,23 +691,25 @@ function sceneEmotion(s) {
     ctx.fillRect(-S * 0.015, -S * 0.58, S * 0.03, S * 0.40);
     ell(ctx, 0, -S * 0.40, S * 0.115, S * 0.045); ctx.fill();
 
-    /* cordons de capuche qui se balancent (mouvement secondaire) */
-    ctx.strokeStyle = '#e8ecf4';
-    ctx.lineWidth = S * 0.012;
-    var cord = Math.sin(inScene / 300 + si * 2) * S * 0.02;
-    ctx.beginPath();
-    ctx.moveTo(-S * 0.045, -S * 0.52);
-    ctx.quadraticCurveTo(-S * 0.05 + cord, -S * 0.44, -S * 0.045 + cord * 1.6, -S * 0.37);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(S * 0.045, -S * 0.52);
-    ctx.quadraticCurveTo(S * 0.05 + cord, -S * 0.44, S * 0.045 + cord * 1.6, -S * 0.37);
-    ctx.stroke();
+    /* cordons de capuche qui se balancent (mouvement secondaire) - sauf en mode fruit */
+    if (!th) {
+      ctx.strokeStyle = '#e8ecf4';
+      ctx.lineWidth = S * 0.012;
+      var cord = Math.sin(inScene / 300 + si * 2) * S * 0.02;
+      ctx.beginPath();
+      ctx.moveTo(-S * 0.045, -S * 0.52);
+      ctx.quadraticCurveTo(-S * 0.05 + cord, -S * 0.44, -S * 0.045 + cord * 1.6, -S * 0.37);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(S * 0.045, -S * 0.52);
+      ctx.quadraticCurveTo(S * 0.05 + cord, -S * 0.44, S * 0.045 + cord * 1.6, -S * 0.37);
+      ctx.stroke();
+    }
 
     /* bras : balancement + geste leve sur les mots forts */
     var armSwing = Math.sin(inScene / 420 + si) * 0.16;
     var raise = emph * 1.15;
-    ctx.strokeStyle = '#2b3f63';
+    ctx.strokeStyle = th ? th.c2 : '#2b3f63';
     ctx.lineWidth = S * 0.075;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -704,7 +721,7 @@ function sceneEmotion(s) {
     ctx.lineTo(S * 0.21 - Math.sin(armSwing) * S * 0.05 + raise * S * 0.06, -S * 0.26 - Math.cos(armSwing) * S * 0.03 - raise * S * 0.22);
     ctx.stroke();
     /* mains */
-    ctx.fillStyle = '#f3c79f';
+    ctx.fillStyle = handC;
     ell(ctx, -S * 0.21 + Math.sin(armSwing) * S * 0.05, -S * 0.24, S * 0.045, S * 0.045); ctx.fill();
     ell(ctx, S * 0.21 - Math.sin(armSwing) * S * 0.05 + raise * S * 0.06, -S * 0.24 - raise * S * 0.22, S * 0.045, S * 0.045); ctx.fill();
     ell(ctx, -S * 0.19 + Math.sin(armSwing) * S * 0.05, -S * 0.215, S * 0.02, S * 0.02); ctx.fill();
@@ -716,42 +733,62 @@ function sceneEmotion(s) {
     ctx.rotate(headTilt);
 
     /* capuche derriere la tete */
-    ctx.fillStyle = '#22344f';
+    ctx.fillStyle = th ? th.c3 : '#22344f';
     ctx.beginPath();
     ctx.arc(0, headR * 0.08, headR * 1.18, 0, Math.PI * 2);
     ctx.fill();
 
     /* oreilles */
-    ctx.fillStyle = '#eab887';
+    ctx.fillStyle = skinB;
     ell(ctx, -headR * 0.98, headR * 0.05, headR * 0.14, headR * 0.18); ctx.fill();
     ell(ctx, headR * 0.98, headR * 0.05, headR * 0.14, headR * 0.18); ctx.fill();
 
     /* visage */
     var headG = ctx.createLinearGradient(-headR, 0, headR, 0);
-    headG.addColorStop(0, '#f7d0aa');
-    headG.addColorStop(1, '#eab887');
+    headG.addColorStop(0, skinA);
+    headG.addColorStop(1, skinB);
     ctx.fillStyle = headG;
     ctx.beginPath();
     ctx.arc(0, 0, headR, 0, Math.PI * 2);
     ctx.fill();
 
-    /* cheveux : casque + meches qui suivent le mouvement */
-    ctx.fillStyle = '#3a2a20';
-    ctx.beginPath();
-    ctx.arc(0, -headR * 0.12, headR * 0.98, Math.PI * 1.02, Math.PI * 1.98);
-    ctx.fill();
-    ell(ctx, 0, -headR * 0.52, headR * 0.92, headR * 0.42); ctx.fill();
-    for (var hk = -2; hk <= 2; hk++) {
-      ctx.save();
-      ctx.translate(hk * headR * 0.34, -headR * 0.78);
-      ctx.rotate(hairSway + hk * 0.06);
+    if (th) {
+      /* fruit : tige + feuille au lieu des cheveux */
+      ctx.strokeStyle = '#5a3d28';
+      ctx.lineWidth = headR * 0.10;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-headR * 0.10, 0);
-      ctx.quadraticCurveTo(0, -headR * 0.30, headR * 0.05, -headR * 0.26);
-      ctx.quadraticCurveTo(headR * 0.06, -headR * 0.08, headR * 0.10, 0);
-      ctx.closePath();
+      ctx.moveTo(0, -headR * 0.86);
+      ctx.quadraticCurveTo(hairSway * headR * 0.4, -headR * 1.18, hairSway * headR * 0.8, -headR * 1.34);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(hairSway * headR * 0.9, -headR * 1.30);
+      ctx.rotate(hairSway);
+      ctx.fillStyle = th.leaf;
+      ctx.beginPath();
+      if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 0, headR * 0.34, headR * 0.16, -0.5, 0, Math.PI * 2);
+      else ctx.arc(0, 0, headR * 0.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    } else {
+      /* cheveux : casque + meches qui suivent le mouvement */
+      ctx.fillStyle = '#3a2a20';
+      ctx.beginPath();
+      ctx.arc(0, -headR * 0.12, headR * 0.98, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.fill();
+      ell(ctx, 0, -headR * 0.52, headR * 0.92, headR * 0.42); ctx.fill();
+      for (var hk = -2; hk <= 2; hk++) {
+        ctx.save();
+        ctx.translate(hk * headR * 0.34, -headR * 0.78);
+        ctx.rotate(hairSway + hk * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(-headR * 0.10, 0);
+        ctx.quadraticCurveTo(0, -headR * 0.30, headR * 0.05, -headR * 0.26);
+        ctx.quadraticCurveTo(headR * 0.06, -headR * 0.08, headR * 0.10, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     /* yeux grands et vivants : pupilles mobiles, reflets, etoile */
@@ -1150,6 +1187,8 @@ function sceneEmotion(s) {
     setMotionImages: setMotionImages,
     setMotionImages2: setMotionImages2,
     setCharacterSprites: setCharacterSprites,
+    setHeroKey: setHeroKey,
+    fruitColors: fruitColors,
     drawCharacter: drawCharacter,
     HL_COLOR: HL_COLOR,
     totalDuration: totalDuration,
