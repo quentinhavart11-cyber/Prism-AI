@@ -6431,13 +6431,13 @@
     return (n === 15 || n === 60) ? n : 30;
   }
 
-  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","titles":["titre viral 1","titre viral 2","titre viral 3"],"character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES, avec le mot ou le chiffre vraiment important entre *étoiles*","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor TRÈS détaillé et vivant (objets, meubles, plantes, lumière chaude), personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte avec une question ouverte ou un défi, qui donne envie de commenter sans mentir","hashtags":["#motcle"]} Règles d or : pattern interrupt visuel et verbal dans les 2 premières secondes, puis chaque scène apporte un payoff qui donne envie de regarder la suite. Exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes. Le hook (scène 1) tient en 8 mots maximum et stoppe le scroll avec une question impossible ou une révélation concrète, sans forcer un chiffre. Pour 4 scènes : hook, setup, twist avec climax, résolution avec cliffhanger. Pour 7 scènes : hook, setup, escalation, twist, climax, resolution, cliffhanger. Pour 14 scènes : hook, setup, twist, climax, resolution et cliffhanger, avec les scènes restantes réparties en escalades qui apportent chacune une information nouvelle. La DERNIÈRE scène résout d abord le conflit principal, puis ouvre une nouvelle question pour donner envie de regarder la suite. Le personnage principal a un objectif concret, un enjeu clair et un adversaire ou un obstacle nommé. Chaque scène doit avoir une cause et une conséquence visibles : ne répète jamais le sujet, la même action, la même phrase ou la même idée avec d autres mots. Varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) et chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court, il saute, il frappe, il tombe, il vole, il pleure, il decouvre, il poursuit). Le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique. Histoire dramatique crédible et travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire ; si un chiffre est indispensable, il doit être exact, sinon ne mets aucun chiffre. Fournis aussi 3 titres courts et viraux, sans promesse fausse, et 3 à 5 hashtags pertinents au sujet. Histoires fictives mais crédibles, pensées pour être partagées ; ne présente jamais une fiction comme un fait vérifié. Français naturel sans aucune faute.';
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","titles":["titre viral 1","titre viral 2","titre viral 3"],"character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES, avec le mot ou le chiffre vraiment important entre *étoiles*","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor TRÈS détaillé et vivant (objets, meubles, plantes, lumière chaude), personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte avec une question ouverte ou un défi, qui donne envie de commenter sans mentir","hashtags":["#motcle"]} Règles d or : pattern interrupt visuel et verbal dans les 2 premières secondes, puis chaque scène apporte un payoff qui donne envie de regarder la suite. Exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes. Le hook (scène 1) tient en 8 mots maximum et stoppe le scroll avec une question impossible ou une révélation concrète, sans forcer un chiffre. Pour 4 scènes : hook, setup, twist avec climax, résolution avec cliffhanger. Pour 7 scènes : hook, setup, escalation, twist, climax, resolution, cliffhanger. Pour 14 scènes : hook, setup, twist, climax, resolution et cliffhanger, avec les scènes restantes réparties en escalades qui apportent chacune une information nouvelle. La DERNIÈRE scène résout d abord le conflit principal, puis ouvre une nouvelle question pour donner envie de regarder la suite. Le personnage principal a un objectif concret, un enjeu clair et un adversaire ou un obstacle nommé. Chaque scène doit avoir une cause et une conséquence visibles : ne répète jamais le sujet, la même action, la même phrase ou la même idée avec d autres mots. Varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) et chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court dans l’espace, il saute, il frappe, il se bat, il danse, il tombe, il vole, il pleure, il decouvre, il poursuit). Le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique. Histoire dramatique crédible et travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire ; si un chiffre est indispensable, il doit être exact, sinon ne mets aucun chiffre. Fournis aussi 3 titres courts et viraux, sans promesse fausse, et 3 à 5 hashtags pertinents au sujet. Histoires fictives mais crédibles, pensées pour être partagées ; ne présente jamais une fiction comme un fait vérifié. Français naturel sans aucune faute.';
 
   var VIDEO_CONTINUITY_SYSTEM = ' Pour la continuité, ajoute aussi les champs optionnels setting et visual au JSON, ainsi que beat, emotion et action dans chaque scène. Dans chaque img, conserve exactement le même personnage, le même décor, les mêmes accessoires, la même tenue, la même lumière et la même palette. Les descriptions d’action ne doivent jamais changer l’identité du héros : le héros choisi dans le formulaire est prioritaire et un compagnon secondaire nommé peut répondre dans les dialogues. Pour les styles science et mythe, ne présente pas une affirmation non vérifiée comme un fait : utilise une formulation de fiction ou invite à vérifier.';
 
   var VIDEO_STORY_SYSTEM = ' Priorité au récit causal : chaque scène doit avoir une cause et une conséquence visibles et apporter une information nouvelle. Commence par une situation compréhensible en une phrase, donne au héros un objectif concret, fais échouer ses tentatives, puis impose un choix qui déclenche le climax. Adapte le nombre d’étapes au nombre de scènes demandé sans sacrifier le twist ni la résolution. La dernière scène doit résoudre le conflit principal avant d’ouvrir une nouvelle question. Ne répète jamais le sujet, la même action, la même phrase ou la même idée avec des mots différents. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire. Utilise les beats hook, setup, escalation, twist, climax, resolution et cliffhanger. Le hook doit tenir en 8 mots maximum et être compris en moins de deux secondes.';
 
-  var VIDEO_DIALOGUE_SYSTEM = ' Ajoute obligatoirement dans chaque scène un tableau dialogue de exactement deux répliques : [{"speaker":"hero","name":"nom du héros","text":"réplique courte"},{"speaker":"companion","name":"nom du compagnon","text":"réponse ou question"}]. Les deux personnages sont nommés, présents dans la scène et se répondent réellement : le compagnon réagit, contredit, pose une question ou apporte une information. Ne remplace pas ce tableau par une narration unique. Garde say comme résumé de la scène pour la compatibilité, mais les dialogues sont la version parlée et affichée. Le héros choisi reste le personnage principal ; le compagnon est un second personnage secondaire, jamais un troisième acteur. Chaque réplique doit faire avancer la cause et la conséquence du récit, sans répétition générique.';
+  var VIDEO_DIALOGUE_SYSTEM = ' Ajoute obligatoirement dans chaque scène un tableau dialogue de exactement deux répliques : [{"speaker":"hero","name":"nom du héros","text":"réplique courte"},{"speaker":"companion","name":"nom du compagnon","text":"réponse ou question"}]. Les deux personnages sont nommés et se répondent réellement : la réplique du compagnon doit répondre directement au contenu de la précédente et au sujet. Interdiction des templates et des phrases vides comme « apporte un élément nouveau », « attends » ou « on continue » sans contexte. Chaque réplique doit contenir une information concrète, une question pertinente ou une réaction émotionnelle liée à l’action, et faire avancer la cause et la conséquence du récit. Garde say comme résumé pour la compatibilité, mais les dialogues sont la version parlée et affichée. Le héros choisi reste le personnage principal et le compagnon un second acteur secondaire.';
 
   async function generateVideoProject() {
     if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
@@ -6544,16 +6544,22 @@
     'plan serré de tension, lumière rasante du soir',
     'plan d ensemble spectaculaire, grande profondeur de champ'
   ];
-  var VIDEO_HERO = 'un jeune garçon de dessin animé 3D style Pixar moderne, grosse tête cartoon, très grands yeux expressifs brillants, sourcils épais, peau claire, cheveux bruns courts, sweat à capuche bleu marine, jean bleu, baskets blanches';
+  var VIDEO_HERO = 'un homme adulte de 28 ans au corps humanoïde naturaliste, proportions musculaires réalistes, visage ovale avec nez et mâchoire définis, peau texturée, cheveux bruns courts, yeux bruns naturels sans gros yeux cartoon, veste marine, jean et baskets blanches, rendu cinématographique réaliste';
   /* Heros facon salade2fruit (AI Fruit Story) : fiche personnage reutilisee mot pour mot dans toutes les scenes. */
   var VIDEO_HEROES = {
-    heros: { label: '\ud83d\udc66 Gar\u00e7on', desc: 'un garcon de 12 ans de dessin anime moderne semi-realiste, cheveux bruns ebouriffes tres detailles, tres grands yeux marron brillants avec gros reflets, sourcils expressifs, taches de rousseur, sweat a capuche bleu marine, jean, baskets blanches, visage tres expressif et naturel, qualite de rendu studio de film d animation recente, ombres douces sur le visage, couleurs riches et lumineuses' },
-    heroine: { label: '\ud83d\udc67 Fille', desc: 'une fille de 12 ans de dessin anime moderne semi-realiste, longs cheveux noirs avec meches violettes tres detailles, tres grands yeux verts brillants avec gros reflets, sourcils expressifs, veste rose, jupe, baskets, visage tres expressif et naturel, qualite de rendu studio de film d animation recente, ombres douces sur le visage, couleurs riches et lumineuses' },
+    heros: { label: 'Noah — humain', desc: 'un homme adulte de 28 ans au corps humanoïde naturaliste, proportions musculaires réalistes, visage ovale avec nez et mâchoire définis, peau texturée, cheveux bruns courts, yeux bruns naturels sans gros yeux cartoon, veste marine, jean et baskets blanches, rendu cinématographique réaliste' },
+    heroine: { label: 'Lina — humaine', desc: 'une femme adulte de 26 ans au corps humanoïde élancé et naturel, proportions adultes réalistes, visage ovale avec nez et mâchoire définis, peau texturée, longs cheveux noirs avec reflets violets, yeux verts naturels sans gros yeux cartoon, veste rose, pantalon noir et baskets, rendu cinématographique réaliste' },
     fraise: { label: '\ud83c\udf53 Fraise', desc: 'une fille humanoïde de 12 ans au corps humanoïde élancé, peau rose corail avec de petites graines dorées, cheveux roux avec un calice de feuilles vertes, grands yeux expressifs, T-shirt blanc et short rouge, baskets blanches, rendu 3D semi-réaliste, pas une fraise ronde' },
     mangue: { label: '\ud83e\udd6d Mangue', desc: 'un garçon humanoïde de 12 ans au corps humanoïde musclé, peau orange doré, cheveux bruns avec une feuille verte, grands yeux expressifs, T-shirt jaune et pantalon marine, baskets blanches, rendu 3D semi-réaliste, pas une mangue ronde' },
     pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une fille humanoïde de 12 ans au corps humanoïde élancé, peau vert clair avec de discrètes rayures vert foncé, cheveux noirs avec une feuille de pastèque, grands yeux expressifs, T-shirt vert et short blanc, baskets blanches, rendu 3D semi-réaliste, pas une pastèque ronde' },
     avocat: { label: '\ud83e\udd51 Avocat', desc: 'un garçon humanoïde de 12 ans au corps humanoïde élancé, peau vert amande, cheveux bruns avec une feuille d’avocat, grands yeux expressifs, T-shirt crème et pantalon vert, baskets blanches, rendu 3D semi-réaliste, pas un avocat en forme de poire' },
-    akira: { label: '🍍 Akira', desc: 'un homme humanoïde de 20 ans au corps musclé naturaliste, peau dorée texturée et chaleureuse, cheveux verts foncé en pics pointus façon couronne de pineapple, grands yeux bruns expressifs, sourcils épais, T-shirt blanc légèrement moulant, pantalon noir ample, baskets blanches, chaîne en or épaisse, petite boucle d’oreille, expression confiante et charismatique, rendu 3D hyperréaliste de film d’animation, pas un fruit rond, pas une grosse tête cartoon' },
+    akira: { label: 'Akira — humain', desc: 'un homme adulte de 24 ans au corps musclé naturaliste, proportions humaines réalistes, peau bronzée texturée, cheveux vert très foncé courts, yeux bruns naturels, sourcils épais, T-shirt blanc, pantalon noir, baskets blanches, chaîne en or discrète, expression confiante, rendu cinéma réaliste, pas un fruit, pas une grosse tête cartoon' },
+    darel: { label: 'Darel — ombres', desc: 'un homme adulte de 27 ans au corps musclé naturaliste, peau bronzée texturée, afro noir dense, veste sombre à capuche, pantalon noir et bottes, dagues rouges luminescentes, aura rouge, expression déterminée, rendu cinéma naturaliste' },
+    lina: { label: 'Lina — archère', desc: 'une femme adulte de 26 ans au corps élancé naturaliste, peau claire texturée, queue-de-cheval noir, boucles d’oreilles dorées, hoodie noir, jean bleu et bottes, arc vert luminescent, aura verte, regard précis, rendu cinéma naturaliste' },
+    romane: { label: 'Romane — mage', desc: 'une femme adulte de 28 ans au corps humanoïde naturaliste, peau claire texturée, cheveux blonds, lunettes fines, veste sombre, pantalon noir, orbe violet luminescent et aura violette, expression concentrée, rendu cinéma naturaliste' },
+    thomas: { label: 'Thomas — chevalier', desc: 'un homme adulte de 32 ans au corps large et musclé naturaliste, peau claire texturée, cheveux bruns courts, armure sombre avec épaulières, grand sabre violet luminescent, aura violette, expression autoritaire, rendu cinéma naturaliste' },
+    emilie: { label: 'Émilie — détective', desc: 'une femme adulte de 30 ans au corps élancé naturaliste, peau claire texturée, longs cheveux bruns, fedora noir, lunettes de détective, veste sombre, pistolet gris luminescent, aura bleu argenté, regard observateur, rendu cinéma naturaliste' },
+    adrien: { label: 'Adrien — nécromancien', desc: 'un homme adulte de 35 ans au corps humanoïde naturaliste, peau claire texturée, cheveux noirs volumineux ébouriffés, lunettes fines, manteau violet sombre, grimoire et boule de feu orange, aura orange, expression intense, rendu cinéma naturaliste' },
     citron: { label: '🍋 Citron', desc: 'une adolescente humanoïde de 16 ans au corps élancé, peau jaune citron texturée, cheveux verts avec une feuille de citron, lunettes de soleil noires, T-shirt blanc, short bleu, baskets blanches, sourire confiant, rendu 3D hyperréaliste de film d’animation, pas un fruit rond' },
     garcon: { label: '\ud83e\udd32 Garcon 3D', desc: VIDEO_HERO }
   };
@@ -7299,7 +7305,7 @@
     if (lines.length < 2 || !videoVoiceOn) return false;
     var V = videoApi();
     var sceneMs = V && typeof V.sceneDuration === 'function' ? V.sceneDuration(p, i) : 4200;
-    var lineDuration = sceneMs / lines.length;
+    var timing = V && typeof V.dialogueTiming === 'function' ? V.dialogueTiming(p, s, 0, sceneMs) : null;
     var token = (videoViewer.dialogueToken || 0) + 1;
     videoViewer.dialogueToken = token;
     var index = 0;
@@ -7309,6 +7315,7 @@
       if (videoViewer.sceneAudio) { try { videoViewer.sceneAudio.pause(); } catch (ePauseDialogue) {} }
       try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eCancelDialogue) {}
       var line = lines[index++];
+      var lineDuration = timing && timing.durations ? timing.durations[index - 1] : sceneMs / lines.length;
       var lineStartedAt = Date.now();
       var profile = videoSpeakerProfile(line.speaker);
       var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
@@ -7333,10 +7340,7 @@
             lang: 'fr', speed: profile.googleSpeed, pitch: profile.googlePitch
           }));
           videoViewer.sceneAudio = audio;
-          audio.onloadedmetadata = function () {
-            var target = lineDuration / 1000 * 0.9;
-            if (audio.duration > target) audio.playbackRate = Math.min(1.8, audio.duration / target);
-          };
+          audio.playbackRate = 1;
           audio.onended = done;
           audio.onerror = fallback;
           audio.play().catch(fallback);
@@ -7433,7 +7437,7 @@
   }
   async function fetchDialogueLineAudioBlob(line) {
     if (!line || !line.text) return null;
-    return fetchAudioForText(line.text, 1200, videoSceneProsody({ say: line.text }), videoSpeakerProfile(line.speaker));
+    return fetchAudioForText(line.text, 1200, { speed: 0, pitch: 0 }, videoSpeakerProfile(line.speaker));
   }
   /* Voix PAR SCENE : chaque phrase est prechargee et jouee au bon moment, parfaitement synchro. */
   var sceneAudioCache = {};
@@ -7668,7 +7672,7 @@
         try {
           if ((p.sceneDurations && p.sceneDurations.length) || projectHasDialogue(p)) {
             var sceneArr = sceneAudioCache[p.id] || [];
-            async function addNarrationBlob(blob, at, maxDurationMs) {
+            async function addNarrationBlob(blob, at, maxDurationMs, fitRate) {
               if (!blob) return;
               var buffer = await blob.arrayBuffer();
               var decoded = await new Promise(function (resolve, reject) {
@@ -7677,7 +7681,7 @@
               if (!decoded) return;
               var node = acx.createBufferSource();
               node.buffer = decoded;
-              if (maxDurationMs && decoded.duration > maxDurationMs / 1000) node.playbackRate.value = Math.min(1.8, decoded.duration / (maxDurationMs / 1000));
+              if (fitRate && maxDurationMs && decoded.duration > maxDurationMs / 1000) node.playbackRate.value = Math.min(1.8, decoded.duration / (maxDurationMs / 1000));
               node.connect(dest);
               node.connect(acx.destination);
               narrSceneNodes.push({ node: node, at: at });
@@ -7688,9 +7692,12 @@
                 var dialogueLines = videoDialogueLines(p.scenes[narrIdx]);
                 if (dialogueLines.length > 1) {
                   var lineBlobs = await Promise.all(dialogueLines.map(function (line) { return fetchDialogueLineAudioBlob(line); }));
-                  var lineDurationMs = (typeof V.sceneDuration === 'function' ? V.sceneDuration(p, narrIdx) : V.SCENE_MS) / dialogueLines.length;
+                  var sceneDurationMs = typeof V.sceneDuration === 'function' ? V.sceneDuration(p, narrIdx) : V.SCENE_MS;
+                  var dialogueTiming = typeof V.dialogueTiming === 'function' ? V.dialogueTiming(p, p.scenes[narrIdx], 0, sceneDurationMs) : null;
                   for (var lineIdx = 0; lineIdx < dialogueLines.length; lineIdx++) {
-                    await addNarrationBlob(lineBlobs[lineIdx], (sceneStartMs + lineIdx * lineDurationMs) / 1000, lineDurationMs * 0.92);
+                    var lineDurationMs = dialogueTiming ? dialogueTiming.durations[lineIdx] : sceneDurationMs / dialogueLines.length;
+                    var lineStartMs = dialogueTiming ? dialogueTiming.starts[lineIdx] : lineIdx * sceneDurationMs / dialogueLines.length;
+                    await addNarrationBlob(lineBlobs[lineIdx], (sceneStartMs + lineStartMs) / 1000, lineDurationMs * 0.92, false);
                   }
                 } else {
                   var sceneBlob = sceneArr[narrIdx] && sceneArr[narrIdx].blob;
