@@ -3239,6 +3239,8 @@ body.chat-active #view-chat {
 .video-advanced { border: 1px solid var(--outline); border-radius: 12px; padding: 8px 10px; background: var(--surface-2); }
 .video-advanced summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 700; }
 .video-advanced .video-voice-select { width: 100%; max-width: none; margin-top: 8px; }
+.video-settings { margin-top: 4px; }
+.video-settings .fiche-levels, .video-settings .fiche-photo-row { margin-top: 8px; }
 .fiche-level { padding: 10px 16px; font-size: 13px; }
 .fiche-level--on {
   border-color: rgba(var(--accent-rgb), 0.6);
@@ -4014,3 +4016,13 @@ body.preview-open .scroll-down { visibility: hidden; }
 /* v196 : selecteur de voix de narration */
 .video-voice-select { flex: 1 1 160px; min-width: 140px; max-width: 260px; padding: 7px 10px; border-radius: 10px; border: 1px solid #c9c5ba; background: #fdfcf9; color: #1c2430; font: inherit; font-size: 14px; }
 .video-tags { color: #1f4e79; font-weight: 700; }
+.video-publish-kit { border: 1px solid var(--outline); border-radius: 14px; padding: 12px; margin: 12px 0; background: var(--surface-2); }
+.video-kit-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.video-kit-head strong { font-size: 15px; }
+.video-kit-head span { color: var(--muted); font-size: 11px; }
+.video-kit-label { margin: 10px 0 5px; color: var(--text); font-size: 12px; font-weight: 800; }
+.video-title-options { display: grid; gap: 6px; }
+.video-title-option { width: 100%; padding: 9px 10px; border: 1px solid var(--outline); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.video-title-option:hover, .video-title-option--on { border-color: rgba(var(--accent-rgb), 0.65); background: rgba(var(--accent-rgb), 0.10); }
+.video-kit-checklist { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(var(--accent-rgb), 0.08); color: var(--muted); font-size: 12px; line-height: 1.5; }
+.video-kit-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }

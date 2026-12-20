@@ -6086,6 +6086,24 @@
     for (var i = 1; i < count; i++) durations.push(i === count - 1 ? remaining - base * (count - 2) : base);
     return durations;
   }
+  function videoTitleOptions(parsed, topic, style) {
+    var source = parsed && (Array.isArray(parsed.titles) ? parsed.titles : parsed.titleOptions);
+    var out = [];
+    if (Array.isArray(source)) {
+      for (var i = 0; i < source.length && out.length < 3; i++) {
+        var value = String(source[i] || '').trim();
+        if (value && out.indexOf(value) === -1) out.push(value.slice(0, 90));
+      }
+    }
+    if (VS && typeof VS.titleOptions === 'function') {
+      var fallback = VS.titleOptions(topic, style, parsed && parsed.title);
+      for (var f = 0; f < fallback.length && out.length < 3; f++) {
+        if (out.indexOf(fallback[f]) === -1) out.push(fallback[f]);
+      }
+    }
+    if (!out.length) out.push(String((parsed && parsed.title) || topic || 'Histoire Prism').slice(0, 90));
+    return out.slice(0, 3);
+  }
   function buildVideoScenes(parsed, topic, style, seconds, isSuite, continuity) {
     if (VS && typeof VS.completeScenes === 'function') {
       return VS.completeScenes(parsed, {
@@ -6413,7 +6431,7 @@
     return (n === 15 || n === 60) ? n : 30;
   }
 
-  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES, avec le mot ou le chiffre vraiment important entre *étoiles*","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor TRÈS détaillé et vivant (objets, meubles, plantes, lumière chaude), personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte avec une question ouverte ou un défi, qui donne envie de commenter sans mentir","hashtags":["#motcle"]} Règles d or : pattern interrupt visuel et verbal dans les 2 premières secondes, puis chaque scène apporte un payoff qui donne envie de regarder la suite. Exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes. Le hook (scène 1) tient en 8 mots maximum et stoppe le scroll avec une question impossible ou une révélation concrète, sans forcer un chiffre. Pour 4 scènes : hook, setup, twist avec climax, résolution avec cliffhanger. Pour 7 scènes : hook, setup, escalation, twist, climax, resolution, cliffhanger. Pour 14 scènes : hook, setup, twist, climax, resolution et cliffhanger, avec les scènes restantes réparties en escalades qui apportent chacune une information nouvelle. La DERNIÈRE scène résout d abord le conflit principal, puis ouvre une nouvelle question pour donner envie de regarder la suite. Le personnage principal a un objectif concret, un enjeu clair et un adversaire ou un obstacle nommé. Chaque scène doit avoir une cause et une conséquence visibles : ne répète jamais le sujet, la même action, la même phrase ou la même idée avec d autres mots. Varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) et chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court, il saute, il frappe, il tombe, il vole, il pleure, il decouvre, il poursuit). Le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique. Histoire dramatique crédible et travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire ; si un chiffre est indispensable, il doit être exact, sinon ne mets aucun chiffre. Histoires fictives mais crédibles, pensées pour être partagées ; ne présente jamais une fiction comme un fait vérifié. Français naturel sans aucune faute.';
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","titles":["titre viral 1","titre viral 2","titre viral 3"],"character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES, avec le mot ou le chiffre vraiment important entre *étoiles*","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor TRÈS détaillé et vivant (objets, meubles, plantes, lumière chaude), personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte avec une question ouverte ou un défi, qui donne envie de commenter sans mentir","hashtags":["#motcle"]} Règles d or : pattern interrupt visuel et verbal dans les 2 premières secondes, puis chaque scène apporte un payoff qui donne envie de regarder la suite. Exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes. Le hook (scène 1) tient en 8 mots maximum et stoppe le scroll avec une question impossible ou une révélation concrète, sans forcer un chiffre. Pour 4 scènes : hook, setup, twist avec climax, résolution avec cliffhanger. Pour 7 scènes : hook, setup, escalation, twist, climax, resolution, cliffhanger. Pour 14 scènes : hook, setup, twist, climax, resolution et cliffhanger, avec les scènes restantes réparties en escalades qui apportent chacune une information nouvelle. La DERNIÈRE scène résout d abord le conflit principal, puis ouvre une nouvelle question pour donner envie de regarder la suite. Le personnage principal a un objectif concret, un enjeu clair et un adversaire ou un obstacle nommé. Chaque scène doit avoir une cause et une conséquence visibles : ne répète jamais le sujet, la même action, la même phrase ou la même idée avec d autres mots. Varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) et chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court, il saute, il frappe, il tombe, il vole, il pleure, il decouvre, il poursuit). Le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique. Histoire dramatique crédible et travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire ; si un chiffre est indispensable, il doit être exact, sinon ne mets aucun chiffre. Fournis aussi 3 titres courts et viraux, sans promesse fausse, et 3 à 5 hashtags pertinents au sujet. Histoires fictives mais crédibles, pensées pour être partagées ; ne présente jamais une fiction comme un fait vérifié. Français naturel sans aucune faute.';
 
   var VIDEO_CONTINUITY_SYSTEM = ' Pour la continuité, ajoute aussi les champs optionnels setting et visual au JSON, ainsi que beat, emotion et action dans chaque scène. Dans chaque img, conserve exactement le même personnage, le même décor, les mêmes accessoires, la même tenue, la même lumière et la même palette. Les descriptions d’action ne doivent jamais changer l’identité du héros ni introduire un deuxième personnage principal : le héros choisi dans le formulaire est prioritaire. Pour les styles science et mythe, ne présente pas une affirmation non vérifiée comme un fait : utilise une formulation de fiction ou invite à vérifier.';
 
@@ -6480,6 +6498,7 @@
       seconds: seconds,
       sceneDurations: videoSceneDurations(seconds),
       title: String(parsed && parsed.title ? parsed.title : topic).slice(0, 60),
+      titleOptions: videoTitleOptions(parsed, topic, style),
       hero: heroKey,
       art: currentVideoArt(),
       animationIA: currentVideoAnimation(),
@@ -6890,6 +6909,23 @@
     try { if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScr) {}
   }
 
+  function videoTitleOptionsOf(p) {
+    if (p && Array.isArray(p.titleOptions) && p.titleOptions.length) return p.titleOptions;
+    return [String((p && (p.title || p.topic)) || 'Histoire Prism')];
+  }
+  function videoPublishKit(p) {
+    var options = videoTitleOptionsOf(p);
+    var html = '<div class="video-publish-kit"><div class="video-kit-head"><strong>📣 Kit de publication</strong><span>Vérifie les faits avant de publier</span></div>';
+    html += '<div class="video-kit-label">Titres — clique pour les utiliser</div><div class="video-title-options">';
+    for (var i = 0; i < options.length; i++) {
+      html += '<button type="button" class="video-title-option' + (options[i] === p.title ? ' video-title-option--on' : '') + '" data-vact="use-title" data-title-index="' + i + '">' + H.escapeHtml(options[i]) + '</button>';
+    }
+    html += '</div><div class="video-kit-label">Légende</div><div class="video-caption">' + H.escapeHtml(p.caption || '') + '</div>';
+    html += '<div class="video-kit-label">Hashtags</div><div class="video-tags">' + H.escapeHtml((p.hashtags || []).join(' ')) + '</div>';
+    html += '<div class="video-kit-checklist">✅ Hook 2 s · ✓ Sous-titres karaoké · ✓ Appel à l’action · ✓ Hashtags pertinents</div>';
+    html += '<div class="video-kit-actions"><button class="chip" type="button" data-vact="copy">📋 Copier le kit</button><button class="chip" type="button" data-vact="copy-tags"># Copier les hashtags</button></div></div>';
+    return html;
+  }
   function renderVideoViewer() {
     var box = $('video-viewer');
     var p = videoViewer.project;
@@ -6905,7 +6941,7 @@
       '<button class="chip" type="button" data-vact="close">✖ Fermer</button>' +
       '</div>' +
       '<div id="video-scenes" class="video-scenes"></div>' +
-      '<div class="video-caption"><strong>' + H.escapeHtml(p.caption || '') + '</strong>' + (p.hashtags && p.hashtags.length ? ' <span class="video-tags">' + H.escapeHtml(p.hashtags.join(' ')) + '</span>' : '') + '</div>';
+      videoPublishKit(p);
     renderVideoScenes();
     paintVideoPoster();
   }
@@ -7589,12 +7625,46 @@
     if (status) status.classList.add('hidden');
   }
 
+  function videoPublishText(p) {
+    var options = videoTitleOptionsOf(p).slice();
+    if (p.title && options.indexOf(p.title) === -1) options.unshift(p.title);
+    var lines = ['TITRES :'];
+    for (var i = 0; i < options.length; i++) lines.push((i + 1) + '. ' + options[i]);
+    lines.push('', 'LÉGENDE :', p.caption || '', '', 'HASHTAGS :', (p.hashtags || []).join(' '));
+    return lines.join('\n');
+  }
+  function copyVideoTags() {
+    var p = videoViewer.project;
+    if (!p) return;
+    copyFicheText((p.hashtags || []).join(' '));
+    toast('# Hashtags copiés !');
+  }
+  function useVideoTitle(index) {
+    var p = videoViewer.project;
+    if (!p) return;
+    var title = videoTitleOptionsOf(p)[index];
+    if (!title) return;
+    var list = loadVideos();
+    var found = false;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === p.id) {
+        list[i].title = title;
+        videoViewer.project = list[i];
+        found = true;
+        break;
+      }
+    }
+    if (found) saveVideos(list);
+    else p.title = title;
+    renderVideosList();
+    renderVideoViewer();
+    toast('✅ Titre appliqué à ta vidéo !');
+  }
   function copyVideoCaption() {
     var p = videoViewer.project;
     if (!p) return;
-    var text = (p.caption || '') + (p.hashtags && p.hashtags.length ? '\n\n' + p.hashtags.join(' ') : '');
-    copyFicheText(text);
-    toast('📋 Légende + hashtags copiés !');
+    copyFicheText(videoPublishText(p));
+    toast('📋 Kit de publication copié !');
   }
 
   function renderVideosList() {
@@ -7700,6 +7770,7 @@
       seconds: prev.seconds || 30,
       sceneDurations: videoSceneDurations(prev.seconds || 30),
       title: (baseTitle + ' — Partie ' + part).slice(0, 60),
+      titleOptions: videoTitleOptions(parsed, prev.topic, prev.style || 'histoire'),
       hero: prev.hero || currentVideoHero(),
       art: prev.art || currentVideoArt(),
       animationIA: currentVideoAnimation(),
@@ -7745,6 +7816,8 @@
         else if (act === 'play') { playVideoProject(); }
         else if (act === 'export') { exportVideoProject(); }
         else if (act === 'next-part') { continueVideoSeries(id); }
+        else if (act === 'use-title') { useVideoTitle(parseInt(btn.getAttribute('data-title-index'), 10)); }
+        else if (act === 'copy-tags') { copyVideoTags(); }
         else if (act === 'copy') { copyVideoCaption(); }
         else if (act === 'regen-img') { var scn = parseInt(btn.getAttribute('data-scene'), 10); if (!isNaN(scn)) regenerateVideoSceneImage(scn); }
         else if (act === 'close') {
