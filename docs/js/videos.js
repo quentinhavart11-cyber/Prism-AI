@@ -110,7 +110,7 @@
   function drawVignette(ctx) {
     var g = ctx.createRadialGradient(WIDTH / 2, HEIGHT * 0.45, HEIGHT * 0.22, WIDTH / 2, HEIGHT * 0.5, HEIGHT * 0.72);
     g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(0,0,0,0.42)');
+    g.addColorStop(1, 'rgba(0,0,0,0.32)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
   }
@@ -263,7 +263,7 @@
     if (img && img.complete && img.naturalWidth > 8) {
       drawCover(ctx, img, 1 + 0.09 * prog);
     }
-    ctx.fillStyle = 'rgba(10, 14, 22, 0.34)';
+    ctx.fillStyle = 'rgba(10, 14, 22, 0.22)';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     drawVignette(ctx);
 
@@ -328,7 +328,7 @@
       var mime = pickMime();
       var rec = null;
       try {
-        rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 }) : new MediaRecorder(stream);
+        rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10000000 }) : new MediaRecorder(stream);
       } catch (eRec) {
         try { rec = new MediaRecorder(stream); } catch (e2) { reject(e2); return; }
       }
@@ -351,6 +351,26 @@
           }, 350);
         }
       });
+    });
+  }
+
+  function whenLoaded(images, timeoutMs) {
+    var list = Array.isArray(images) ? images : [];
+    var budget = Number(timeoutMs) || 8000;
+    return new Promise(function (resolve) {
+      var left = list.length;
+      if (!left) { resolve(); return; }
+      var done = false;
+      function settle() { if (!done) { done = true; resolve(); } }
+      var timer = setTimeout(settle, budget);
+      function one() { left--; if (left <= 0) { clearTimeout(timer); settle(); } }
+      for (var i = 0; i < list.length; i++) {
+        var im = list[i];
+        if (!im) { one(); continue; }
+        if (im.complete) { one(); continue; }
+        im.addEventListener('load', one);
+        im.addEventListener('error', one);
+      }
     });
   }
 
@@ -382,6 +402,7 @@
     drawSubtitles: drawSubtitles,
     play: play,
     record: record,
+    whenLoaded: whenLoaded,
     pickMime: pickMime,
     loadImages: loadImages
   };

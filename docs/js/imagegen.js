@@ -15,7 +15,7 @@
   var blockedUntil = 0;
 
   function capSize(opts) {
-    var MAX_SIDE = 768;
+    var MAX_SIDE = Number(opts && opts.maxSide) || 768;
     var w = Number(opts && opts.width) || 768;
     var h = Number(opts && opts.height) || 768;
     var scale = Math.min(1, MAX_SIDE / Math.max(w, h));
@@ -108,18 +108,20 @@
     });
   }
 
-  function waitFreeSlot(signal) {
+  function waitFreeSlot(opts) {
+    var spacing = Number(opts && opts.spacingMs) || IMAGE_SPACING_MS;
+    var signal = opts && opts.signal;
     var now = Date.now();
     var wait = 0;
     if (blockedUntil > now) wait = blockedUntil - now;
-    else if (lastRequestAt && now - lastRequestAt < IMAGE_SPACING_MS) wait = IMAGE_SPACING_MS - (now - lastRequestAt);
+    else if (lastRequestAt && now - lastRequestAt < spacing) wait = spacing - (now - lastRequestAt);
     if (wait > 0) return delayAbortable(wait, signal);
     return Promise.resolve();
   }
 
   async function generateImageOnce(prompt, opts) {
     opts = opts || {};
-    await waitFreeSlot(opts.signal);
+    await waitFreeSlot(opts);
     lastRequestAt = Date.now();
     var lastErr = null;
     var seed = Number(opts.seed) || Math.floor(Math.random() * 1000000000);
@@ -168,6 +170,7 @@
   var api = {
     HOST: HOST,
     buildUrl: buildUrl,
+    capSize: capSize,
     preload: preload,
     generateImage: generateImage,
     toObjectUrl: toObjectUrl,
