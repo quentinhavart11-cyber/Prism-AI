@@ -3477,6 +3477,7 @@
       if (go) runFicheScan();
     });
     bindVideoForm();
+    setTimeout(resumeAllVideoWork, 2500);
     var planBtn = $('btn-revision-plan');
     if (planBtn) planBtn.addEventListener('click', buildRevisionPlan);
     var undoBtn = $('btn-undo-fiche');
@@ -6049,6 +6050,95 @@
     return null;
   }
 
+  var VIDEO_JOB_KEY = 'prismVideoJob';
+  function saveVideoJob(job) {
+    try { localStorage.setItem(VIDEO_JOB_KEY, JSON.stringify(job)); } catch (eJob) {}
+  }
+  function clearVideoJob() {
+    try { localStorage.removeItem(VIDEO_JOB_KEY); } catch (eJob) {}
+  }
+  function loadVideoJob() {
+    try {
+      var raw = localStorage.getItem(VIDEO_JOB_KEY);
+      var job = raw ? JSON.parse(raw) : null;
+      return (job && job.ts && Date.now() - job.ts < 30 * 60000) ? job : null;
+    } catch (eJob) { return null; }
+  }
+  function videoWakeSync() {
+    if (videoBusy || videoImgsBusy || videoViewer.exporting || videoViewer.playing) requestWakeLock();
+    else releaseWakeLock();
+  }
+  function seedVideoUrls(p) {
+    var n = p && p.scenes ? p.scenes.length : 0;
+    var out = [];
+    for (var i = 0; i < n; i++) out.push(null);
+    if (p && Array.isArray(p.imageUrls)) {
+      for (var j = 0; j < n && j < p.imageUrls.length; j++) {
+        if (p.imageUrls[j]) out[j] = p.imageUrls[j];
+      }
+    }
+    return out;
+  }
+  function persistVideoImages(id, urls, remoteUrl, idx) {
+    try {
+      var all = loadVideos();
+      for (var i2 = 0; i2 < all.length; i2++) {
+        if (all[i2].id === id) {
+          if (!Array.isArray(all[i2].imageUrls)) all[i2].imageUrls = [];
+          if (typeof idx === 'number' && remoteUrl) all[i2].imageUrls[idx] = remoteUrl;
+          else if (Array.isArray(urls)) all[i2].imageUrls = urls.slice();
+          break;
+        }
+      }
+      saveVideos(all);
+    } catch (ePersist) { /* non bloquant */ }
+  }
+  function setVideoFormState(style, seconds) {
+    var stylesEl = $('video-styles');
+    if (stylesEl) {
+      var chips = stylesEl.querySelectorAll('.fiche-level');
+      for (var c = 0; c < chips.length; c++) chips[c].classList.toggle('fiche-level--on', chips[c].getAttribute('data-video-style') === style);
+    }
+    var durationsEl = $('video-durations');
+    if (durationsEl) {
+      var chips2 = durationsEl.querySelectorAll('.fiche-level');
+      for (var d = 0; d < chips2.length; d++) chips2[d].classList.toggle('fiche-level--on', parseInt(chips2[d].getAttribute('data-video-duration'), 10) === seconds);
+    }
+  }
+  function resumeVideoImages() {
+    var list = loadVideos();
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      if (!v.scenes || !v.scenes.length) continue;
+      if (Date.now() - (v.createdAt || 0) > 12 * 3600 * 1000) continue;
+      if (!videoCache[v.id]) videoCache[v.id] = seedVideoUrls(v);
+      var missing = false;
+      for (var k = 0; k < videoCache[v.id].length; k++) { if (!videoCache[v.id][k]) { missing = true; break; } }
+      if (missing && videoImgsOn) generateVideoImages(v.id);
+    }
+  }
+  function resumePendingVideoJob() {
+    if (videoBusy || videoImgsBusy) return;
+    var job = loadVideoJob();
+    if (!job) return;
+    clearVideoJob();
+    if (job.type === 'continue') {
+      if (videoById(job.id)) {
+        toast('\u23f5 On reprend la partie en cours\u2026');
+        continueVideoSeries(job.id);
+      }
+      return;
+    }
+    var topicEl = $('video-topic');
+    if (topicEl && job.topic) {
+      topicEl.value = job.topic;
+      setVideoFormState(job.style || 'histoire', job.seconds || 30);
+      toast('\u23f5 On reprend ta vid\u00e9o en cours\u2026');
+      generateVideoProject();
+    }
+  }
+  function resumeAllVideoWork() { resumePendingVideoJob(); resumeVideoImages(); }
+
   var videoBusy = false;
   var videoImgsBusy = false;
   var videoImgsOn = true;
@@ -6097,10 +6187,12 @@
     var topic = topicEl ? topicEl.value.trim() : '';
     if (!topic) { toast('Écris le sujet de ta vidéo.'); return; }
     videoBusy = true;
+    videoWakeSync();
     var btn = $('btn-video-generate');
     var status = $('video-status');
     var style = currentVideoStyle();
     var seconds = currentVideoSeconds();
+    saveVideoJob({ type: 'new', topic: topic, style: style, seconds: seconds, ts: Date.now() });
     if (btn) btn.disabled = true;
     if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit ton histoire virale… (30 s à 2 min si le moteur rame)'; }
     var parsed = await askVideoStory(
@@ -6109,8 +6201,10 @@
       function () { return localVideoStory(topic, style, seconds, false); }
     );
     videoBusy = false;
+    videoWakeSync();
     if (btn) btn.disabled = false;
     if (status) status.classList.add('hidden');
+    clearVideoJob();
     if (!parsed) {
       toast('\u26a0\ufe0f Le moteur gratuit n\u2019a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
       return;
@@ -6173,14 +6267,16 @@
     if (!p) return;
     if (!I || typeof I.generateImage !== 'function') { toast('⚠️ Génération d images indisponible ici.'); return; }
     videoImgsBusy = true;
+    videoWakeSync();
     var status = $('video-status');
-    var urls = videoCache[id] || (videoCache[id] = p.scenes.map(function () { return null; }));
+    var urls = videoCache[id] || (videoCache[id] = seedVideoUrls(p));
     for (var i = 0; i < p.scenes.length; i++) {
       if (urls[i]) continue;
       if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Image ' + (i + 1) + '/' + p.scenes.length + ' en cours… (garde l app ouverte \u2014 chaque image apparait des qu elle est prete)'; }
       try {
         var res = await I.generateImage(buildVideoImagePrompt(p, i), { width: 720, height: 1280, maxSide: 1280, spacingMs: 12000 });
         urls[i] = res.objectUrl || res.url;
+        persistVideoImages(id, null, res.url, i);
         if (videoViewer.project && videoViewer.project.id === id) {
           videoViewer.images[i] = videoApi().loadImages([urls[i]])[0];
           paintVideoPoster();
@@ -6189,6 +6285,7 @@
       } catch (eImg) { /* scène sans image : fond coloré élégant */ }
     }
     videoImgsBusy = false;
+    videoWakeSync();
     if (status) status.classList.add('hidden');
     if (videoViewer.project && videoViewer.project.id === id) {
       paintVideoPoster();
@@ -6203,12 +6300,14 @@
     if (!I || typeof I.generateImage !== 'function') { toast('⚠️ Génération d images indisponible ici.'); return; }
     if (videoImgsBusy) { toast('⏳ Des images sont déjà en cours — patiente un instant.'); return; }
     videoImgsBusy = true;
+    videoWakeSync();
     var status = $('video-status');
     if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Nouvelle image pour la scène ' + (sceneIdx + 1) + '… (~45 s)'; }
     var urls = videoCache[p.id] || (videoCache[p.id] = p.scenes.map(function () { return null; }));
     try {
       var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 12000 });
       urls[sceneIdx] = res.objectUrl || res.url;
+      persistVideoImages(p.id, null, res.url, sceneIdx);
       if (videoViewer.project && videoViewer.project.id === p.id) {
         videoViewer.images[sceneIdx] = videoApi().loadImages([urls[sceneIdx]])[0];
         paintVideoPoster();
@@ -6217,6 +6316,7 @@
       toast('🎨 Image régénérée !');
     } catch (eImg) { toast('⚠️ Image ratée — réessaie dans ~45 s.'); }
     videoImgsBusy = false;
+    videoWakeSync();
     if (status) status.classList.add('hidden');
   }
 
@@ -6225,7 +6325,7 @@
     if (!p) return;
     stopVideoPlay();
     videoViewer.project = p;
-    var urls = videoCache[id] || (videoCache[id] = p.scenes.map(function () { return null; }));
+    var urls = videoCache[id] || (videoCache[id] = seedVideoUrls(p));
     var V = videoApi();
     videoViewer.images = V ? V.loadImages(urls) : [];
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
@@ -6288,6 +6388,7 @@
     if (videoViewer.stopFn) { try { videoViewer.stopFn(); } catch (eStop) {} }
     videoViewer.stopFn = null;
     videoViewer.playing = false;
+    videoWakeSync();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
     paintPlayBtn();
   }
@@ -6320,11 +6421,12 @@
     if (videoViewer.playing) { stopVideoPlay(); return; }
     if (videoViewer.exporting) { toast('⏳ Export en cours — patiente…'); return; }
     videoViewer.playing = true;
+    videoWakeSync();
     paintPlayBtn();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
     videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
       onScene: function (i) { speakVideoScene(i); highlightVideoScene(i); },
-      onDone: function () { videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); }
+      onDone: function () { videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); videoWakeSync(); }
     });
   }
 
@@ -6335,6 +6437,7 @@
     if (videoViewer.exporting) { toast('⏳ Export déjà en cours…'); return; }
     if (videoViewer.playing) stopVideoPlay();
     videoViewer.exporting = true;
+    videoWakeSync();
     var status = $('video-status');
     var slug = String(p.title || p.topic).toLowerCase().replace(/[^a-z0-9\u00c0-\u017f]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'video';
     if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Enregistrement… (' + Math.round(V.totalDuration(p) / 1000) + ' s, garde l écran allumé)'; }
@@ -6374,6 +6477,7 @@
       toast('⚠️ Export impossible sur ce navigateur — essaie depuis Chrome.');
     }
     videoViewer.exporting = false;
+    videoWakeSync();
     if (status) status.classList.add('hidden');
   }
 
@@ -6426,6 +6530,8 @@
     var prev = videoById(prevId);
     if (!prev || !prev.scenes || !prev.scenes.length) return;
     videoBusy = true;
+    videoWakeSync();
+    saveVideoJob({ type: 'continue', id: prevId, ts: Date.now() });
     var btn = $('btn-video-generate');
     var status = $('video-status');
     var part = (prev.part || 1) + 1;
@@ -6441,8 +6547,10 @@
       function () { return localVideoStory(prev.topic, prev.style || 'histoire', prev.seconds || 30, true); }
     );
     videoBusy = false;
+    videoWakeSync();
     if (btn) btn.disabled = false;
     if (status) status.classList.add('hidden');
+    clearVideoJob();
     if (!parsed) {
       toast('\u26a0\ufe0f Le moteur gratuit n\u2019a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
       return;
@@ -6557,6 +6665,7 @@
     bindVideoActions();
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && videoViewer.playing) stopVideoPlay();
+      if (!document.hidden) videoWakeSync();
     });
   }
 
