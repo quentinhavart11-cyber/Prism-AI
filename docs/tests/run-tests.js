@@ -2283,8 +2283,8 @@ test('v150 : PDF depuis l apercu de code + resserage bas de conversation + bouto
   assert.ok(css.includes('flex-wrap: wrap'), 'code-head : les boutons restent alignes sur petit ecran');
   assert.ok(css.includes('.bubble--assistant:last-child { padding-bottom: 9px; }'), 'moins d espace vide sous la derniere reponse');
   assert.ok(css.includes('#view-chat .delivery-bar { margin-top: 3px; }'), 'barre Site detecte resserree contre la conversation');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index passe en v158');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW passe en v158');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index passe en v158');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW passe en v158');
 });
 
 test('v151 : galerie creations refondue - apercu reel, recherche, actions hierarchisees', () => {
@@ -2307,8 +2307,8 @@ test('v151 : galerie creations refondue - apercu reel, recherche, actions hierar
   assert.ok(app.indexOf('cr-cont') > app.indexOf('cr-play'), 'action principale Ouvrir en premier');
   assert.ok(app.includes('.cr-play') && app.includes("closest('.cr-del')"), 'actions ouvrir/supprimer branchees');
   assert.ok(app.includes("' jeux' : ' jeu'") || app.includes("jeux"), 'compteur jeux/sites dans le badge');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index passe en v158');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW passe en v158');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index passe en v158');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW passe en v158');
 });
 
 test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes', () => {
@@ -2324,8 +2324,8 @@ test('v152 : cartes creations - miniatures fiables, titre entier, actions nettes
   assert.ok(css.includes('-webkit-line-clamp: 2'), 'titre de creation sur 2 lignes, plus de coupe brutale');
   assert.ok(css.includes('.creation-actions .cr-play { flex: 1'), 'bouton Ouvrir pleinement cliquable');
   assert.ok(css.includes('body.reduce-motion .creation-thumb::after'), 'shimmer desactive si animations reduites');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v158');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v158');
 });
 
 test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
@@ -2344,8 +2344,8 @@ test('v153 : meteo sur l accueil + miniatures en fenetre de navigateur', () => {
   assert.ok(app.includes('thumb-chrome'), 'miniature avec barre de fenetre');
   assert.ok(css.includes('.thumb-chrome'), 'style barre de fenetre de la miniature');
   assert.ok(css.includes('.weather-chip'), 'style de la pastille meteo');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v158');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v158');
 });
 
 test('v154 : apercu plein ecran - la barre d onglets ne chevauche plus', () => {
@@ -2359,8 +2359,8 @@ test('v154 : apercu plein ecran - la barre d onglets ne chevauche plus', () => {
   assert.ok(css.includes('.code-preview-overlay { z-index: 1500; }'), 'apercu au-dessus de tous les overlays');
   assert.ok(css.includes('body.preview-open .tabbar'), 'barre d onglets masquee pendant l apercu');
   assert.ok(css.includes('body.preview-open .topbar'), 'barre du haut masquee pendant l apercu');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v158');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v158');
 });
 
 test('v155 : filet de securite global - aucune erreur silencieuse', () => {
@@ -2402,8 +2402,8 @@ test('v155 : versions coh\u00e9rentes partout', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!html.includes('?v=154'), 'aucune reference v154 restante dans index');
   assert.ok(!sw.includes('v154'), 'aucune reference v154 restante dans le SW');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v158');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v158');
 });
 
 test('v156 : categories de fiches - detection auto + filtres + tri', () => {
@@ -2438,8 +2438,8 @@ test('v156 : versions coherentes partout', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(!html.includes('?v=155'), 'aucune reference v155 restante dans index');
   assert.ok(!sw.includes('v155'), 'aucune reference v155 restante dans le SW');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v158');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v158');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v158');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v158');
 });
 
 test('v156 : approfondir une fiche + stats globales d entrainement', () => {
@@ -2546,8 +2546,8 @@ test('v159 : annulation universelle + quiz au choix + stats par matiere', () => 
   assert.ok(app.includes('function startTrainingQuiz(len)'), 'quiz a longueur variable');
   assert.ok(html.includes('btn-training-quiz-10') && html.includes('btn-training-quiz-15'), 'quiz de 10 et 15 questions');
   assert.ok(app.includes('ficheCatsStats'), 'stats par matiere');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index passe en v159');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW passe en v159');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index passe en v159');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW passe en v159');
   assert.ok(!app.includes('\\U0001F5D1'), 'sequence d emoji invalide supprimee');
   assert.ok(!app.includes('\\U0001'), 'aucune sequence emoji invalide (\\U) dans app.js');
 });
@@ -2563,8 +2563,8 @@ test('v160 : meteo a cote de la salutation + accueil bien range', () => {
   assert.ok(css.includes('.home-greet-row') && css.includes('.home-quick { width: 100%; }'), 'accueil reorganise : tuiles pleine largeur');
   assert.ok(css.includes('text-overflow: ellipsis') && css.includes('.weather-chip'), 'meteo compacte tronquee proprement');
   assert.ok(app.includes('chip.title'), 'info meteo complete au survol');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index passe en v160');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW passe en v160');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index passe en v160');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW passe en v160');
 });
 
 test('v161 : prete a publier (meta installation + annonce version publique)', () => {
@@ -2578,8 +2578,8 @@ test('v161 : prete a publier (meta installation + annonce version publique)', ()
   assert.ok(manifest.display === 'standalone' && manifest.icons.length >= 3, 'manifeste installable : standalone + icones');
   assert.ok(manifest.icons.some(function (i) { return i.purpose === 'maskable'; }), 'icone maskable presente');
   assert.ok(sw.includes('request.mode === \'navigate\''), 'repli hors-ligne pour la navigation');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index passe en v161');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW passe en v161');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index passe en v161');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW passe en v161');
 });
 
 test('v162 : logo de marque a la place des triangles simplifies', () => {
@@ -2591,8 +2591,8 @@ test('v162 : logo de marque a la place des triangles simplifies', () => {
   assert.ok(html.includes('<img class="home-prism" src="icons/logo-alpha.png"'), 'logo de marque dans le hero de l accueil');
   assert.ok(html.includes('<img src="icons/logo-alpha.png" alt="" width="72" height="72">'), 'logo de marque dans l accueil d onboarding');
   assert.ok(css.includes('object-fit: contain') && css.includes('.hero-prism img'), 'logo garde ses proportions et son animation');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index passe en v162');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW passe en v162');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index passe en v162');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW passe en v162');
 });
 
 test('v163 : P vectoriel transparent (fini le carre noir opaque)', () => {
@@ -2606,8 +2606,8 @@ test('v163 : P vectoriel transparent (fini le carre noir opaque)', () => {
   assert.ok(memo.includes('logo-alpha.png'), 'logo vectoriel branche sur memo');
   assert.ok(sw.includes('./icons/logo-alpha.png'), 'logo vectoriel dans le cache hors-ligne');
   assert.ok(!html.includes('logo.png') && !sw.includes('logo.png'), 'ancien png opaque retire de l app');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index passe en v163');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW passe en v163');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index passe en v163');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW passe en v163');
 });
 
 test('v164 : ton logo sans fond noir + chat vide reparable (scroll et tactile)', () => {
@@ -2663,16 +2663,16 @@ test('v165 : exposes & PowerPoint natif (.pptx sans dependance)', () => {
   assert.ok(SL.parseDeck('## S1\n- a\n- b\n## S2\n- c').slides.length === 2, 'repli markdown si l IA sort du format');
   assert.ok(SL.buildHtmlDeck(deck).includes('s-slide') && SL.buildHtmlDeck(deck).includes('</html>'), 'diaporama HTML autonome genere');
   assert.ok(SL.deckToMarkdown(deck).includes('## 2.'), 'export texte du deck');
-  assert.ok(html.includes('js/slides.js?v=191'), 'module slides charge par index');
-  assert.ok(sw.includes("'./js/slides.js?v=191'"), 'slides.js pre-cache hors-ligne');
+  assert.ok(html.includes('js/slides.js?v=192'), 'module slides charge par index');
+  assert.ok(sw.includes("'./js/slides.js?v=192'"), 'slides.js pre-cache hors-ligne');
   assert.ok(html.includes('btn-expose-generate') && html.includes('expose-topic') && html.includes('expose-counts'), 'bloc exposes present dans l onglet Fiches');
   assert.ok(app.includes('async function generateExpose') && app.includes('function downloadExposePptx'), 'generation + export .pptx branches');
   assert.ok(app.includes("data-expose") && app.includes("showView('revisions')"), 'puce Creer un expose ouvre l onglet revisions');
   assert.ok(html.includes('data-expose="1"'), 'mission Creer un expose sur l accueil du chat');
   assert.ok(app.includes("localStorage.setItem(EXPOSE_KEY") && app.includes("var EXPOSE_KEY = 'prism-exposes'"), 'exposes enregistres sur l appareil');
   assert.ok(css.includes('.expose-slide') && css.includes('.expose-dot--on'), 'styles du diaporama integre');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v165');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v165');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v165');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v165');
 });
 
 
@@ -2689,8 +2689,8 @@ test('v167 : rendu editorial sobre des exposes + recherche guide + presenter', (
   assert.ok(app.includes("data-eact=\"present\""), 'bouton Presenter dans le visualiseur');
   assert.ok(app.includes('function regenerateExpose') && app.includes("data-eact=\"regen\""), 'regeneration d expose branchee');
   assert.ok(css.includes('.expose-present'), 'styles du presenter integres');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v166');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v166');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v166');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v166');
   assert.ok(!app.includes('\\U0001'), 'aucune sequence d emoji cassee dans app.js');
   const slides = fs.readFileSync(path.join(__dirname, '..', 'js', 'slides.js'), 'utf8');
   assert.ok(!slides.includes('cr\u00e9\u00e9 avec Prism AI'), 'plus de mention IA genereuse dans le diaporama exporte');
@@ -2709,8 +2709,8 @@ test('v168 : l IA connait le projet Prism Reflex (Neon Rush) pour l ameliorer', 
   assert.ok(app.includes('looksLikeGameProject(lastUserMsg)) systemContent += GAME_PROJECT_DIRECTIVES'), 'fiche projet injectee dans le prompt systeme');
   assert.ok(app.includes('Prism Reflex v2') && app.includes('prism_reflex_credits') && app.includes('prism_reflex_top'), 'fiche technique fidele au vrai jeu');
   assert.ok(jeu.includes('prism_reflex_credits') && jeu.includes('MODES') && jeu.includes('ACHIEVEMENTS'), 'le jeu reference existe bien');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v168');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v168');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v168');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v168');
 });
 
 
@@ -2726,8 +2726,8 @@ test('v169 : fiches - ajouter une ou plusieurs photos depuis le telephone', () =
   assert.ok(app.includes('FICHE_PHOTOS_MAX') && app.includes("scanCourseToFiche(files)"), 'scan multi-photos branche');
   assert.ok(app.includes("dataUrls.length + ' photos'") || app.includes("dataUrls.length > 1"), 'plusieurs images envoyees au moteur');
   assert.ok(css.includes('.fiche-photo-row'), 'styles des boutons photo');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v169');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v169');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v169');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v169');
 });
 
 
@@ -2743,8 +2743,8 @@ test('v170 : exposes - construire un expose depuis une ou plusieurs photos', () 
   assert.ok(app.includes('function addExposePhotos') && app.includes('function renderExposeAttachs'), 'ajout et apercu branches');
   assert.ok(app.includes('runExposeGeneration(topic, level, count, status, imgs)'), 'photos transmises au moteur');
   assert.ok(app.includes("type: 'image_url', image_url: { url: images[ii] }"), 'photos envoyees au moteur');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v170');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v170');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v170');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v170');
 });
 
 
@@ -2770,8 +2770,8 @@ test('v171 : exposes - notes orales a part, pictos en lien, contenu plus riche',
   assert.ok(app.includes('expose-oral') && app.includes('Notes pour l\u2019oral'), 'panneau notes a part dans l apercu');
   assert.ok(app.includes('expose-ico') , 'picto affiche dans le titre des diapositives');
   assert.ok(css.includes('.expose-oral') && css.includes('.expose-ico'), 'styles des notes et pictos');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v171');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v171');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v171');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v171');
 });
 
 test('v172 : exposes - notes orales lues a voix haute + temps de parole estime', () => {
@@ -2789,8 +2789,8 @@ test('v172 : exposes - notes orales lues a voix haute + temps de parole estime',
   assert.ok(css.includes('.expose-time') && css.includes('.expose-speak--on'), 'styles lecture vocale');
   assert.ok(app.includes('data-fiche-speak') && app.includes('stripForSpeech(sf.content)'), 'fiches: bouton Ecouter la fiche');
   assert.ok(app.includes('document.hidden && !voiceMode.on'), 'voix coupee quand l app passe en arriere-plan');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v172');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v172');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v172');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v172');
 });
 
 test('v173 : present - minuteur de l oral + duree totale de l expose', () => {
@@ -2805,8 +2805,8 @@ test('v173 : present - minuteur de l oral + duree totale de l expose', () => {
   assert.ok(app.includes('expose-total'), 'duree totale visible dans l apercu');
   assert.ok(app.includes('closePresent() {') === false || app.split('oralTimerStop()').length >= 3, 'minuteur remis a zero a la fermeture');
   assert.ok(css.includes('.expose-timer') && css.includes('.expose-total'), 'styles minuteur et total');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v173');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v173');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v173');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v173');
 });
 
 test('v174 : jury d entrainement pour les exposes + diapo a retenir', () => {
@@ -2825,8 +2825,8 @@ test('v174 : jury d entrainement pour les exposes + diapo a retenir', () => {
   assert.ok(app.includes('shareExpose') && app.includes("data-eact=\"share\""), 'exposé partageable');
   const parsed = SL.parseDeck('{"title":"R","slides":[{"title":"\u00c0 retenir","icon":"\u26a1","bullets":["a","b","c"],"notes":"conclusion."}]}');
   assert.ok(parsed.slides.length === 1 && parsed.slides[0].title === '\u00c0 retenir', 'diapo unique parseable');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v174');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v174');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v174');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v174');
 });
 
 test('v175 : evaluation de l oral + scores du jury + fiche/impression deja la', () => {
@@ -2842,8 +2842,8 @@ test('v175 : evaluation de l oral + scores du jury + fiche/impression deja la', 
   assert.ok(app.includes('printAllFiches') && html.includes('btn-print-fiches'), 'impression de toutes les fiches branchee (sans doublon)');
   assert.ok(html.split('btn-print-fiches').length - 1 === 1, 'pas de bouton en double');
   assert.ok(app.split('function printAllFiches').length - 1 === 1, 'pas de fonction en double');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v175');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v175');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v175');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v175');
 });
 
 test('v176 : session max - flashcards + ajouter 3 diapos + historique evaluations + raccourcis PWA', () => {
@@ -2864,8 +2864,8 @@ test('v176 : session max - flashcards + ajouter 3 diapos + historique evaluation
   const man = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.webmanifest'), 'utf8'));
   const urls = man.shortcuts.map(function (s) { return s.url; });
   assert.ok(urls.includes('./#/revisions') && urls.includes('./#/studio'), 'raccourcis PWA fiches et exposes');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v176');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v176');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v176');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v176');
   assert.ok(!html.includes('v=175') && !sw.includes('v175'), 'plus aucune reference v175');
 });
 
@@ -2885,8 +2885,8 @@ test('v177 : photos fiables - barre visible, filtre robuste, retry sans relancer
   assert.ok(app.includes('.heic|heif') || app.includes('heic'), 'photos sans type MIME acceptees (galerie Android)');
   assert.ok(html.split('id="stats-line"').length - 1 === 1 && html.includes('id="stats-detail"'), 'cartes stats distinctes (pas d id duplique)');
   assert.ok(app.includes("$('stats-detail')"), 'carte Mes stats remplie par les reglages');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v177');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v177');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v177');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v177');
   assert.ok(!html.includes('v=176') && !sw.includes('v176'), 'plus aucune reference v176');
 });
 
@@ -2902,7 +2902,7 @@ test('v178 : videos TikTok - script IA viral + images par scene + export video r
   assert.ok(V.sceneAt({ scenes: [1, 2, 3] }, V.SCENE_MS + 10) === 1, 'scene courante bien calculee');
   const fakeCtx = { measureText: (s) => ({ width: s.length * 30 }) };
   assert.ok(V.wrapLines(fakeCtx, 'a b c d', 120, 'x').length === 2, 'texte decoupe en lignes lisibles');
-  assert.ok(html.includes('js/videos.js?v=191') && sw.includes('./js/videos.js?v=191'), 'moteur video charge et pre-cache hors ligne');
+  assert.ok(html.includes('js/videos.js?v=192') && sw.includes('./js/videos.js?v=192'), 'moteur video charge et pre-cache hors ligne');
   assert.ok(app.split('function generateVideoProject').length - 1 === 1 && app.includes('VIDEO_SYSTEM'), 'script viral genere par l IA (sans doublon)');
   assert.ok(app.includes('hook') && app.includes('cliffhanger'), 'structure virale : hook + cliffhanger en fin');
   assert.ok(app.split('function generateVideoImages').length - 1 === 1 && app.includes('generateImage'), 'images generees scene par scene');
@@ -2911,8 +2911,8 @@ test('v178 : videos TikTok - script IA viral + images par scene + export video r
   assert.ok(html.includes('id="view-videos"') && html.includes('btn-video-generate') && html.includes('video-styles'), 'bloc videos present');
   assert.ok(css.includes('.video-stage') && css.includes('.video-scene--on'), 'styles video papier/encre coherents');
   assert.ok(app.includes('renderVideosList();'), 'liste des videos affichee a louverture des creations');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v178');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v178');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v178');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v178');
   assert.ok(!html.includes('v=177') && !sw.includes('v177'), 'plus aucune reference v177');
 });
 
@@ -2930,8 +2930,8 @@ test('v179 : histoires virales - surprise au hasard + mots-clus jaunes + sous-ti
   assert.ok(html.includes('btn-video-surprise') && app.includes("$('btn-video-surprise')"), 'bouton Histoire surprise branché');
   assert.ok(app.includes('*étoiles*') && app.includes('jaune'), 'prompt IA : mots-cls jaunes demands');
   assert.ok(app.includes('12 mots maximum'), 'prompt IA : narration courte pour les sous-titres');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v179');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v179');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v179');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v179');
   assert.ok(!html.includes('v=178') && !sw.includes('v178'), 'plus aucune reference v178');
 });
 
@@ -2968,8 +2968,8 @@ test('v180 : espace videos dedie - onglet propre, 60 s, series en parties, stock
   assert.ok(app.includes("v.part > 1 ? ' · Partie '"), 'parties identifiables dans la liste');
   const urls = man.shortcuts.map(function (s) { return s.url; });
   assert.ok(urls.includes('./#/videos'), 'raccourci PWA Mes videos');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v180');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v180');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v180');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v180');
   assert.ok(!html.includes('v=179') && !sw.includes('v179'), 'plus aucune reference v179');
 });
 
@@ -2993,8 +2993,8 @@ test('v181 : videos nettes et reactives - images 720x1280 reelles, rythme 12 s, 
   assert.ok(vid.includes('function whenLoaded') && vid.includes('whenLoaded: whenLoaded'), 'helper whenLoaded expose');
   assert.ok(vid.includes('videoBitsPerSecond: 10000000'), 'export a 10 Mbps (texte net apres TikTok)');
   assert.ok(vid.includes('rgba(10, 14, 22, 0.22)') && vid.includes("rgba(0,0,0,0.32)"), 'image moins assombrie');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v181');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v181');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v181');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v181');
   assert.ok(!html.includes('v=180') && !sw.includes('v180'), 'plus aucune reference v180');
 });
 
@@ -3014,12 +3014,12 @@ test('v182 : creation de video infaillible - 3 tentatives IA + repli local + par
   assert.ok(app.includes('LOCAL_VIDEO_BEATS') && app.includes('LOCAL_VIDEO_SUITE'), 'histoires de secours pour création et suites');
   assert.ok(app.includes("toast('⏳ Une vidéo est déjà en cours…')"), 'double-clic signalé au lieu d être ignoré');
   assert.ok(app.includes('30 s à 2 min si le moteur rame'), 'statut honnête sur la durée');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v182');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v182');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v182');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v182');
   assert.ok(!html.includes('v=181') && !sw.includes('v181'), 'plus aucune référence v181');
 });
 
-test('v191 : generation resistante aux coupures - reprise auto, images persistees, ecran maintenu', () => {
+test('v192 : generation resistante aux coupures - reprise auto, images persistees, ecran maintenu', () => {
   const fs = require('fs');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
@@ -3038,13 +3038,13 @@ test('v191 : generation resistante aux coupures - reprise auto, images persistee
   assert.ok(app.split('videoWakeSync();').length - 1 >= 10, 'ecran maintenu pendant toute la generation et l export');
   assert.ok(app.includes('if (!document.hidden) videoWakeSync();'), 'wake lock rattrape au retour dans l app');
   assert.ok(app.includes('function setVideoFormState'), 'formulaire restaurable pour la reprise');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v191');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v191');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v192');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v192');
   assert.ok(!html.includes('v=182') && !sw.includes('v182'), 'plus aucune reference v182');
 });
 
-// ---- v191 : images turbo en parallele + IA texte plafonnee a 40 s par tentative ----
-test('v191 : creation video rapide - pool d images concurrent + modele turbo + timeout 40 s', () => {
+// ---- v192 : images turbo en parallele + IA texte plafonnee a 40 s par tentative ----
+test('v192 : creation video rapide - pool d images concurrent + modele turbo + timeout 40 s', () => {
   const fs = require('fs');
   const gen = fs.readFileSync(path.join(__dirname, '..', 'js', 'imagegen.js'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
@@ -3067,13 +3067,13 @@ test('v191 : creation video rapide - pool d images concurrent + modele turbo + t
   assert.ok(vid.includes('opts.audioTrack') && vid.includes('opts.onStart'), 'moteur video : piste audio + demarrage synchro');
   assert.ok(vid.includes('WIDTH * 0.105'), 'gros texte plus massif (style gros chiffres)');
   assert.ok(app.includes('Drama Primeur') && app.includes('chiffre choc'), 'histoires style drama avec gros chiffres');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v191');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v191');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v192');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v192');
   assert.ok(!html.includes('v=184') && !sw.includes('v184'), 'plus aucune reference v184');
 });
 
-// ---- v191 : duree respectee + images assurees + voix IA robuste ----
-test('v191 : videos - 60 s vraies (14 scenes), deuxieme passe images, personnage recurrent, voix IA GET+POST', () => {
+// ---- v192 : duree respectee + images assurees + voix IA robuste ----
+test('v192 : videos - 60 s vraies (14 scenes), deuxieme passe images, personnage recurrent, voix IA GET+POST', () => {
   const fs = require('fs');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -3092,13 +3092,13 @@ test('v191 : videos - 60 s vraies (14 scenes), deuxieme passe images, personnage
   assert.ok(app.includes('loadNarrationAudio(p).then'), 'lecture : voix IA chargee puis jouee');
   assert.ok(app.includes('45000'), 'voix IA : timeout 45 s par essai');
   assert.ok(!app.includes('narrationAudioUrl'), 'ancien helper d url narration supprime');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v191');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v191');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v192');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v192');
   assert.ok(!html.includes('v=184') && !sw.includes('v184'), 'plus aucune reference v184');
 });
 
-// ---- v191 : moteur cinematique facon Kling / Veo / Runway ----
-test('v191 : moteur cinema - 6 mouvements de camera, fondu-enchainé, etalonnage, grain, plans type Runway', () => {
+// ---- v192 : moteur cinematique facon Kling / Veo / Runway ----
+test('v192 : moteur cinema - 6 mouvements de camera, fondu-enchainé, etalonnage, grain, plans type Runway', () => {
   const fs = require('fs');
   const vid = fs.readFileSync(path.join(__dirname, '..', 'js', 'videos.js'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
@@ -3131,13 +3131,13 @@ test('v191 : moteur cinema - 6 mouvements de camera, fondu-enchainé, etalonnage
   } catch (eCine) {
     assert.ok(false, 'drawFrame cinema echoue : ' + eCine.message);
   }
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v191');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v191');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v192');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v192');
   assert.ok(!html.includes('v=185') && !sw.includes('v185'), 'plus aucune reference v185');
 });
 
-// ---- v191 : niveau pro - bande-son synthetisee + effets visuels + images garanties a l ouverture ----
-test('v191 : pro - drone + impacts + battements mincess, particules, balayage de lumiere, punch, slam du texte', () => {
+// ---- v192 : niveau pro - bande-son synthetisee + effets visuels + images garanties a l ouverture ----
+test('v192 : pro - drone + impacts + battements mincess, particules, balayage de lumiere, punch, slam du texte', () => {
   const fs = require('fs');
   const vid = fs.readFileSync(path.join(__dirname, '..', 'js', 'videos.js'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
@@ -3170,12 +3170,12 @@ test('v191 : pro - drone + impacts + battements mincess, particules, balayage de
   } catch (ePro) {
     assert.ok(false, 'drawFrame pro echoue : ' + ePro.message);
   }
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v191');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v191');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v192');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v192');
   assert.ok(!html.includes('v=186') && !sw.includes('v186'), 'plus aucune reference v186');
 });
 
-test('v191 : personnage 3D impose dans chaque image + photos jamais perdues en silence', () => {
+test('v192 : personnage 3D impose dans chaque image + photos jamais perdues en silence', () => {
   const fs = require('fs');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -3192,12 +3192,12 @@ test('v191 : personnage 3D impose dans chaque image + photos jamais perdues en s
   assert.ok(app.includes('/^data:image\\//.test(raw)'), 'photo : repli sur toute image lisible');
   assert.ok(app.split('processed === total').length - 1 >= 3, 'photos : echecs comptes et signales (chat, fiche, expose)');
   assert.ok(app.includes('Impossible de lire ces images'), 'photo : message clair si rien ne passe');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v191');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v191');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v192');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v192');
   assert.ok(!html.includes('v=187') && !sw.includes('v187'), 'plus aucune reference v187');
 });
 
-test('v191 : moteur d images infaillible + decor de secours attirant', () => {
+test('v192 : moteur d images infaillible + decor de secours attirant', () => {
   const fs = require('fs');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   const vid = fs.readFileSync(path.join(__dirname, '..', 'js', 'videos.js'), 'utf8');
@@ -3214,12 +3214,12 @@ test('v191 : moteur d images infaillible + decor de secours attirant', () => {
   assert.ok(app.includes('Dernière passe pour'), 'troisieme passe automatique pour les images ratees');
   assert.ok(app.split("maxSide: 1280, spacingMs: 8000, model: 'flux'").length - 1 === 2, '3e passe + passe animation en flux (diversite de modele)');
   assert.ok(app.includes('petit corps et tr\u00e8s grands yeux expressifs brillants'), 'personnage style AI Lab TV : grosse tete, petits corps, grands yeux');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v191');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v191');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v192');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v192');
   assert.ok(!html.includes('v=188') && !sw.includes('v188'), 'plus aucune reference v188');
 });
 
-test('v191 : scenes vivantes - 2 plans par scene + camera vivante', () => {
+test('v192 : scenes vivantes - 2 plans par scene + camera vivante', () => {
   const fs = require('fs');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   const vid = fs.readFileSync(path.join(__dirname, '..', 'js', 'videos.js'), 'utf8');
@@ -3239,12 +3239,12 @@ test('v191 : scenes vivantes - 2 plans par scene + camera vivante', () => {
   assert.ok(app.includes('motionCache[project.id] = [];'), 'nouveaux projets : cache motion initialise');
   assert.ok(app.includes('delete motionCache[id];'), 'suppression : cache motion purge');
   assert.ok(app.includes('(missing || motionMissing || motion2Missing) && videoImgsOn'), 'reprise auto apres coupure : animation incluse');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v191');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v191');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v192');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v192');
   assert.ok(!html.includes('v=189') && !sw.includes('v189'), 'plus aucune reference v189');
 });
 
-test('v191 : mode série animée - 3 plans par scène, flash d impact, persistance du plan 3', () => {
+test('v192 : mode série animée - 3 plans par scène, flash d impact, persistance du plan 3', () => {
   const fs = require('fs');
   const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   const vid = fs.readFileSync(path.join(__dirname, '..', 'js', 'videos.js'), 'utf8');
@@ -3262,9 +3262,28 @@ test('v191 : mode série animée - 3 plans par scène, flash d impact, persistan
   assert.ok(app.includes('motion2Cache[project.id] = [];'), 'nouveaux projets : cache plan 3 initialise');
   assert.ok(app.includes('delete motion2Cache[id];'), 'suppression : cache plan 3 purge');
   assert.ok(app.includes('(missing || motionMissing || motion2Missing) && videoImgsOn'), 'reprise auto : plan 3 inclus');
-  assert.ok(html.includes('?v=191') && html.includes('>v191</span>'), 'index en v191');
-  assert.ok(sw.includes('prism-ai-v191'), 'cache SW en v191');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v192');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v192');
   assert.ok(!html.includes('v=190') && !sw.includes('v190'), 'plus aucune reference v190');
+});
+
+test('v192 : vrai personnage anime dans chaque scene', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const vid = fs.readFileSync(path.join(__dirname, '..', 'js', 'videos.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(vid.split('function drawCharacter').length - 1 === 1, 'personnage anime defini (sans doublon)');
+  assert.ok(vid.includes('drawCharacter(ctx, si, inScene, s);'), 'personnage dessine dans chaque frame, avant les textes');
+  assert.ok(vid.includes('drawCharacter: drawCharacter'), 'personnage expose au moteur');
+  assert.ok(vid.includes("Math.abs(Math.sin(inScene / 95"), 'bouche synchronisee sur la narration');
+  assert.ok(vid.includes('(inScene % 3200) < 130'), 'clignement des yeux regulier');
+  assert.ok(vid.includes("Math.sin(inScene / 300 + si) * S * 0.02"), 'respiration (bob du corps)');
+  assert.ok(vid.includes('rgba(0, 0, 0, 0.35)'), 'ombre au sol sous le personnage');
+  assert.ok(vid.includes('#2b3f63'), 'sweat bleu marine du personnage recurrent');
+  assert.ok(html.includes('?v=192') && html.includes('>v192</span>'), 'index en v192');
+  assert.ok(sw.includes('prism-ai-v192'), 'cache SW en v192');
+  assert.ok(!html.includes('v=191') && !sw.includes('v191'), 'plus aucune reference v191');
 });
 
 console.log('\n========================================');
