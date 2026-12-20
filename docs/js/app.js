@@ -15,6 +15,7 @@
   var F = window.PrismFree;
   var SL = window.PrismSlides;
   var I = window.PrismImage;
+  var VS = window.PrismVideoStory;
 
   if (!P || !H || !S || !M || !R || !A || !L || !F) {
     document.addEventListener('DOMContentLoaded', function () {
@@ -6072,7 +6073,16 @@
   function videoTargetScenes(seconds) {
     return seconds === 15 ? 4 : (seconds === 60 ? 14 : 7);
   }
-  function buildVideoScenes(parsed, topic, style, seconds, isSuite) {
+  function buildVideoScenes(parsed, topic, style, seconds, isSuite, continuity) {
+    if (VS && typeof VS.completeScenes === 'function') {
+      return VS.completeScenes(parsed, {
+        topic: topic,
+        style: style,
+        seconds: seconds,
+        isSuite: isSuite,
+        continuity: continuity || null
+      });
+    }
     var target = videoTargetScenes(seconds);
     var scenes = [];
     if (parsed && parsed.scenes && parsed.scenes.length) {
@@ -6103,7 +6113,19 @@
     return scenes;
   }
 
-  function localVideoStory(topic, style, seconds, isSuite) {
+  function localVideoStory(topic, style, seconds, isSuite, previous) {
+    if (VS && typeof VS.localStory === 'function') {
+      return VS.localStory({
+        topic: topic,
+        style: style,
+        seconds: seconds,
+        isSuite: isSuite,
+        previous: previous || null,
+        character: previous && previous.character ? previous.character : VIDEO_HEROES[currentVideoHero()].desc,
+        hero: previous && previous.hero ? previous.hero : currentVideoHero(),
+        art: previous && previous.art ? previous.art : currentVideoArt()
+      });
+    }
     var target = videoTargetScenes(seconds);
     var pool = isSuite ? LOCAL_VIDEO_SUITE : (LOCAL_VIDEO_BEATS[style] || LOCAL_VIDEO_BEATS.histoire);
     var subject = String(topic || 'une histoire incroyable').trim().slice(0, 90) || 'une histoire incroyable';
@@ -6151,7 +6173,7 @@
       try {
         await F.streamFree({
           messages: [
-            { role: 'system', content: VIDEO_SYSTEM },
+            { role: 'system', content: VIDEO_SYSTEM + VIDEO_CONTINUITY_SYSTEM },
             { role: 'user', content: userContent }
           ],
           temperature: 0.8,
@@ -6376,6 +6398,8 @@
 
   var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + gros chiffres + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES contenant un chiffre choc mis entre *étoiles* (ils seront affichés en jaune ; exemples : *78 000 MILLIARDS* d euros, *97%* des gens, *1 SUR 8*)","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor TRÈS détaillé et vivant (objets, meubles, plantes, lumière chaude), personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte qui donne envie de commenter","hashtags":["#motcle"]} Règles d or : structure en 3 ACTES — le hook (scène 1) stoppe le scroll en 3 secondes avec un chiffre ÉNORME ou une question impossible ; l ESCALADE (scènes du milieu) monte la tension scène après scène, chaque scène révèle un élément nouveau (détail, indice, obstacle, révélation) et contient un chiffre précis et choquant ; le TWIST au milieu change tout (trahison, vérité cachée, retournement) ; la DERNIÈRE scène est un cliffhanger qui annonce la suite et force les commentaires et abonnements ; le personnage principal a un CONFLIT clair (il risque quelque chose de précis) et un adversaire ou un obstacle nommé ; varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) pour un vrai jeu d acteur ; jamais deux scènes qui disent la même chose ; exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes ; renvoie EXACTEMENT le nombre de scènes demandé dans le message, jamais moins ; le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique ; chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court, il saute, il frappe, il tombe, il vole, il pleure, il decouvre, il poursuit) pour que chaque scene soit animee comme un film ; histoire drama crédible et vraiment travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique ; histoires fictives mais crédibles, pensées pour être partagées ; français naturel sans aucune faute.';
 
+  var VIDEO_CONTINUITY_SYSTEM = ' Pour la continuité, ajoute aussi les champs optionnels setting et visual au JSON, ainsi que beat, emotion et action dans chaque scène. Dans chaque img, conserve exactement le même personnage, le même décor, les mêmes accessoires, la même tenue, la même lumière et la même palette. Les descriptions d’action ne doivent jamais changer l’identité du héros ni introduire un deuxième personnage principal : le héros choisi dans le formulaire est prioritaire. Pour les styles science et mythe, ne présente pas une affirmation non vérifiée comme un fait : utilise une formulation de fiction ou invite à vérifier.';
+
   async function generateVideoProject() {
     if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
     var topicEl = $('video-topic');
@@ -6405,7 +6429,18 @@
       toast('\u26a0\ufe0f Le moteur gratuit n\u2019a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
       return;
     }
-    var scenes = buildVideoScenes(parsed, topic, style, seconds, false);
+    var continuity = null;
+    if (VS && typeof VS.createContinuity === 'function') {
+      continuity = VS.createContinuity({
+        topic: topic,
+        style: style,
+        title: parsed.title,
+        character: videoCharacterOf({ hero: heroKey, character: parsed.character ? parsed.character : '' }),
+        art: String(currentVideoArt()),
+        setting: parsed.setting || (parsed.visual && parsed.visual.setting) || (parsed.continuity && parsed.continuity.setting)
+      });
+    }
+    var scenes = buildVideoScenes(parsed, topic, style, seconds, false, continuity);
     if (scenes.length < 3) { toast('⚠️ Script raté — réessaie.'); return; }
     var hashtags = [];
     if (parsed && Array.isArray(parsed.hashtags)) {
@@ -6416,6 +6451,9 @@
         hashtags.push(tag);
       }
     }
+    if (VS && typeof VS.hashtags === 'function') hashtags = VS.hashtags(topic, style, hashtags);
+    var caption = String(parsed && parsed.caption ? parsed.caption : topic).slice(0, 200);
+    if (VS && typeof VS.caption === 'function' && (!parsed.caption || String(parsed.caption).trim().length < 15)) caption = VS.caption(topic, style, parsed.title);
     var project = {
       id: 'v' + Date.now().toString(36),
       topic: topic,
@@ -6425,8 +6463,9 @@
       hero: heroKey,
       art: currentVideoArt(),
       character: videoCharacterOf({ hero: heroKey, character: parsed && parsed.character ? parsed.character : '' }),
+      continuity: continuity,
       scenes: scenes,
-      caption: String(parsed && parsed.caption ? parsed.caption : topic).slice(0, 200),
+      caption: caption,
       hashtags: hashtags,
       createdAt: Date.now()
     };
@@ -6499,6 +6538,25 @@
     if (c.length < 30) return VIDEO_HERO;
     return c;
   }
+  function videoContinuityOf(p) {
+    if (!VS || typeof VS.createContinuity !== 'function') return null;
+    if (p && p.continuity && p.continuity.setting) return p.continuity;
+    return VS.createContinuity({
+      topic: p && p.topic,
+      style: p && p.style,
+      title: p && p.title,
+      character: videoCharacterOf(p),
+      art: p && p.art,
+      setting: p && p.setting
+    });
+  }
+  function videoSeed(p, i, poseIdx, salt) {
+    var source = String((p && p.id) || (p && p.topic) || 'prism') + ':' + i + ':' + (poseIdx || 0) + ':' + (salt || 0);
+    if (VS && typeof VS.seed === 'function') return VS.seed(source);
+    var hash = 0;
+    for (var k = 0; k < source.length; k++) hash = (hash * 31 + source.charCodeAt(k)) % 1000000007;
+    return hash + 1;
+  }
   var VIDEO_POSES = [
     'bras levés vers le ciel, expression de victoire',
     'main sur la bouche, expression choquée',
@@ -6515,16 +6573,20 @@
   function buildVideoImagePrompt(p, i, poseIdx) {
     var hero = videoCharacterOf(p);
     var style = artStyleOf(p).style;
+    var continuity = videoContinuityOf(p);
     var shotIdx = ((i % VIDEO_SHOTS.length) + VIDEO_SHOTS.length) % VIDEO_SHOTS.length;
     if (poseIdx) shotIdx = (shotIdx + 3 * poseIdx) % VIDEO_SHOTS.length;
     var shot = VIDEO_SHOTS[shotIdx];
-    var scene = (p.scenes[i] && p.scenes[i].img) ? p.scenes[i].img : p.topic;
+    var scene = String((p.scenes[i] && p.scenes[i].img) ? p.scenes[i].img : p.topic).slice(0, 320);
     var pose = poseIdx ? ' Pose du personnage : ' + VIDEO_POSES[(i * 3 + poseIdx * 4) % VIDEO_POSES.length] + '.' : '';
-    return 'Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. Ce personnage est TOUJOURS bien visible au premier plan de l image, en pleine action. ' + style + ' ' + shot + '.' + pose + ' Scène ' + (i + 1) + ' : ' + scene + '. Décor TRÈS détaillé et vivant en arrière-plan (objets, meubles, plantes, lumière chaude de cinéma), plein cadre vertical.';
+    var anchor = continuity ? ' Continuité obligatoire : décor unique « ' + String(continuity.setting).slice(0, 120) + ' », mêmes accessoires, même lumière et même palette.' : ' Garde le même personnage et le même décor que les scènes précédentes.';
+    var motion = poseIdx ? ' MÊME PLAN : ne change ni le décor, ni le personnage, ni les accessoires ; seule la pose bouge.' : '';
+    return 'Personnage principal récurrent, IDENTIQUE dans toutes les images : ' + hero + '. Ce personnage est TOUJOURS bien visible au premier plan de l image, en pleine action. ' + style + ' ' + shot + '.' + anchor + motion + pose + ' Scène ' + (i + 1) + ' : ' + scene + '. plein cadre vertical.';
   }
 
   function buildVideoSpritePrompt(p, poseIdx) {
     var hero = videoCharacterOf(p);
+    var continuity = videoContinuityOf(p);
     var base = artStyleOf(p).sprite;
     var poses = [
       'Pose neutre de heros : debout, poings serres le long du corps, regard determine vers le spectateur, expression intense.',
@@ -6533,7 +6595,8 @@
       'Pose d action : poing leve vers le ciel, corps lance vers l avant, expression de determination totale.',
       'Pose triste : epaules basses, tete inclinee vers le sol, bras le long du corps, regard humide.'
     ];
-    return hero + '. ' + base + ' ' + poses[poseIdx % 5];
+    var anchor = continuity ? ' CHARACTER SHEET STRICT : même visage, même tenue, mêmes proportions et mêmes couleurs que le personnage de toutes les scènes.' : ' Garde exactement le même personnage pour toutes les poses.';
+    return hero + '. ' + base + ' ' + poses[poseIdx % 5] + anchor;
   }
 
   /* Poses du personnage generees EN PREMIER : le vrai heros IA apparait des les premieres secondes. */
@@ -6550,10 +6613,10 @@
       var spIdx = sTodo[sp2];
       var resS = null;
       try {
-        resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
+        resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { seed: videoSeed(p, spIdx, 10), width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
       } catch (eS) { /* nouvelle tentative en mode rapide */ }
       if (!resS) {
-        try { resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, model: 'turbo' }); } catch (eS2) { /* pose manquante : le personnage dessine prend le relais */ }
+        try { resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { seed: videoSeed(p, spIdx, 10), width: 720, height: 1280, model: 'turbo' }); } catch (eS2) { /* pose manquante : le personnage dessine prend le relais */ }
       }
       if (!resS) continue;
       spriteUrls[spIdx] = resS.objectUrl || resS.url;
@@ -6589,7 +6652,7 @@
     var total = missing.length;
     if (status && total > 0) { status.classList.remove('hidden'); status.textContent = '🎨 0/' + total + ' images prêtes… (garde l app ouverte \u2014 chaque image apparait des qu elle est prete)'; }
     var jobs = missing.map(function (i) {
-      return I.generateImage(buildVideoImagePrompt(p, i), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' }).then(function (res) {
+      return I.generateImage(buildVideoImagePrompt(p, i), { seed: videoSeed(p, i, 0), width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' }).then(function (res) {
         done++;
         urls[i] = res.objectUrl || res.url;
         persistVideoImages(id, null, res.url, i);
@@ -6609,7 +6672,7 @@
       for (var m3 = 0; m3 < stillMissing.length; m3++) {
         var i2 = stillMissing[m3];
         try {
-          var res2 = await I.generateImage(buildVideoImagePrompt(p, i2), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' });
+          var res2 = await I.generateImage(buildVideoImagePrompt(p, i2), { seed: videoSeed(p, i2, 0), width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' });
           urls[i2] = res2.objectUrl || res2.url;
           persistVideoImages(id, null, res2.url, i2);
           if (videoViewer.project && videoViewer.project.id === id) {
@@ -6628,7 +6691,7 @@
       for (var m6 = 0; m6 < stillMissing3.length; m6++) {
         var i3 = stillMissing3[m6];
         try {
-          var res3 = await I.generateImage(buildVideoImagePrompt(p, i3), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
+          var res3 = await I.generateImage(buildVideoImagePrompt(p, i3), { seed: videoSeed(p, i3, 0), width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
           urls[i3] = res3.objectUrl || res3.url;
           persistVideoImages(id, null, res3.url, i3);
           if (videoViewer.project && videoViewer.project.id === id) {
@@ -6650,7 +6713,7 @@
       for (var m8 = 0; m8 < mTodo.length; m8++) {
         var i4 = mTodo[m8];
         try {
-          var res4 = await I.generateImage(buildVideoImagePrompt(p, i4, mp), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
+          var res4 = await I.generateImage(buildVideoImagePrompt(p, i4, mp), { seed: videoSeed(p, i4, mp), width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
           mUrls[i4] = res4.objectUrl || res4.url;
           if (mp === 1) persistVideoMotion(id, res4.url, i4); else persistVideoMotion2(id, res4.url, i4);
           if (videoViewer.project && videoViewer.project.id === id) {
@@ -6691,7 +6754,7 @@
     if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Nouvelle image pour la scène ' + (sceneIdx + 1) + '… (~15 s)'; }
     var urls = videoCache[p.id] || (videoCache[p.id] = p.scenes.map(function () { return null; }));
     try {
-      var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' });
+      var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { seed: videoSeed(p, sceneIdx, 0, 1), width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' });
       urls[sceneIdx] = res.objectUrl || res.url;
       persistVideoImages(p.id, null, res.url, sceneIdx);
       if (videoViewer.project && videoViewer.project.id === p.id) {
@@ -7284,7 +7347,7 @@
     var parsed = await askVideoStory(
       'Suite directe de cette s\u00e9rie TikTok (partie ' + part + '), m\u00eames personnages, m\u00eame style. Titre : \u00ab ' + (prev.title || prev.topic) + ' \u00bb.\nR\u00e9sum\u00e9 des parties pr\u00e9c\u00e9dentes :\n' + recap + '\nReprends l histoire exactement o\u00f9 elle s est arr\u00eat\u00e9e, r\u00e9ponds au cliffhanger, garde la tension du d\u00e9but \u00e0 la fin et termine par un NOUVEAU cliffhanger. Dur\u00e9e : ' + (prev.seconds || 30) + ' secondes \u2014 renvoie EXACTEMENT ' + videoTargetScenes(prev.seconds || 30) + ' sc\u00e8nes.',
       status,
-      function () { return localVideoStory(prev.topic, prev.style || 'histoire', prev.seconds || 30, true); }
+      function () { return localVideoStory(prev.topic, prev.style || 'histoire', prev.seconds || 30, true, prev); }
     );
     videoBusy = false;
     videoWakeSync();
@@ -7295,7 +7358,19 @@
       toast('\u26a0\ufe0f Le moteur gratuit n\u2019a pas r\u00e9pondu \u2014 r\u00e9essaie dans ~30 secondes.');
       return;
     }
-    var scenes = buildVideoScenes(parsed, prev.topic, prev.style || 'histoire', prev.seconds || 30, true);
+    var continuity = null;
+    if (VS && typeof VS.createContinuity === 'function') {
+      continuity = VS.createContinuity({
+        topic: prev.topic,
+        style: prev.style || 'histoire',
+        title: prev.title,
+        character: (prev.continuity && prev.continuity.character) || videoCharacterOf({ hero: prev.hero || currentVideoHero(), character: String(prev.character || '') }),
+        art: String(prev.art || currentVideoArt()),
+        setting: (prev.continuity && prev.continuity.setting) || parsed.setting || (parsed.visual && parsed.visual.setting),
+        previous: prev
+      });
+    }
+    var scenes = buildVideoScenes(parsed, prev.topic, prev.style || 'histoire', prev.seconds || 30, true, continuity);
     if (scenes.length < 3) { toast('⚠️ Suite ratée — réessaie.'); return; }
     var hashtags = [];
     if (parsed && Array.isArray(parsed.hashtags)) {
@@ -7307,6 +7382,9 @@
       }
     }
     var baseTitle = String(prev.title || prev.topic || '').replace(/\s*[—-]\s*Partie \d+$/i, '');
+    if (VS && typeof VS.hashtags === 'function') hashtags = VS.hashtags(prev.topic, prev.style || 'histoire', hashtags.length ? hashtags : (prev.hashtags || []));
+    var caption = String(parsed && parsed.caption ? parsed.caption : baseTitle).slice(0, 200);
+    if (VS && typeof VS.caption === 'function' && (!parsed.caption || String(parsed.caption).trim().length < 15)) caption = VS.caption(prev.topic, prev.style || 'histoire', baseTitle);
     var project = {
       id: 'v' + Date.now().toString(36),
       topic: prev.topic,
@@ -7315,10 +7393,11 @@
       title: (baseTitle + ' — Partie ' + part).slice(0, 60),
       hero: prev.hero || currentVideoHero(),
       art: prev.art || currentVideoArt(),
-      character: videoCharacterOf({ hero: prev.hero || currentVideoHero(), character: String(prev.character || '') }),
+      character: (prev.continuity && prev.continuity.character) || videoCharacterOf({ hero: prev.hero || currentVideoHero(), character: String(prev.character || '') }),
+      continuity: continuity,
       scenes: scenes,
-      caption: String(parsed && parsed.caption ? parsed.caption : baseTitle).slice(0, 200),
-      hashtags: hashtags.length ? hashtags : (prev.hashtags || []).slice(),
+      caption: caption,
+      hashtags: hashtags,
       createdAt: Date.now(),
       part: part,
       seriesId: prev.seriesId || prev.id

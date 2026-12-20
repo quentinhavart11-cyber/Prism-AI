@@ -3514,6 +3514,75 @@ test('v202 : look des videos IA virales - illustration plein cadre, image eclata
   assert.ok(!html.includes('v=201') && !sw.includes('v201') && !html.includes('>v201<'), 'plus aucune reference v201');
 });
 
+console.log('\n— Continuité des vidéos IA —');
+
+test('v203 : le repli local suit un arc complet et respecte la durée', () => {
+  const VS = require(path.join(__dirname, '..', 'js', 'video-story.js'));
+  const durations = [[15, 4], [30, 7], [60, 14]];
+  for (const [seconds, count] of durations) {
+    const story = VS.localStory({ topic: 'Le dernier train de minuit', style: 'histoire', seconds, character: 'un garçon aux cheveux bruns', art: 'manga' });
+    assert.strictEqual(story.scenes.length, count);
+    assert.strictEqual(story.scenes[0].beat, 'hook');
+    assert.strictEqual(story.scenes[story.scenes.length - 1].beat, 'cliffhanger');
+    assert.ok(story.scenes[0].say.includes('dernier train'));
+    for (const scene of story.scenes) {
+      assert.ok(scene.text && scene.say && scene.img && scene.setting);
+      assert.strictEqual(scene.setting, story.continuity.setting);
+    }
+  }
+});
+
+test('v203 : les scènes manquantes sont remplies sans casser le récit IA', () => {
+  const VS = require(path.join(__dirname, '..', 'js', 'video-story.js'));
+  const continuity = VS.createContinuity({ topic: 'La porte de 3 h 13', style: 'frisson', character: 'une fille aux cheveux noirs', art: 'bd' });
+  const parsed = { scenes: [{ text: 'La porte *s’ouvre*', say: 'J’entends un bruit derrière moi.', img: 'une porte' }] };
+  const scenes = VS.completeScenes(parsed, { seconds: 15, continuity });
+  assert.strictEqual(scenes.length, 4);
+  assert.strictEqual(scenes[0].text, parsed.scenes[0].text);
+  assert.strictEqual(scenes[0].say, parsed.scenes[0].say);
+  assert.ok(scenes[1].img.includes(continuity.setting));
+  assert.strictEqual(scenes[3].beat, 'cliffhanger');
+});
+
+test('v203 : une suite conserve le décor et le personnage de la partie précédente', () => {
+  const VS = require(path.join(__dirname, '..', 'js', 'video-story.js'));
+  const first = VS.localStory({ topic: 'Le dernier train de minuit', style: 'histoire', seconds: 30, character: 'un garçon aux cheveux bruns', art: 'manga' });
+  const next = VS.localStory({ topic: first.topic, style: first.style, seconds: 30, previous: first, isSuite: true, character: first.character, art: first.art });
+  assert.strictEqual(next.continuity.setting, first.continuity.setting);
+  assert.strictEqual(next.continuity.character, first.continuity.character);
+  assert.strictEqual(next.scenes[0].beat, 'reprise');
+  assert.strictEqual(next.scenes[next.scenes.length - 1].beat, 'cliffhanger');
+});
+
+test('v203 : légendes et hashtags sont relatifs, variés et sans doublon', () => {
+  const VS = require(path.join(__dirname, '..', 'js', 'video-story.js'));
+  const tags = VS.hashtags('Les mystères de la forêt', 'frisson', ['#foret', '#fyp']);
+  assert.ok(tags.includes('#foret') && tags.includes('#frisson'));
+  assert.ok(tags.includes('#fyp') && tags.includes('#pourtoi'));
+  assert.strictEqual(new Set(tags).size, tags.length);
+  assert.ok(tags.length <= 7);
+  assert.ok(VS.caption('Les mystères de la forêt', 'frisson').includes('?'));
+});
+
+test('v203 : les graines de plans sont déterministes et distinctes', () => {
+  const VS = require(path.join(__dirname, '..', 'js', 'video-story.js'));
+  assert.strictEqual(VS.seed('projet:2:1'), VS.seed('projet:2:1'));
+  assert.notStrictEqual(VS.seed('projet:2:1'), VS.seed('projet:3:1'));
+});
+
+test('v203 : le module de continuité est chargé et les prompts imposent le même plan', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(html.indexOf('js/video-story.js') < html.indexOf('js/app.js'));
+  assert.ok(sw.includes('./js/video-story.js'));
+  assert.ok(app.includes('VIDEO_CONTINUITY_SYSTEM'));
+  assert.ok(app.includes('continuity: continuity'));
+  assert.ok(app.includes('MÊME PLAN'));
+  assert.ok(app.includes('seed: videoSeed'));
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');
