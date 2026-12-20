@@ -413,30 +413,78 @@
     ctx.arc(0, 0, Math.max(1, rx), 0, Math.PI * 2);
     ctx.restore();
   }
+
+  /* Etoile a 4 branches : reflet qui scintille dans les yeux, signature manga. */
+  function drawStar4(ctx, x, y, r, a) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(0.3);
+    ctx.fillStyle = 'rgba(255, 255, 255, ' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+    ctx.beginPath();
+    for (var i = 0; i < 8; i++) {
+      var rr = (i % 2 === 0) ? r : r * 0.3;
+      var an = (Math.PI / 4) * i - Math.PI / 2;
+      if (i === 0) ctx.moveTo(Math.cos(an) * rr, Math.sin(an) * rr);
+      else ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* Emotion de la scene : le personnage JOUE le texte (jeu d acteur). */
+  function sceneEmotion(s) {
+    var txt = String(((s && s.text) || '') + ' ' + ((s && s.say) || '')).toLowerCase();
+    var SAD = ['pleure', 'triste', 'drame', 'peur', 'danger', 'catastrophe', 'perdu', 'larmes', 'tragique'];
+    var WOW = ['pourquoi', 'comment', 'soudain', 'choc', 'surprise', '?', 'decouvre', 'secret', 'mystere'];
+    var HYPE = ['!', 'record', 'incroyable', 'genial', 'victoire', 'boom', 'gagne', 'puissant', 'legendaire', 'hero'];
+    var e, i;
+    for (i = 0; i < SAD.length; i++) { e = SAD[i]; if (txt.indexOf(e) !== -1) return 'sad'; }
+    for (i = 0; i < WOW.length; i++) { e = WOW[i]; if (txt.indexOf(e) !== -1) return 'wow'; }
+    for (i = 0; i < HYPE.length; i++) { e = HYPE[i]; if (txt.indexOf(e) !== -1) return 'hype'; }
+    return 'calm';
+  }
+
+  /* Personnage anime temps reel v2 : jeu d acteur complet - emotions,
+   visemes A/E/O, hochement de tete, geste leve sur les mots forts,
+   cheveux qui suivent, squash and stretch, etoile dans l oeil. */
   function drawCharacter(ctx, si, inScene, s) {
     var S = WIDTH * 0.36;
+    var emo = sceneEmotion(s);
     var bob = Math.sin(inScene / 300 + si) * S * 0.02;
     var lean = Math.sin(inScene / 640 + si * 1.3) * 0.045;
     var cx = WIDTH * 0.5 + Math.sin(inScene / 1100 + si * 0.8) * S * 0.06;
-    var feetY = HEIGHT * 0.70 + bob;
-    var headR = S * 0.34;
-    var headY = feetY - S * 0.98;
-    var blink = (inScene % 3200) < 130;
     var words = String((s && s.say) || '').split(' ').filter(function (w) { return w; });
     var speaking = words.length > 0;
     var wordLen = speaking ? SCENE_MS / words.length : SCENE_MS;
     var wIdx = Math.min(words.length - 1, Math.floor(inScene / wordLen));
     var wPos = speaking ? (inScene - wIdx * wordLen) / wordLen : 0;
+    var raw = words[wIdx] || '';
+    /* Mot fort : long, en majuscules ou ponctue d un point d exclamation. */
+    var strong = raw.length >= 7 || (raw === raw.toUpperCase() && raw.length >= 4) || raw.indexOf('!') !== -1;
+    var emph = speaking && strong && wPos < 0.4 ? (1 - wPos / 0.4) : 0;
+    var jump = emph * S * 0.05;
+    var feetY = HEIGHT * 0.70 + bob - jump;
+    var headR = S * 0.34;
+    var blink = (inScene % 3200) < 130;
     var mouth = speaking ? (wPos < 0.85 ? 0.25 + 0.75 * Math.abs(Math.sin(inScene / 95 + wIdx)) : 0.12) : 0.08;
+    var mouthShape = speaking ? (wIdx + Math.floor(wPos * 3)) % 3 : -1;
+    var headNod = speaking && wPos < 0.35 ? Math.sin(wPos * Math.PI) * 0.05 : 0;
+    var headTilt = lean * 0.7 + headNod + Math.sin(inScene / 900 + si * 2.2) * 0.02;
+    var hairSway = Math.sin(inScene / 380 + si * 1.6) * 0.05 + emph * 0.12;
+    var squash = 1 + Math.sin(inScene / 300 + si) * 0.018 + emph * 0.03;
+    var pupilDX = Math.sin(inScene / 1700 + si * 2.1) * headR * 0.07;
+    var pupilDY = Math.cos(inScene / 2300 + si) * headR * 0.04;
 
-    /* ombre au sol */
+    /* ombre au sol (retraccit quand le personnage saute) */
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ell(ctx, cx, feetY + S * 0.03, S * 0.34, S * 0.08);
+    ell(ctx, cx, HEIGHT * 0.70 + S * 0.03, S * 0.34 * (1 - emph * 0.25), S * 0.08);
     ctx.fill();
 
     ctx.save();
     ctx.translate(cx, feetY);
     ctx.rotate(lean);
+    ctx.scale(1 / squash, squash);
 
     /* jambes */
     ctx.fillStyle = '#33507a';
@@ -454,11 +502,14 @@
     bodyG.addColorStop(1, '#22344f');
     ctx.fillStyle = bodyG;
     ell(ctx, 0, -S * 0.36, S * 0.20, S * 0.26); ctx.fill();
+    /* poche ventrale du sweat */
     ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.fillRect(-S * 0.015, -S * 0.58, S * 0.03, S * 0.40);
+    ell(ctx, 0, -S * 0.40, S * 0.115, S * 0.045); ctx.fill();
 
-    /* bras avec balancement */
+    /* bras : balancement + geste leve sur les mots forts */
     var armSwing = Math.sin(inScene / 420 + si) * 0.16;
+    var raise = emph * 1.15;
     ctx.strokeStyle = '#2b3f63';
     ctx.lineWidth = S * 0.075;
     ctx.lineCap = 'round';
@@ -468,63 +519,102 @@
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(S * 0.17, -S * 0.50);
-    ctx.lineTo(S * 0.21 - Math.sin(armSwing) * S * 0.05, -S * 0.26 - Math.cos(armSwing) * S * 0.03);
+    ctx.lineTo(S * 0.21 - Math.sin(armSwing) * S * 0.05 + raise * S * 0.06, -S * 0.26 - Math.cos(armSwing) * S * 0.03 - raise * S * 0.22);
     ctx.stroke();
     /* mains */
     ctx.fillStyle = '#f3c79f';
     ell(ctx, -S * 0.21 + Math.sin(armSwing) * S * 0.05, -S * 0.24, S * 0.045, S * 0.045); ctx.fill();
-    ell(ctx, S * 0.21 - Math.sin(armSwing) * S * 0.05, -S * 0.24, S * 0.045, S * 0.045); ctx.fill();
+    ell(ctx, S * 0.21 - Math.sin(armSwing) * S * 0.05 + raise * S * 0.06, -S * 0.24 - raise * S * 0.22, S * 0.045, S * 0.045); ctx.fill();
 
-    /* tete */
+    /* tete : groupe entier (tilt + hochement de narration) */
+    ctx.save();
+    ctx.translate(0, -S * 0.98);
+    ctx.rotate(headTilt);
+
+    /* capuche derriere la tete */
+    ctx.fillStyle = '#22344f';
+    ctx.beginPath();
+    ctx.arc(0, headR * 0.08, headR * 1.18, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* visage */
     var headG = ctx.createLinearGradient(-headR, 0, headR, 0);
     headG.addColorStop(0, '#f7d0aa');
     headG.addColorStop(1, '#eab887');
     ctx.fillStyle = headG;
     ctx.beginPath();
-    ctx.arc(0, headY - feetY, headR, 0, Math.PI * 2);
+    ctx.arc(0, 0, headR, 0, Math.PI * 2);
     ctx.fill();
 
-    /* cheveux */
+    /* cheveux : casque + meches qui suivent le mouvement */
     ctx.fillStyle = '#3a2a20';
     ctx.beginPath();
-    ctx.arc(0, headY - feetY - headR * 0.12, headR * 0.98, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.arc(0, -headR * 0.12, headR * 0.98, Math.PI * 1.02, Math.PI * 1.98);
     ctx.fill();
-    ell(ctx, 0, headY - feetY - headR * 0.52, headR * 0.92, headR * 0.42); ctx.fill();
-
-    /* yeux */
-    var eyeY = headY - feetY + headR * 0.05;
-    var eyeH = blink ? headR * 0.03 : headR * 0.24;
-    ctx.fillStyle = '#ffffff';
-    ell(ctx, -headR * 0.34, eyeY, headR * 0.20, Math.max(1, eyeH)); ctx.fill();
-    ell(ctx, headR * 0.34, eyeY, headR * 0.20, Math.max(1, eyeH)); ctx.fill();
-    if (!blink) {
-      ctx.fillStyle = '#22303f';
-      ell(ctx, -headR * 0.34, eyeY + headR * 0.02, headR * 0.11, eyeH * 0.85); ctx.fill();
-      ell(ctx, headR * 0.34, eyeY + headR * 0.02, headR * 0.11, eyeH * 0.85); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ell(ctx, -headR * 0.30, eyeY - headR * 0.04, headR * 0.05, headR * 0.05); ctx.fill();
-      ell(ctx, headR * 0.38, eyeY - headR * 0.04, headR * 0.05, headR * 0.05); ctx.fill();
+    ell(ctx, 0, -headR * 0.52, headR * 0.92, headR * 0.42); ctx.fill();
+    for (var hk = -2; hk <= 2; hk++) {
+      ctx.save();
+      ctx.translate(hk * headR * 0.34, -headR * 0.78);
+      ctx.rotate(hairSway + hk * 0.06);
+      ctx.beginPath();
+      ctx.moveTo(-headR * 0.10, 0);
+      ctx.quadraticCurveTo(0, -headR * 0.30, headR * 0.05, -headR * 0.26);
+      ctx.quadraticCurveTo(headR * 0.06, -headR * 0.08, headR * 0.10, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
-    /* sourcils */
+
+    /* yeux grands et vivants : pupilles mobiles, reflets, etoile */
+    var eyeY = headR * 0.05;
+    var eyeH0 = emo === 'wow' ? headR * 0.30 : (emo === 'sad' ? headR * 0.18 : headR * 0.24);
+    var eyeH = blink ? headR * 0.03 : eyeH0;
+    ctx.fillStyle = '#ffffff';
+    ell(ctx, -headR * 0.34, eyeY, headR * 0.21, Math.max(1, eyeH)); ctx.fill();
+    ell(ctx, headR * 0.34, eyeY, headR * 0.21, Math.max(1, eyeH)); ctx.fill();
+    if (!blink) {
+      ctx.fillStyle = emo === 'sad' ? '#3d6d8f' : '#2f6f9f';
+      ell(ctx, -headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.13, eyeH * 0.9); ctx.fill();
+      ell(ctx, headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.13, eyeH * 0.9); ctx.fill();
+      ctx.fillStyle = '#22303f';
+      ell(ctx, -headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.07, eyeH * 0.55); ctx.fill();
+      ell(ctx, headR * 0.34 + pupilDX, eyeY + pupilDY, headR * 0.07, eyeH * 0.55); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ell(ctx, -headR * 0.30 + pupilDX, eyeY - headR * 0.05 + pupilDY, headR * 0.055, headR * 0.055); ctx.fill();
+      ell(ctx, headR * 0.38 + pupilDX, eyeY - headR * 0.05 + pupilDY, headR * 0.055, headR * 0.055); ctx.fill();
+      /* etoile scintillante, tour a tour dans chaque oeil */
+      var spark = ((inScene + si * 640) % 4300) / 4300;
+      if (spark < 0.12) {
+        var sa = Math.sin((spark / 0.12) * Math.PI);
+        drawStar4(ctx, (si % 2 === 0 ? -1 : 1) * headR * 0.30 + pupilDX, eyeY + headR * 0.02, headR * 0.14, sa * 0.95);
+      }
+    }
+    /* sourcils expressifs selon l emotion */
     ctx.strokeStyle = '#3a2a20';
     ctx.lineWidth = headR * 0.07;
     ctx.lineCap = 'round';
+    var browLift = emo === 'wow' ? headR * 0.16 : (emo === 'hype' ? headR * 0.10 : 0);
+    var browTilt = emo === 'sad' ? headR * 0.10 : (emo === 'hype' ? -headR * 0.05 : 0);
     ctx.beginPath();
-    ctx.moveTo(-headR * 0.5, eyeY - headR * 0.34);
-    ctx.lineTo(-headR * 0.18, eyeY - headR * 0.40);
+    ctx.moveTo(-headR * 0.52, eyeY - headR * 0.34 - browLift + browTilt);
+    ctx.lineTo(-headR * 0.18, eyeY - headR * 0.40 - browLift - browTilt);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(headR * 0.18, eyeY - headR * 0.40);
-    ctx.lineTo(headR * 0.5, eyeY - headR * 0.34);
+    ctx.moveTo(headR * 0.18, eyeY - headR * 0.40 - browLift - browTilt);
+    ctx.lineTo(headR * 0.52, eyeY - headR * 0.34 - browLift + browTilt);
     ctx.stroke();
 
-    /* bouche synchronisee sur la narration */
-    var mouthY = headY - feetY + headR * 0.52;
+    /* bouche : visemes A / E / O synchronises mot a mot sur la narration */
+    var mouthY = headR * 0.52;
     if (mouth > 0.1) {
+      var mw, mh;
+      if (mouthShape === 0) { mw = 0.10; mh = 0.22; }
+      else if (mouthShape === 1) { mw = 0.24; mh = 0.09; }
+      else { mw = 0.15; mh = 0.15; }
       ctx.fillStyle = '#7c2f35';
-      ell(ctx, 0, mouthY, headR * (0.12 + 0.12 * mouth), headR * (0.03 + 0.14 * mouth)); ctx.fill();
+      ell(ctx, 0, mouthY, headR * mw * (0.7 + 0.6 * mouth), headR * mh * (0.5 + 0.8 * mouth)); ctx.fill();
       ctx.fillStyle = '#e2686e';
-      ell(ctx, 0, mouthY + headR * 0.05 * mouth, headR * 0.10 * mouth, headR * 0.05 * mouth); ctx.fill();
+      ell(ctx, 0, mouthY + headR * 0.04 * mouth, headR * mw * 0.55 * mouth, headR * mh * 0.35 * mouth); ctx.fill();
     } else {
       ctx.strokeStyle = '#8a4a3a';
       ctx.lineWidth = headR * 0.05;
@@ -532,7 +622,66 @@
       ctx.arc(0, mouthY - headR * 0.04, headR * 0.14, Math.PI * 0.15, Math.PI * 0.85);
       ctx.stroke();
     }
+    ctx.restore(); /* tete */
+    ctx.restore(); /* corps */
+  }
+
+  /* Onde de choc : cercle qui balaie l ecran a chaque coupe. */
+  function drawShockwave(ctx, si, inScene) {
+    var cutA = SCENE_MS / 3;
+    var cutB = SCENE_MS / 3 * 2;
+    var cutP = Math.min(Math.abs(inScene - cutA), Math.abs(inScene - cutB));
+    if (cutP >= 260) return;
+    var k = 1 - cutP / 260;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.4 * k).toFixed(3) + ')';
+    ctx.lineWidth = 3 + 9 * k;
+    ctx.beginPath();
+    ctx.arc(WIDTH / 2, HEIGHT * 0.46, WIDTH * (0.18 + 0.85 * (1 - k)), 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
+  }
+
+  /* Lignes de vitesse manga : burst radial au debut de scene et aux coupes. */
+  function drawSpeedLines(ctx, si, inScene) {
+    var burst = inScene < 420 ? 1 - inScene / 420 : 0;
+    var cutA = SCENE_MS / 3;
+    var cutB = SCENE_MS / 3 * 2;
+    var cutP = Math.min(Math.abs(inScene - cutA), Math.abs(inScene - cutB));
+    if (cutP < 140) burst = Math.max(burst, 1 - cutP / 140);
+    if (burst <= 0.02) return;
+    ctx.save();
+    ctx.translate(WIDTH / 2, HEIGHT * 0.42);
+    for (var i = 0; i < 22; i++) {
+      var an = (i / 22) * Math.PI * 2 + si * 0.7;
+      var r0 = WIDTH * 0.40 + WIDTH * 0.04 * Math.sin(inScene / 60 + i * 2.3);
+      var len = WIDTH * 0.28 * burst;
+      ctx.strokeStyle = 'rgba(10, 14, 22, ' + (0.55 * burst).toFixed(3) + ')';
+      ctx.lineWidth = 2 + 6 * burst * (((i % 3) + 1) / 3);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(an) * r0, Math.sin(an) * r0 * 1.35);
+      ctx.lineTo(Math.cos(an) * (r0 + len), Math.sin(an) * (r0 + len) * 1.35);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* Petales de cerisier : derive en avant-plan, signature anime. */
+  function drawSakura(ctx, si, inScene) {
+    for (var i = 0; i < 9; i++) {
+      var seed = i * 97 + si * 31;
+      var speed = 0.05 + ((seed % 7) / 7) * 0.05;
+      var px = ((seed % 1000) / 1000) * WIDTH + Math.sin(inScene / 900 + i * 1.7) * 46;
+      var py = ((inScene * speed + (seed % 900)) % (HEIGHT + 160)) - 80;
+      var r = 4 + (seed % 5);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(inScene / 650 + i * 1.3);
+      ctx.fillStyle = 'rgba(255, 178, 194, ' + (0.30 + ((seed % 4) / 4) * 0.22).toFixed(3) + ')';
+      ell(ctx, 0, 0, r, r * 0.55);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   /* Camera vivante : balancement organique permanent (jamais fige). */
@@ -562,6 +711,15 @@
     var inScene = t - si * SCENE_MS;
     var prog = Math.min(1, inScene / SCENE_MS);
 
+    /* Secousse de camera a chaque coupe, facon impact anime. */
+    var cutA = SCENE_MS / 3;
+    var cutB = SCENE_MS / 3 * 2;
+    var cutDist = Math.min(Math.abs(inScene - cutA), Math.abs(inScene - cutB));
+    var shake = cutDist < 150 ? 1 - cutDist / 150 : 0;
+    if (shake > 0.01) {
+      ctx.translate(Math.sin(inScene / 21) * 7 * shake, Math.cos(inScene / 17) * 5 * shake);
+    }
+
     var img = images && images[si];
     var inTrans = si > 0 && inScene < TRANS_MS;
     if (inTrans) {
@@ -576,12 +734,9 @@
       var motionReady = motion && motion.complete && motion.naturalWidth > 8;
       var motion2 = motion2Images && motion2Images[si];
       var motion2Ready = motion2 && motion2.complete && motion2.naturalWidth > 8;
-      var cutA = SCENE_MS / 3;
-      var cutB = SCENE_MS / 3 * 2;
       var frame = img;
       if (motion2Ready && inScene >= cutB) frame = motion2;
       else if (motionReady && inScene >= cutA) frame = motion;
-      var cutDist = Math.min(Math.abs(inScene - cutA), Math.abs(inScene - cutB));
       var impact = (motionReady || motion2Ready) && cutDist < 90 ? 1 - cutDist / 90 : 0;
       drawShot(ctx, frame, si, inScene, inScene / SCENE_MS, punch * (1 + 0.07 * impact));
       if (impact > 0) {
@@ -599,8 +754,11 @@
     drawGrain(ctx, t);
     drawParticles(ctx, si, inScene);
     drawLightSweep(ctx, inScene);
+    drawShockwave(ctx, si, inScene);
+    drawSpeedLines(ctx, si, inScene);
 
     drawCharacter(ctx, si, inScene, s);
+    drawSakura(ctx, si, inScene);
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);
     drawBigText(ctx, s.text, inScene);
