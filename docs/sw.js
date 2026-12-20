@@ -25,6 +25,7 @@ var SHELL = [
   './js/slides.js?v=202',
   './js/search.js?v=202',
   './js/zip.js?v=202',
+  './js/video-story.js?v=202',
   './js/videos.js?v=202',
   './js/app.js?v=202',
   './manifest.webmanifest',

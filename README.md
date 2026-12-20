@@ -18,6 +18,11 @@
 - Code coloré syntaxiquement, blocs copiables, export `.md`, copie/partage de conversation
 - Connaît la **date et l'heure** de l'appareil, et ses propres adresses officielles
 
+### Vidéos TikTok
+- Arc narratif complet : hook immédiat, escalade, twist et cliffhanger, avec un repli local cohérent si le moteur IA est indisponible.
+- Bible de continuité commune : même héros, décor, accessoires, lumière et palette sur toutes les images, les poses et les parties suivantes.
+- Graines de génération stables, légendes avec appel à l’action et hashtags pertinents pour faciliter le partage.
+
 ### Confort & personnalisation
 - **4 thèmes** : 🔥 Braise, 🌊 Océan, 🌲 Forêt, 🌸 Rose
 - **Taille de texte réglable** (A / A+ / A++)
@@ -52,6 +57,7 @@ docs/
 │   ├── agent.js        # Mode agent (exécution réelle en Web Worker)
 │   ├── local.js        # IA locale (watchdog 180 s, fallback wasm)
 │   ├── free.js         # Moteur gratuit : SSE + keepalive + 3 fallbacks
+│   ├── video-story.js  # Arc narratif et bible de continuité des vidéos
 │   └── app.js          # Orchestrateur (états, streaming, rendu, événements)
 ├── sw.js               # Service worker (cache versionné)
 └── tests/              # 3 suites, 97+ tests (Node pur)
