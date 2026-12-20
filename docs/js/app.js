@@ -6260,7 +6260,7 @@
   }
   function seedSpriteUrls(p) {
     var out = [];
-    for (var i = 0; i < 3; i++) out.push((p.spriteUrls && p.spriteUrls[i]) || null);
+    for (var i = 0; i < 5; i++) out.push((p.spriteUrls && p.spriteUrls[i]) || null);
     return out;
   }
   function persistVideoSprite(id, remoteUrl, idx) {
@@ -6433,6 +6433,7 @@
     var list = loadVideos();
     list.unshift(project);
     try { loadNarrationAudio(project); } catch (eNarr) { }
+    try { preloadSceneAudio(project); } catch (ePsc) { }
     saveVideos(list);
     videoCache[project.id] = [];
     for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);
@@ -6460,8 +6461,8 @@
   var VIDEO_HERO = 'un jeune garçon de dessin animé 3D style Pixar moderne, grosse tête cartoon, très grands yeux expressifs brillants, sourcils épais, peau claire, cheveux bruns courts, sweat à capuche bleu marine, jean bleu, baskets blanches';
   /* Heros facon salade2fruit (AI Fruit Story) : fiche personnage reutilisee mot pour mot dans toutes les scenes. */
   var VIDEO_HEROES = {
-    heros: { label: '\ud83d\udc66 Gar\u00e7on', desc: 'un garcon de 12 ans de dessin anime moderne semi-realiste, cheveux bruns ebouriffes tres detailles, tres grands yeux marron brillants avec gros reflets, sourcils expressifs, taches de rousseur, sweat a capuche bleu marine, jean, baskets blanches, visage tres expressif et naturel' },
-    heroine: { label: '\ud83d\udc67 Fille', desc: 'une fille de 12 ans de dessin anime moderne semi-realiste, longs cheveux noirs avec meches violettes tres detailles, tres grands yeux verts brillants avec gros reflets, sourcils expressifs, veste rose, jupe, baskets, visage tres expressif et naturel' },
+    heros: { label: '\ud83d\udc66 Gar\u00e7on', desc: 'un garcon de 12 ans de dessin anime moderne semi-realiste, cheveux bruns ebouriffes tres detailles, tres grands yeux marron brillants avec gros reflets, sourcils expressifs, taches de rousseur, sweat a capuche bleu marine, jean, baskets blanches, visage tres expressif et naturel, qualite de rendu studio de film d animation recente, ombres douces sur le visage, couleurs riches et lumineuses' },
+    heroine: { label: '\ud83d\udc67 Fille', desc: 'une fille de 12 ans de dessin anime moderne semi-realiste, longs cheveux noirs avec meches violettes tres detailles, tres grands yeux verts brillants avec gros reflets, sourcils expressifs, veste rose, jupe, baskets, visage tres expressif et naturel, qualite de rendu studio de film d animation recente, ombres douces sur le visage, couleurs riches et lumineuses' },
     fraise: { label: '\ud83c\udf53 Fraise', desc: 'une fraise anthropomorphe de dessin anime 3D style Pixar, corps de fraise rouge brillant couvert de petites graines dorees, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte et tige sur la tete, petits bras et petites jambes, expressions tres exagerees' },
     mangue: { label: '\ud83e\udd6d Mangue', desc: 'une mangue anthropomorphe de dessin anime 3D style Pixar, corps de mangue orange et jaune tout rond, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite feuille verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
     pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une pasteque anthropomorphe de dessin anime 3D style Pixar, corps de pasteque vert raye tout rond, tres grosse tete cartoon, tres grands yeux expressifs brillants, sourcils epais, petite boucle de liane verte sur la tete, petits bras et petites jambes, expressions tres exagerees' },
@@ -6470,9 +6471,9 @@
   };
   /* Styles d art : manga anime japonais, 3D cartoon, case de BD coloree. */
   var VIDEO_ARTS = {
-    manga: { label: '\ud83c\udfa8 Manga', style: 'Illustration anime manga japonaise de qualite cinema, style Ghibli et shonen moderne, traits nets et propres, couleurs lumineuses avec ombres marquees, grands yeux brillants avec reflets, arriere-plans peints tres detaills, lumiere de crepuscule cinematographique, image verticale TikTok.', sprite: 'Illustration anime manga japonaise haute qualite, traits nets, cell shading propre, grands yeux brillants avec gros reflets, cheveux detaills qui bougent, couleurs saturees, rendu studio d animation japonaise, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, lumiere uniforme.' },
-    anime3d: { label: '\ud83e\udd16 3D Cartoon', style: 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, grande profondeur de champ, image verticale TikTok.', sprite: 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, lumiere uniforme.' },
-    bd: { label: '\ud83d\udcd6 BD', style: 'Case de bande dessinee franco-belge coloree de haute qualite, encrage net, aplats de couleurs franches, trames subtiles, personnage expressif style ecole de Bruxelles, decor dessine a la main tres detaill, image verticale TikTok.', sprite: 'Case de bande dessinee franco-belge coloree, encrage net, aplats de couleurs franches, personnage expressif entier en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, lumiere uniforme.' }
+    manga: { label: '\ud83c\udfa8 Manga', style: 'Illustration anime manga japonaise de qualite cinema, style Ghibli et shonen moderne, traits nets et propres, couleurs lumineuses avec ombres marquees, grands yeux brillants avec reflets, arriere-plans peints tres detaills, lumiere de crepuscule cinematographique, image verticale TikTok.', sprite: 'Illustration anime manga japonaise haute qualite, traits nets, cell shading propre, grands yeux brillants avec gros reflets, cheveux detaills qui bougent, couleurs saturees, rendu studio d animation japonaise, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
+    anime3d: { label: '\ud83e\udd16 3D Cartoon', style: 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, grande profondeur de champ, image verticale TikTok.', sprite: 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
+    bd: { label: '\ud83d\udcd6 BD', style: 'Case de bande dessinee franco-belge coloree de haute qualite, encrage net, aplats de couleurs franches, trames subtiles, personnage expressif style ecole de Bruxelles, decor dessine a la main tres detaill, image verticale TikTok.', sprite: 'Case de bande dessinee franco-belge coloree, encrage net, aplats de couleurs franches, personnage expressif entier en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' }
   };
   function currentVideoArt() {
     var on = document.querySelector('#video-arts .fiche-level--on');
@@ -6528,9 +6529,11 @@
     var poses = [
       'Pose neutre de heros : debout, poings serres le long du corps, regard determine vers le spectateur, expression intense.',
       'Pose de dialogue : bouche GRANDE OUVERTE en train de crier une replique, expression tres vivante, un bras pointe vers l avant.',
-      'Pose de surprise : yeux tres ecarquilles, bouche ouverte en O, les deux bras releves vers le haut, corps en arriere.'
+      'Pose de surprise : yeux tres ecarquilles, bouche ouverte en O, les deux bras releves vers le haut, corps en arriere.',
+      'Pose d action : poing leve vers le ciel, corps lance vers l avant, expression de determination totale.',
+      'Pose triste : epaules basses, tete inclinee vers le sol, bras le long du corps, regard humide.'
     ];
-    return hero + '. ' + base + ' ' + poses[poseIdx % 3];
+    return hero + '. ' + base + ' ' + poses[poseIdx % 5];
   }
 
   /* Poses du personnage generees EN PREMIER : le vrai heros IA apparait des les premieres secondes. */
@@ -6539,7 +6542,7 @@
     if (!p) return;
     var spriteUrls = spriteCache[id] || (spriteCache[id] = seedSpriteUrls(p));
     var sTodo = [];
-    for (var sp = 0; sp < 3; sp++) { if (!spriteUrls[sp]) sTodo.push(sp); }
+    for (var sp = 0; sp < 5; sp++) { if (!spriteUrls[sp]) sTodo.push(sp); }
     if (!sTodo.length) return;
     if (status) { status.classList.remove('hidden'); status.textContent = '\ud83c\udfad Poses du personnage \u2014 0/' + sTodo.length + '\u2026'; }
     var sDone = 0;
@@ -6547,7 +6550,7 @@
       var spIdx = sTodo[sp2];
       var resS = null;
       try {
-        resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
+        resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
       } catch (eS) { /* nouvelle tentative en mode rapide */ }
       if (!resS) {
         try { resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, model: 'turbo' }); } catch (eS2) { /* pose manquante : le personnage dessine prend le relais */ }
@@ -6559,7 +6562,7 @@
       if (videoViewer.project && videoViewer.project.id === id) {
         var sArr = videoViewer.spriteImages;
         if (!Array.isArray(sArr)) sArr = [];
-        while (sArr.length < 3) sArr.push(null);
+        while (sArr.length < 5) sArr.push(null);
         sArr[spIdx] = videoApi().loadImages([spriteUrls[spIdx]])[0];
         videoViewer.spriteImages = sArr;
         if (videoApi() && typeof videoApi().setCharacterSprites === 'function') videoApi().setCharacterSprites(videoViewer.spriteImages);
@@ -6586,7 +6589,7 @@
     var total = missing.length;
     if (status && total > 0) { status.classList.remove('hidden'); status.textContent = '🎨 0/' + total + ' images prêtes… (garde l app ouverte \u2014 chaque image apparait des qu elle est prete)'; }
     var jobs = missing.map(function (i) {
-      return I.generateImage(buildVideoImagePrompt(p, i), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'turbo' }).then(function (res) {
+      return I.generateImage(buildVideoImagePrompt(p, i), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' }).then(function (res) {
         done++;
         urls[i] = res.objectUrl || res.url;
         persistVideoImages(id, null, res.url, i);
@@ -6606,7 +6609,7 @@
       for (var m3 = 0; m3 < stillMissing.length; m3++) {
         var i2 = stillMissing[m3];
         try {
-          var res2 = await I.generateImage(buildVideoImagePrompt(p, i2), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'turbo' });
+          var res2 = await I.generateImage(buildVideoImagePrompt(p, i2), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' });
           urls[i2] = res2.objectUrl || res2.url;
           persistVideoImages(id, null, res2.url, i2);
           if (videoViewer.project && videoViewer.project.id === id) {
@@ -6625,7 +6628,7 @@
       for (var m6 = 0; m6 < stillMissing3.length; m6++) {
         var i3 = stillMissing3[m6];
         try {
-          var res3 = await I.generateImage(buildVideoImagePrompt(p, i3), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
+          var res3 = await I.generateImage(buildVideoImagePrompt(p, i3), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
           urls[i3] = res3.objectUrl || res3.url;
           persistVideoImages(id, null, res3.url, i3);
           if (videoViewer.project && videoViewer.project.id === id) {
@@ -6647,7 +6650,7 @@
       for (var m8 = 0; m8 < mTodo.length; m8++) {
         var i4 = mTodo[m8];
         try {
-          var res4 = await I.generateImage(buildVideoImagePrompt(p, i4, mp), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
+          var res4 = await I.generateImage(buildVideoImagePrompt(p, i4, mp), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
           mUrls[i4] = res4.objectUrl || res4.url;
           if (mp === 1) persistVideoMotion(id, res4.url, i4); else persistVideoMotion2(id, res4.url, i4);
           if (videoViewer.project && videoViewer.project.id === id) {
@@ -6688,7 +6691,7 @@
     if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Nouvelle image pour la scène ' + (sceneIdx + 1) + '… (~15 s)'; }
     var urls = videoCache[p.id] || (videoCache[p.id] = p.scenes.map(function () { return null; }));
     try {
-      var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'turbo' });
+      var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' });
       urls[sceneIdx] = res.objectUrl || res.url;
       persistVideoImages(p.id, null, res.url, sceneIdx);
       if (videoViewer.project && videoViewer.project.id === p.id) {
@@ -6719,7 +6722,7 @@
     if (V && typeof V.setArtKey === 'function') V.setArtKey((p && p.art) || 'manga');
     if (V && typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages);
     if (V && typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images);
-    try { loadNarrationAudio(p); } catch (eNarr2) { }
+    try { preloadSceneAudio(p); } catch (ePsa) { }
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
     if (videoImgsOn && !videoImgsBusy) {
       var missKick = false;
@@ -6794,6 +6797,7 @@
     videoViewer.playing = false;
     videoViewer.audioReady = false;
     if (videoViewer.audio) { try { videoViewer.audio.pause(); } catch (eAu2) {} videoViewer.audio = null; }
+    if (videoViewer.sceneAudio) { try { videoViewer.sceneAudio.pause(); } catch (eSa) {} videoViewer.sceneAudio = null; }
     stopSoundtrack();
     videoWakeSync();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
@@ -6801,7 +6805,7 @@
   }
 
   /* Voix naturelle : on note chaque voix fr et on garde la meilleure (Nature, Online, Premium, Google...). */
-  var VIDEO_VOICE_BONUS = [['Natural', 7], ['Nature', 7], ['Online', 6], ['Premium', 5], ['Enhanced', 4], ['Google', 3], ['Denise', 3], ['Thomas', 3], ['Audrey', 3], ['Am\u00e9lie', 3], ['Amelie', 3], ['Hortense', 3], ['Marie', 2], ['Paul', 2], ['Siri', 2]];
+  var VIDEO_VOICE_BONUS = [['Natural', 7], ['Nature', 7], ['Online', 6], ['Premium', 5], ['Enhanced', 4], ['Google', 3], ['Denise', 3], ['Thomas', 3], ['Audrey', 3], ['Am\u00e9lie', 3], ['Amelie', 3], ['Hortense', 3], ['Marie', 2], ['Paul', 2], ['Siri', 2], ['Charline', 4], ['Henri', 4], ['Eloise', 4], ['Vivienne', 4], ['Remy', 4], ['J\u00e9r\u00f4me', 3], ['Claude', 3], ['Google fran\u00e7ais', 5], ['Sage', 3], ['Coral', 3], ['Ash', 2]];
   function scoreVideoVoice(v) {
     var name = String(v && v.name ? v.name : '');
     var score = 0;
@@ -6881,11 +6885,13 @@
   }
   function speakVideoScene(i) {
     try {
-      if (!videoVoiceOn || !window.speechSynthesis) return;
+      if (!videoVoiceOn) return;
       if (videoViewer.audio && videoViewer.audioReady) return;
       var p = videoViewer.project;
       var s = p && p.scenes ? p.scenes[i] : null;
       if (!s || !s.say) return;
+      if (playSceneAudio(i)) return;
+      if (!window.speechSynthesis) return;
       try { speechSynthesis.cancel(); } catch (eCx) {}
       speakVideoLines(s.say);
     } catch (eSpeak) {}
@@ -6915,11 +6921,13 @@
       return ou;
     } catch (eUrl) { return ''; }
   }
-  async function fetchNarrationBlob(p) {
-    var t = narrationText(p);
+  async function fetchAudioForText(t, minSize) {
     if (!t || typeof fetch !== 'function') return null;
+    var min = minSize || 2000;
     var tries = [
       { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'onyx' }) },
+      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'coral' }) },
+      { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'sage' }) },
       { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'fable' }) },
       { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'nova' }) },
       { url: 'https://text.pollinations.ai/' + encodeURIComponent(t.slice(0, 700)) + '?model=openai-audio&voice=onyx', method: 'GET', body: null },
@@ -6936,13 +6944,45 @@
           var ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
           if (ct.indexOf('audio') !== -1 || ct.indexOf('mpeg') !== -1 || ct.indexOf('octet-stream') !== -1 || !ct) {
             var blob = await res.blob();
-            if (blob && blob.size > 2000) { if (timer) clearTimeout(timer); return blob; }
+            if (blob && blob.size > min) { if (timer) clearTimeout(timer); return blob; }
           }
         }
       } catch (eAud) { /* essai suivant */ }
       if (timer) clearTimeout(timer);
     }
     return null;
+  }
+  async function fetchNarrationBlob(p) { return fetchAudioForText(narrationText(p)); }
+  async function fetchSceneAudioBlob(p, i) {
+    var s = (p && p.scenes && p.scenes[i]) ? p.scenes[i] : null;
+    return fetchAudioForText(s && s.say ? s.say : '', 1200);
+  }
+  /* Voix PAR SCENE : chaque phrase est prechargee et jouee au bon moment, parfaitement synchro. */
+  var sceneAudioCache = {};
+  async function preloadSceneAudio(p) {
+    if (!p || !p.scenes || typeof fetch !== 'function') return;
+    var arr = sceneAudioCache[p.id] || (sceneAudioCache[p.id] = []);
+    for (var i = 0; i < p.scenes.length; i++) {
+      if (arr[i] && Date.now() - arr[i].ts < 3600000) continue;
+      try {
+        var blob = await fetchSceneAudioBlob(p, i);
+        if (blob && blob.size > 1200) arr[i] = { url: URL.createObjectURL(blob), ts: Date.now() };
+      } catch (eSc) { /* TTS de secours a la lecture */ }
+    }
+  }
+  function playSceneAudio(i) {
+    var p = videoViewer.project;
+    var arr = p ? sceneAudioCache[p.id] : null;
+    if (!arr || !arr[i] || !arr[i].url) return false;
+    try { if (videoViewer.sceneAudio) videoViewer.sceneAudio.pause(); } catch (ePs) { }
+    try {
+      var au = new Audio(arr[i].url);
+      videoViewer.sceneAudio = au;
+      videoViewer.audioReady = true;
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eCx2) { }
+      au.play().catch(function () { videoViewer.sceneAudio = null; });
+      return true;
+    } catch (eAu3) { return false; }
   }
 
   async function buildSoundtrack(p) {
@@ -7054,8 +7094,10 @@
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
     videoViewer.audioReady = false;
     if (typeof Audio === 'function') {
-      loadNarrationAudio(p).then(function (aUrl) {
-        if (!aUrl || !videoViewer.playing || !videoViewer.project || videoViewer.project.id !== p.id || videoViewer.audio) return;
+      var sceneReady = false;
+      try { sceneReady = !!(sceneAudioCache[p.id] && sceneAudioCache[p.id][0]); } catch (eSc2) { }
+      if (!sceneReady) loadNarrationAudio(p).then(function (aUrl) {
+        if (!aUrl || !videoViewer.playing || !videoViewer.project || videoViewer.project.id !== p.id || videoViewer.audio || videoViewer.sceneAudio) return;
         try {
           var au = new Audio(aUrl);
           au.onplaying = function () { videoViewer.audioReady = true; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eCa) {} };
@@ -7284,6 +7326,7 @@
     var list = loadVideos();
     list.unshift(project);
     try { loadNarrationAudio(project); } catch (eNarr) { }
+    try { preloadSceneAudio(project); } catch (ePsc) { }
     saveVideos(list);
     videoCache[project.id] = [];
     for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);

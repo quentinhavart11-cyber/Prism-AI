@@ -543,19 +543,43 @@
   }
   /* Effets d action : trainees de vitesse et arcs de frappe. */
   function drawActionFX(ctx, act, inScene, cx, feetY, S) {
-    if (act !== 'courir' && act !== 'frapper') return;
-    var n = act === 'courir' ? 6 : 3;
+    if (act !== 'courir' && act !== 'frapper' && act !== 'sauter') return;
     ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.lineWidth = 4;
-    for (var i = 0; i < n; i++) {
-      var yy = feetY - S * (0.25 + i * 0.16);
-      var len = S * (0.22 + ((i * 37 + Math.floor(inScene / 40)) % 12) / 60);
-      var dir = act === 'courir' ? -1 : (i % 2 ? 1 : -1);
-      ctx.beginPath();
-      ctx.moveTo(cx + dir * S * 0.30, yy);
-      ctx.lineTo(cx + dir * (S * 0.30 + len), yy);
-      ctx.stroke();
+    if (act === 'sauter') {
+      /* nuage de poussiere a l atterrissage */
+      var ph = Math.abs(Math.sin(inScene / 240));
+      if (ph < 0.35) {
+        var da = (0.35 - ph) / 0.35;
+        ctx.fillStyle = 'rgba(220, 210, 190, ' + (0.5 * da).toFixed(3) + ')';
+        for (var dp = -1; dp <= 1; dp += 2) {
+          ctx.beginPath();
+          ctx.arc(cx + dp * S * 0.3, feetY - S * 0.02, S * (0.05 + 0.09 * (1 - da)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else {
+      var n = act === 'courir' ? 6 : 3;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 4;
+      for (var i = 0; i < n; i++) {
+        var yy = feetY - S * (0.25 + i * 0.16);
+        var len = S * (0.22 + ((i * 37 + Math.floor(inScene / 40)) % 12) / 60);
+        var dir = act === 'courir' ? -1 : (i % 2 ? 1 : -1);
+        ctx.beginPath();
+        ctx.moveTo(cx + dir * S * 0.30, yy);
+        ctx.lineTo(cx + dir * (S * 0.30 + len), yy);
+        ctx.stroke();
+      }
+      if (act === 'courir') {
+        /* poussiere sous les pieds pendant la course */
+        ctx.fillStyle = 'rgba(220, 210, 190, 0.4)';
+        for (var du = 0; du < 3; du++) {
+          var dph = (inScene / 120 + du) % 2;
+          ctx.beginPath();
+          ctx.arc(cx - S * (0.2 + dph * 0.25), feetY - S * 0.03, S * (0.04 + 0.03 * (2 - dph) / 2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
     ctx.restore();
   }
@@ -969,7 +993,9 @@ function sceneEmotion(s) {
     if (spA) {
       var flap = speaking && mouth > 0.45 && Math.floor(inScene / 60) % 2 === 0;
       var sp = spA;
-      if ((emo === 'peur' || emo === 'wow') && spriteCanvases[2]) sp = spriteCanvases[2];
+      if (act === 'frapper' && spriteCanvases[3]) sp = spriteCanvases[3];
+      else if ((emo === 'peur' || emo === 'wow') && spriteCanvases[2]) sp = spriteCanvases[2];
+      else if (emo === 'sad' && spriteCanvases[4]) sp = spriteCanvases[4];
       else if (flap && spriteCanvases[1]) sp = spriteCanvases[1];
       var sh = S * 2.15;
       var sw2 = sh * (sp.width / Math.max(1, sp.height));
@@ -978,9 +1004,11 @@ function sceneEmotion(s) {
       ell(ctx, cx, HEIGHT * 0.70 + S * 0.03, S * 0.34 * (1 - emph * 0.25), S * 0.08);
       ctx.fill();
       ctx.save();
-      ctx.translate(cx, feetY);
-      ctx.rotate(lean);
-      ctx.scale(0.82 + 0.18 * enter, (0.82 + 0.18 * enter) * squash);
+      var slideIn = (1 - enter) * (si % 2 ? -WIDTH * 0.14 : WIDTH * 0.14);
+      ctx.translate(cx + slideIn, feetY);
+      ctx.rotate(lean + (emo === 'sad' ? 0.05 : 0) + (emo === 'hype' ? Math.sin(inScene / 210) * 0.03 : 0));
+      var breathe = 1 + Math.sin(inScene / 620) * 0.012;
+      ctx.scale((0.82 + 0.18 * enter) * (1 + emph * 0.05) * breathe, (0.82 + 0.18 * enter) * squash * (1 + emph * 0.05) * breathe);
       ctx.globalAlpha = enter;
       if (act === 'frapper') ctx.translate(Math.sin(inScene / 140) * S * 0.06, 0);
       ctx.drawImage(sp, -sw2 / 2, -sh, sw2, sh);
@@ -1307,7 +1335,7 @@ function sceneEmotion(s) {
   var spriteImages = [null, null, null];
   var spriteCanvases = [null, null, null];
   function setCharacterSprites(list) {
-    spriteImages = Array.isArray(list) ? list.slice(0, 3) : [];
+    spriteImages = Array.isArray(list) ? list.slice(0, 5) : [];
     while (spriteImages.length < 3) spriteImages.push(null);
     spriteCanvases = [null, null, null];
     prepareSprites();
