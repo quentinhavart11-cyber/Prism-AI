@@ -543,19 +543,43 @@
   }
   /* Effets d action : trainees de vitesse et arcs de frappe. */
   function drawActionFX(ctx, act, inScene, cx, feetY, S) {
-    if (act !== 'courir' && act !== 'frapper') return;
-    var n = act === 'courir' ? 6 : 3;
+    if (act !== 'courir' && act !== 'frapper' && act !== 'sauter') return;
     ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.lineWidth = 4;
-    for (var i = 0; i < n; i++) {
-      var yy = feetY - S * (0.25 + i * 0.16);
-      var len = S * (0.22 + ((i * 37 + Math.floor(inScene / 40)) % 12) / 60);
-      var dir = act === 'courir' ? -1 : (i % 2 ? 1 : -1);
-      ctx.beginPath();
-      ctx.moveTo(cx + dir * S * 0.30, yy);
-      ctx.lineTo(cx + dir * (S * 0.30 + len), yy);
-      ctx.stroke();
+    if (act === 'sauter') {
+      /* nuage de poussiere a l atterrissage */
+      var ph = Math.abs(Math.sin(inScene / 240));
+      if (ph < 0.35) {
+        var da = (0.35 - ph) / 0.35;
+        ctx.fillStyle = 'rgba(220, 210, 190, ' + (0.5 * da).toFixed(3) + ')';
+        for (var dp = -1; dp <= 1; dp += 2) {
+          ctx.beginPath();
+          ctx.arc(cx + dp * S * 0.3, feetY - S * 0.02, S * (0.05 + 0.09 * (1 - da)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else {
+      var n = act === 'courir' ? 6 : 3;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 4;
+      for (var i = 0; i < n; i++) {
+        var yy = feetY - S * (0.25 + i * 0.16);
+        var len = S * (0.22 + ((i * 37 + Math.floor(inScene / 40)) % 12) / 60);
+        var dir = act === 'courir' ? -1 : (i % 2 ? 1 : -1);
+        ctx.beginPath();
+        ctx.moveTo(cx + dir * S * 0.30, yy);
+        ctx.lineTo(cx + dir * (S * 0.30 + len), yy);
+        ctx.stroke();
+      }
+      if (act === 'courir') {
+        /* poussiere sous les pieds pendant la course */
+        ctx.fillStyle = 'rgba(220, 210, 190, 0.4)';
+        for (var du = 0; du < 3; du++) {
+          var dph = (inScene / 120 + du) % 2;
+          ctx.beginPath();
+          ctx.arc(cx - S * (0.2 + dph * 0.25), feetY - S * 0.03, S * (0.04 + 0.03 * (2 - dph) / 2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
     ctx.restore();
   }

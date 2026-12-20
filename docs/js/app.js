@@ -6433,6 +6433,7 @@
     var list = loadVideos();
     list.unshift(project);
     try { loadNarrationAudio(project); } catch (eNarr) { }
+    try { preloadSceneAudio(project); } catch (ePsc) { }
     saveVideos(list);
     videoCache[project.id] = [];
     for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);
@@ -6549,7 +6550,7 @@
       var spIdx = sTodo[sp2];
       var resS = null;
       try {
-        resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
+        resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
       } catch (eS) { /* nouvelle tentative en mode rapide */ }
       if (!resS) {
         try { resS = await I.generateImage(buildVideoSpritePrompt(p, spIdx), { width: 720, height: 1280, model: 'turbo' }); } catch (eS2) { /* pose manquante : le personnage dessine prend le relais */ }
@@ -6588,7 +6589,7 @@
     var total = missing.length;
     if (status && total > 0) { status.classList.remove('hidden'); status.textContent = '🎨 0/' + total + ' images prêtes… (garde l app ouverte \u2014 chaque image apparait des qu elle est prete)'; }
     var jobs = missing.map(function (i) {
-      return I.generateImage(buildVideoImagePrompt(p, i), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'turbo' }).then(function (res) {
+      return I.generateImage(buildVideoImagePrompt(p, i), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' }).then(function (res) {
         done++;
         urls[i] = res.objectUrl || res.url;
         persistVideoImages(id, null, res.url, i);
@@ -6608,7 +6609,7 @@
       for (var m3 = 0; m3 < stillMissing.length; m3++) {
         var i2 = stillMissing[m3];
         try {
-          var res2 = await I.generateImage(buildVideoImagePrompt(p, i2), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'turbo' });
+          var res2 = await I.generateImage(buildVideoImagePrompt(p, i2), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' });
           urls[i2] = res2.objectUrl || res2.url;
           persistVideoImages(id, null, res2.url, i2);
           if (videoViewer.project && videoViewer.project.id === id) {
@@ -6627,7 +6628,7 @@
       for (var m6 = 0; m6 < stillMissing3.length; m6++) {
         var i3 = stillMissing3[m6];
         try {
-          var res3 = await I.generateImage(buildVideoImagePrompt(p, i3), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
+          var res3 = await I.generateImage(buildVideoImagePrompt(p, i3), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
           urls[i3] = res3.objectUrl || res3.url;
           persistVideoImages(id, null, res3.url, i3);
           if (videoViewer.project && videoViewer.project.id === id) {
@@ -6649,7 +6650,7 @@
       for (var m8 = 0; m8 < mTodo.length; m8++) {
         var i4 = mTodo[m8];
         try {
-          var res4 = await I.generateImage(buildVideoImagePrompt(p, i4, mp), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'flux' });
+          var res4 = await I.generateImage(buildVideoImagePrompt(p, i4, mp), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'flux' });
           mUrls[i4] = res4.objectUrl || res4.url;
           if (mp === 1) persistVideoMotion(id, res4.url, i4); else persistVideoMotion2(id, res4.url, i4);
           if (videoViewer.project && videoViewer.project.id === id) {
@@ -6690,7 +6691,7 @@
     if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Nouvelle image pour la scène ' + (sceneIdx + 1) + '… (~15 s)'; }
     var urls = videoCache[p.id] || (videoCache[p.id] = p.scenes.map(function () { return null; }));
     try {
-      var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 8000, model: 'turbo' });
+      var res = await I.generateImage(buildVideoImagePrompt(p, sceneIdx), { width: 720, height: 1280, maxSide: 1280, spacingMs: 6000, model: 'turbo' });
       urls[sceneIdx] = res.objectUrl || res.url;
       persistVideoImages(p.id, null, res.url, sceneIdx);
       if (videoViewer.project && videoViewer.project.id === p.id) {
@@ -6721,7 +6722,7 @@
     if (V && typeof V.setArtKey === 'function') V.setArtKey((p && p.art) || 'manga');
     if (V && typeof V.setCharacterSprites === 'function') V.setCharacterSprites(videoViewer.spriteImages);
     if (V && typeof V.setMotionImages2 === 'function') V.setMotionImages2(videoViewer.motion2Images);
-    try { loadNarrationAudio(p); } catch (eNarr2) { }
+    try { preloadSceneAudio(p); } catch (ePsa) { }
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
     if (videoImgsOn && !videoImgsBusy) {
       var missKick = false;
@@ -6796,6 +6797,7 @@
     videoViewer.playing = false;
     videoViewer.audioReady = false;
     if (videoViewer.audio) { try { videoViewer.audio.pause(); } catch (eAu2) {} videoViewer.audio = null; }
+    if (videoViewer.sceneAudio) { try { videoViewer.sceneAudio.pause(); } catch (eSa) {} videoViewer.sceneAudio = null; }
     stopSoundtrack();
     videoWakeSync();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
@@ -6883,11 +6885,13 @@
   }
   function speakVideoScene(i) {
     try {
-      if (!videoVoiceOn || !window.speechSynthesis) return;
+      if (!videoVoiceOn) return;
       if (videoViewer.audio && videoViewer.audioReady) return;
       var p = videoViewer.project;
       var s = p && p.scenes ? p.scenes[i] : null;
       if (!s || !s.say) return;
+      if (playSceneAudio(i)) return;
+      if (!window.speechSynthesis) return;
       try { speechSynthesis.cancel(); } catch (eCx) {}
       speakVideoLines(s.say);
     } catch (eSpeak) {}
@@ -6917,9 +6921,9 @@
       return ou;
     } catch (eUrl) { return ''; }
   }
-  async function fetchNarrationBlob(p) {
-    var t = narrationText(p);
+  async function fetchAudioForText(t, minSize) {
     if (!t || typeof fetch !== 'function') return null;
+    var min = minSize || 2000;
     var tries = [
       { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'onyx' }) },
       { url: 'https://text.pollinations.ai/openai', method: 'POST', body: JSON.stringify({ model: 'openai-audio', messages: [{ role: 'user', content: t.slice(0, 2600) }], voice: 'coral' }) },
@@ -6940,13 +6944,45 @@
           var ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
           if (ct.indexOf('audio') !== -1 || ct.indexOf('mpeg') !== -1 || ct.indexOf('octet-stream') !== -1 || !ct) {
             var blob = await res.blob();
-            if (blob && blob.size > 2000) { if (timer) clearTimeout(timer); return blob; }
+            if (blob && blob.size > min) { if (timer) clearTimeout(timer); return blob; }
           }
         }
       } catch (eAud) { /* essai suivant */ }
       if (timer) clearTimeout(timer);
     }
     return null;
+  }
+  async function fetchNarrationBlob(p) { return fetchAudioForText(narrationText(p)); }
+  async function fetchSceneAudioBlob(p, i) {
+    var s = (p && p.scenes && p.scenes[i]) ? p.scenes[i] : null;
+    return fetchAudioForText(s && s.say ? s.say : '', 1200);
+  }
+  /* Voix PAR SCENE : chaque phrase est prechargee et jouee au bon moment, parfaitement synchro. */
+  var sceneAudioCache = {};
+  async function preloadSceneAudio(p) {
+    if (!p || !p.scenes || typeof fetch !== 'function') return;
+    var arr = sceneAudioCache[p.id] || (sceneAudioCache[p.id] = []);
+    for (var i = 0; i < p.scenes.length; i++) {
+      if (arr[i] && Date.now() - arr[i].ts < 3600000) continue;
+      try {
+        var blob = await fetchSceneAudioBlob(p, i);
+        if (blob && blob.size > 1200) arr[i] = { url: URL.createObjectURL(blob), ts: Date.now() };
+      } catch (eSc) { /* TTS de secours a la lecture */ }
+    }
+  }
+  function playSceneAudio(i) {
+    var p = videoViewer.project;
+    var arr = p ? sceneAudioCache[p.id] : null;
+    if (!arr || !arr[i] || !arr[i].url) return false;
+    try { if (videoViewer.sceneAudio) videoViewer.sceneAudio.pause(); } catch (ePs) { }
+    try {
+      var au = new Audio(arr[i].url);
+      videoViewer.sceneAudio = au;
+      videoViewer.audioReady = true;
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eCx2) { }
+      au.play().catch(function () { videoViewer.sceneAudio = null; });
+      return true;
+    } catch (eAu3) { return false; }
   }
 
   async function buildSoundtrack(p) {
@@ -7058,8 +7094,10 @@
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
     videoViewer.audioReady = false;
     if (typeof Audio === 'function') {
-      loadNarrationAudio(p).then(function (aUrl) {
-        if (!aUrl || !videoViewer.playing || !videoViewer.project || videoViewer.project.id !== p.id || videoViewer.audio) return;
+      var sceneReady = false;
+      try { sceneReady = !!(sceneAudioCache[p.id] && sceneAudioCache[p.id][0]); } catch (eSc2) { }
+      if (!sceneReady) loadNarrationAudio(p).then(function (aUrl) {
+        if (!aUrl || !videoViewer.playing || !videoViewer.project || videoViewer.project.id !== p.id || videoViewer.audio || videoViewer.sceneAudio) return;
         try {
           var au = new Audio(aUrl);
           au.onplaying = function () { videoViewer.audioReady = true; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eCa) {} };
@@ -7288,6 +7326,7 @@
     var list = loadVideos();
     list.unshift(project);
     try { loadNarrationAudio(project); } catch (eNarr) { }
+    try { preloadSceneAudio(project); } catch (ePsc) { }
     saveVideos(list);
     videoCache[project.id] = [];
     for (var c = 0; c < scenes.length; c++) videoCache[project.id].push(null);
