@@ -24,6 +24,14 @@
   ];
   var HL_COLOR = '#ffd60a';
   var PALETTE = ['#1c2430', '#1f4e79', '#23423a', '#40243a', '#3b3a36', '#5b3a2e'];
+  /* Palettes par style d art : le fond change avec le style choisi. */
+  var ART_PALETTES = {
+    manga: ['#0f1e33', '#173f6b', '#123a2c', '#3a1e33', '#2e2b33', '#4d3024'],
+    anime3d: PALETTE,
+    bd: ['#efe8d8', '#dfe6ee', '#e7dfca', '#f0e0e6', '#e9e6dd', '#efe3d3']
+  };
+  var artKey = 'manga';
+  function setArtKey(k) { artKey = ART_PALETTES[k] ? k : 'manga'; }
   var FONT_STACK = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
   function sceneList(project) {
@@ -104,8 +112,90 @@
 
   /* Decor de secours cinematique : jamais un simple rectangle sombre.
      Halo + rayons de lumiere + silhouette de personnage cartoon 3D. */
-  function drawSceneBackdrop(ctx, si) {
-    var base = PALETTE[((si % PALETTE.length) + PALETTE.length) % PALETTE.length];
+  function normT(s) {
+    try { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (eN) { return String(s).toLowerCase(); }
+  }
+  /* Decor peint selon l histoire : ville, foret, nuit etoilee, montagne, mer, piece. */
+  function sceneTags(s) {
+    return normT(((s && s.text) || '') + ' ' + ((s && s.say) || '') + ' ' + ((s && s.img) || ''));
+  }
+  function drawBackdropProps(ctx, si, s, base) {
+    var t = sceneTags(s);
+    var has = function (arr) { for (var i = 0; i < arr.length; i++) { if (t.indexOf(arr[i]) !== -1) return true; } return false; };
+    var y0 = HEIGHT * 0.66;
+    var dark = 'rgba(8, 12, 20, 0.5)';
+    var mid = 'rgba(10, 16, 26, 0.34)';
+    if (has(['ville', 'rue', 'gratte', 'immeuble', 'batiment', 'tour', 'city'])) {
+      for (var b = 0; b < 7; b++) {
+        var bw = WIDTH * (0.10 + ((b * 37 + si * 13) % 9) / 90);
+        var bh = HEIGHT * (0.10 + ((b * 53 + si * 29) % 13) / 95);
+        var bx = (b - 3) * WIDTH * 0.15 + WIDTH * 0.06;
+        ctx.fillStyle = b % 2 ? dark : mid;
+        ctx.fillRect(bx, y0 - bh, bw, HEIGHT - y0 + bh);
+        ctx.fillStyle = 'rgba(255, 214, 10, 0.25)';
+        for (var w = 0; w < 5; w++) ctx.fillRect(bx + bw * 0.2 + (w % 2) * bw * 0.4, y0 - bh + 18 + w * 26, bw * 0.16, 10);
+      }
+    } else if (has(['foret', 'arbre', 'jungle', 'bois', 'montagne', 'campagne'])) {
+      for (var tr = 0; tr < 9; tr++) {
+        var tx = (tr - 4) * WIDTH * 0.13 + WIDTH * 0.08 + ((tr * 31 + si * 17) % 20);
+        var thh = HEIGHT * (0.12 + ((tr * 41 + si * 23) % 10) / 80);
+        ctx.fillStyle = tr % 2 ? dark : mid;
+        ctx.beginPath();
+        ctx.moveTo(tx, y0 - thh);
+        ctx.lineTo(tx - WIDTH * 0.07, y0 + HEIGHT * 0.02);
+        ctx.lineTo(tx + WIDTH * 0.07, y0 + HEIGHT * 0.02);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (has(['nuit', 'etoile', 'lune', 'ciel', 'espace', 'reve', 'galaxie'])) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+      for (var st = 0; st < 26; st++) {
+        var sx = (st * 97 + si * 61) % WIDTH;
+        var sy = (st * 173 + si * 43) % (HEIGHT * 0.55);
+        ctx.fillRect(sx, sy, 2.5, 2.5);
+      }
+      ctx.fillStyle = 'rgba(255, 244, 214, 0.85)';
+      ctx.beginPath();
+      ctx.arc(WIDTH * 0.78, HEIGHT * 0.14, WIDTH * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.arc(WIDTH * 0.75, HEIGHT * 0.12, WIDTH * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (has(['mer', 'ocean', 'eau', 'plage', 'ile', 'lac', 'fleuve'])) {
+      ctx.fillStyle = mid;
+      for (var wv = 0; wv < 5; wv++) {
+        ctx.beginPath();
+        ctx.moveTo(0, y0 + wv * 34);
+        for (var px = 0; px <= WIDTH; px += 36) ctx.lineTo(px, y0 + wv * 34 + Math.sin(px / 60 + wv + si) * 8);
+        ctx.lineTo(WIDTH, HEIGHT);
+        ctx.lineTo(0, HEIGHT);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (has(['maison', 'chambre', 'salon', 'ecole', 'classe', 'interieur', 'piece', 'couloir'])) {
+      ctx.fillStyle = mid;
+      ctx.fillRect(0, y0, WIDTH, HEIGHT - y0);
+      ctx.fillStyle = 'rgba(255, 236, 170, 0.28)';
+      ctx.fillRect(WIDTH * 0.62, HEIGHT * 0.18, WIDTH * 0.26, HEIGHT * 0.2);
+      ctx.strokeStyle = 'rgba(8, 12, 20, 0.6)';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(WIDTH * 0.62, HEIGHT * 0.18, WIDTH * 0.26, HEIGHT * 0.2);
+    } else {
+      ctx.fillStyle = mid;
+      ctx.beginPath();
+      ctx.moveTo(0, y0 + 30);
+      ctx.quadraticCurveTo(WIDTH * 0.3, y0 - HEIGHT * 0.06, WIDTH * 0.55, y0 + 10);
+      ctx.quadraticCurveTo(WIDTH * 0.78, y0 + 40, WIDTH, y0 - 10);
+      ctx.lineTo(WIDTH, HEIGHT);
+      ctx.lineTo(0, HEIGHT);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  function drawSceneBackdrop(ctx, si, s) {
+    var artPal = ART_PALETTES[artKey] || PALETTE;
+    var base = artPal[((si % artPal.length) + artPal.length) % artPal.length];
     var g = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
     g.addColorStop(0, base);
     g.addColorStop(1, '#0d1219');
@@ -144,6 +234,7 @@
     ctx.beginPath();
     ctx.arc(cx + WIDTH * 0.055, cy - WIDTH * 0.18, WIDTH * 0.03, 0, Math.PI * 2);
     ctx.fill();
+    drawBackdropProps(ctx, si, s, base);
   }
 
   /* Etalonnage cinema : ombres froides en haut, tons chauds en bas. */
@@ -432,6 +523,42 @@
     ctx.restore();
   }
 
+  /* Action physique demandee par le texte : le personnage LA joue. */
+  function sceneAction(s) {
+    var t = normT(((s && s.text) || '') + ' ' + ((s && s.say) || '') + ' ' + ((s && s.img) || ''));
+    var RUN = ['court', 'courir', 'cours', 'fuit', 'fuir', 'poursuit', 'chasse', 'vitesse', 'course', 'sprinte'];
+    var FLY = ['vole', 'voler', 'envol', 'plane', 'levite'];
+    var JUMP = ['saute', 'sauter', 'saut', 'bondit', 'bond', 'grimpe'];
+    var HIT = ['frappe', 'frapper', 'coup', 'poing', 'attaque', 'combat', 'casse', 'punch', 'frappe'];
+    var FALL = ['tombe', 'tomber', 'chute', 'croule', 'effondre'];
+    var CRY = ['pleure', 'pleurer', 'larmes', 'chagrin', 'trist'];
+    var i;
+    for (i = 0; i < FLY.length; i++) { if (t.indexOf(FLY[i]) !== -1) return 'voler'; }
+    for (i = 0; i < RUN.length; i++) { if (t.indexOf(RUN[i]) !== -1) return 'courir'; }
+    for (i = 0; i < JUMP.length; i++) { if (t.indexOf(JUMP[i]) !== -1) return 'sauter'; }
+    for (i = 0; i < HIT.length; i++) { if (t.indexOf(HIT[i]) !== -1) return 'frapper'; }
+    for (i = 0; i < FALL.length; i++) { if (t.indexOf(FALL[i]) !== -1) return 'tomber'; }
+    for (i = 0; i < CRY.length; i++) { if (t.indexOf(CRY[i]) !== -1) return 'pleurer'; }
+    return '';
+  }
+  /* Effets d action : trainees de vitesse et arcs de frappe. */
+  function drawActionFX(ctx, act, inScene, cx, feetY, S) {
+    if (act !== 'courir' && act !== 'frapper') return;
+    var n = act === 'courir' ? 6 : 3;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 4;
+    for (var i = 0; i < n; i++) {
+      var yy = feetY - S * (0.25 + i * 0.16);
+      var len = S * (0.22 + ((i * 37 + Math.floor(inScene / 40)) % 12) / 60);
+      var dir = act === 'courir' ? -1 : (i % 2 ? 1 : -1);
+      ctx.beginPath();
+      ctx.moveTo(cx + dir * S * 0.30, yy);
+      ctx.lineTo(cx + dir * (S * 0.30 + len), yy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   /* Emotion de la scene : le personnage JOUE le texte (jeu d acteur). */
 function sceneEmotion(s) {
     var txt = String(((s && s.text) || '') + ' ' + ((s && s.say) || '')).toLowerCase();
@@ -592,8 +719,9 @@ function sceneEmotion(s) {
 
     /* jambes courtes + baskets */
     ctx.fillStyle = '#4a3527';
-    ell(ctx, -S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
-    ell(ctx, S * 0.10, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
+    var legSwing = o.act === 'courir' ? Math.sin(inScene / 90) * S * 0.06 : 0;
+    ell(ctx, -S * 0.10 + legSwing, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
+    ell(ctx, S * 0.10 - legSwing, -S * 0.10, S * 0.085, S * 0.16); ctx.fill();
     ctx.fillStyle = '#f5f5f2';
     ell(ctx, -S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
     ell(ctx, S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
@@ -819,11 +947,18 @@ function sceneEmotion(s) {
     var pupilDX = Math.sin(inScene / 1700 + si * 2.1) * headR * 0.07;
     var pupilDY = Math.cos(inScene / 2300 + si) * headR * 0.04;
     var pS = emo === 'peur' ? 0.72 : 1;
+    var act = sceneAction(s);
+    if (act === 'courir') lean += 0.10;
+    if (act === 'tomber') lean += 0.16;
+    if (act === 'sauter') jump = Math.max(jump, Math.abs(Math.sin(inScene / 240)) * S * 0.11);
+    if (act === 'voler') feetY = HEIGHT * 0.66 + Math.sin(inScene / 300) * S * 0.04;
+    if (act === 'frapper') cx += Math.sin(inScene / 150) * S * 0.10;
     var th = fruitColors(heroKey);
     var skinA = th ? th.a : '#f7d0aa';
     var skinB = th ? th.b : '#eab887';
     var handC = th ? th.hand : '#f3c79f';
 
+    drawActionFX(ctx, act, inScene, cx, feetY, S);
     /* entree animee : pop avec ease-out au debut de chaque scene */
     var born = Math.min(1, inScene / 450);
     var enter = 1 - Math.pow(1 - born, 3);
@@ -847,6 +982,7 @@ function sceneEmotion(s) {
       ctx.rotate(lean);
       ctx.scale(0.82 + 0.18 * enter, (0.82 + 0.18 * enter) * squash);
       ctx.globalAlpha = enter;
+      if (act === 'frapper') ctx.translate(Math.sin(inScene / 140) * S * 0.06, 0);
       ctx.drawImage(sp, -sw2 / 2, -sh, sw2, sh);
       ctx.restore();
       ctx.globalAlpha = 1;
@@ -876,7 +1012,7 @@ function sceneEmotion(s) {
     ctx.globalAlpha = 1;
 
     /* mode fruit : personnage de qualite studio dedie (si les poses IA sont absentes) */
-    if (th) { drawFruitCharacter(ctx, si, inScene, s, { S: S, emo: emo, cx: cx, feetY: feetY, headR: headR, blink: blink, mouth: mouth, emph: emph, enter: enter, hairSway: hairSway, squash: squash, pupilDX: pupilDX, pupilDY: pupilDY, headTilt: headTilt, mouthShape: mouthShape, speaking: speaking, pS: pS, th: th, hero: heroKey }); return; }
+    if (th) { drawFruitCharacter(ctx, si, inScene, s, { S: S, emo: emo, cx: cx, feetY: feetY, headR: headR, blink: blink, mouth: mouth, emph: emph, enter: enter, hairSway: hairSway, squash: squash, pupilDX: pupilDX, pupilDY: pupilDY, headTilt: headTilt, mouthShape: mouthShape, speaking: speaking, pS: pS, th: th, hero: heroKey, act: act }); return; }
 
     ctx.save();
     ctx.translate(cx, feetY);
@@ -1253,7 +1389,7 @@ function sceneEmotion(s) {
     if (inTrans) {
       var prevImg = images ? images[si - 1] : null;
       if (prevImg && prevImg.complete && prevImg.naturalWidth > 8) drawShot(ctx, prevImg, si - 1, inScene, 1, 1);
-      else { drawSceneBackdrop(ctx, si - 1); }
+      else { drawSceneBackdrop(ctx, si - 1, scenes[si - 1]); }
       ctx.globalAlpha = Math.min(1, inScene / TRANS_MS);
     }
     var punch = 1 + 0.06 * Math.pow(1 - Math.min(1, inScene / 350), 2);
@@ -1272,7 +1408,7 @@ function sceneEmotion(s) {
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
       }
     } else {
-      drawSceneBackdrop(ctx, si);
+      drawSceneBackdrop(ctx, si, s);
     }
     ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(10, 14, 22, 0.22)';
@@ -1421,6 +1557,7 @@ function sceneEmotion(s) {
     setMotionImages2: setMotionImages2,
     setCharacterSprites: setCharacterSprites,
     setHeroKey: setHeroKey,
+    setArtKey: setArtKey,
     fruitColors: fruitColors,
     drawCharacter: drawCharacter,
     HL_COLOR: HL_COLOR,
