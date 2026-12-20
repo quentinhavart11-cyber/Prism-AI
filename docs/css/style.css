@@ -3231,6 +3231,14 @@ body.chat-active #view-chat {
 }
 .fiche-form input:focus { border-color: rgba(var(--accent-rgb), 0.6); }
 .fiche-levels { display: flex; gap: 8px; flex-wrap: wrap; }
+.video-steps { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0; margin: 10px 0 4px; list-style: none; color: var(--muted); font-size: 13px; }
+.video-steps li { display: flex; align-items: center; gap: 5px; }
+.video-steps strong { color: rgb(var(--accent-rgb)); }
+.video-field-label { display: block; margin: 8px 0 2px; color: var(--text); font-size: 13px; font-weight: 800; }
+.video-hint { margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.video-advanced { border: 1px solid var(--outline); border-radius: 12px; padding: 8px 10px; background: var(--surface-2); }
+.video-advanced summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 700; }
+.video-advanced .video-voice-select { width: 100%; max-width: none; margin-top: 8px; }
 .fiche-level { padding: 10px 16px; font-size: 13px; }
 .fiche-level--on {
   border-color: rgba(var(--accent-rgb), 0.6);
