@@ -3602,6 +3602,57 @@ test('v204 : le héros Akira reprend le modèle humanoïde de la référence', (
   assert.ok(V.fruitColors('fraise'));
 });
 
+test('v205 : le hook court et les durées variables respectent le format choisi', () => {
+  const VS = require(path.join(__dirname, '..', 'js', 'video-story.js'));
+  const V = require(path.join(__dirname, '..', 'js', 'videos.js'));
+  for (const [seconds, count] of [[15, 4], [30, 7], [60, 14]]) {
+    const durations = VS.sceneDurations(seconds);
+    assert.strictEqual(durations.length, count);
+    assert.strictEqual(durations[0], 1800);
+    assert.strictEqual(durations.reduce((sum, value) => sum + value, 0), seconds * 1000);
+    const project = { scenes: Array.from({ length: count }, () => ({})), sceneDurations: durations };
+    assert.strictEqual(V.totalDuration(project), seconds * 1000);
+    assert.strictEqual(V.sceneAt(project, durations[0]), 1);
+    assert.strictEqual(V.sceneTiming(project, 1, durations[0]).inScene, 0);
+  }
+  const legacy = { scenes: [{}, {}, {}] };
+  assert.strictEqual(V.totalDuration(legacy), 3 * V.SCENE_MS);
+  assert.strictEqual(V.sceneAt(legacy, V.SCENE_MS + 10), 1);
+});
+
+test('v205 : le rendu suit le nouveau timing et les poses se fondent', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const vid = fs.readFileSync(path.join(__dirname, '..', 'js', 'videos.js'), 'utf8');
+  assert.ok(app.includes('sceneDurations: videoSceneDurations'));
+  assert.ok(app.includes('VIDEO_STORY_SYSTEM'));
+  assert.ok(app.includes('cause et une conséquence'));
+  assert.ok(app.includes('n’invente pas de chiffre'));
+  assert.ok(vid.includes('sceneTiming(project, si, t)'));
+  assert.ok(vid.includes('drawSubtitles(ctx, s.say, inScene, sceneMs)'));
+  assert.ok(vid.includes('ctx.drawImage(nextSp'));
+  assert.ok(vid.includes('var rotation = emotion'));
+  const V = require(path.join(__dirname, '..', 'js', 'videos.js'));
+  const gradient = { addColorStop() {} };
+  const ctx = new Proxy({
+    measureText: (value) => ({ width: String(value).length * 12 }),
+    createLinearGradient: () => gradient,
+    createRadialGradient: () => gradient
+  }, {
+    get(target, prop) { return prop in target ? target[prop] : function () {}; },
+    set(target, prop, value) { target[prop] = value; return true; }
+  });
+  V.setHeroKey('akira');
+  V.drawFrame(ctx, {
+    title: 'Test',
+    sceneDurations: [1800, 4400],
+    scenes: [
+      { text: 'HOOK *IMMÉDIAT*', say: 'Je dois agir maintenant.', img: '' },
+      { text: 'LA SUITE', say: 'Maintenant, je comprends.', img: '' }
+    ]
+  }, 1800, []);
+});
+
 console.log('\n========================================');
 console.log('Résultat : ' + passed + ' réussis, ' + failed + ' échoués');
 console.log('========================================\n');

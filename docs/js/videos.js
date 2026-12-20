@@ -38,15 +38,43 @@
     return (project && project.scenes && project.scenes.length) ? project.scenes : [];
   }
 
+  function sceneDuration(project, index) {
+    var durations = project && (project.sceneDurations || project.durations);
+    var value = durations ? Number(durations[index]) : 0;
+    return isFinite(value) && value >= 1000 ? value : SCENE_MS;
+  }
+
+  function sceneStart(project, index) {
+    var total = 0;
+    var scenes = sceneList(project);
+    for (var i = 0; i < index && i < scenes.length; i++) total += sceneDuration(project, i);
+    return total;
+  }
+
+  function sceneTiming(project, index, tMs) {
+    var start = sceneStart(project, index);
+    var duration = sceneDuration(project, index);
+    var inScene = Math.max(0, Math.min(duration, (Number(tMs) || 0) - start));
+    return { start: start, duration: duration, inScene: inScene, progress: duration ? inScene / duration : 0 };
+  }
+
   function totalDuration(project) {
-    return sceneList(project).length * SCENE_MS;
+    var scenes = sceneList(project);
+    var total = 0;
+    for (var i = 0; i < scenes.length; i++) total += sceneDuration(project, i);
+    return total;
   }
 
   function sceneAt(project, tMs) {
     var n = sceneList(project).length;
     if (!n) return -1;
-    var i = Math.floor(tMs / SCENE_MS);
-    return Math.max(0, Math.min(n - 1, i));
+    var cursor = 0;
+    for (var i = 0; i < n; i++) {
+      var duration = sceneDuration(project, i);
+      if (tMs < cursor + duration || i === n - 1) return i;
+      cursor += duration;
+    }
+    return n - 1;
   }
 
   /* Découpe un texte en mots, les segments *entre étoiles* étant marqués "surlignés". */
@@ -424,6 +452,7 @@
 
   /* Sous-titres karaoké : la narration apparaît mot à mot, mot actif en jaune. */
   function drawSubtitles(ctx, say, inScene, sceneMs) {
+    sceneMs = sceneMs || SCENE_MS;
     var words = String(say || '').trim().split(/\s+/).filter(Boolean);
     if (!words.length) return;
     var perPage = 6;
@@ -608,7 +637,8 @@ function sceneEmotion(s) {
     var enter = 1 - Math.pow(1 - born, 3);
     if (enter <= 0.02) return;
     var words = String((s && s.say) || '').split(' ').filter(function (w) { return w; });
-    var wordLen = words.length ? SCENE_MS / words.length : SCENE_MS;
+    var sceneMs = (s && s._sceneMs) || SCENE_MS;
+    var wordLen = words.length ? sceneMs / words.length : sceneMs;
     var wIdx = Math.min(words.length - 1, Math.floor(inScene / wordLen));
     var wPos = words.length ? (inScene - wIdx * wordLen) / wordLen : 0;
     var raw = words[wIdx] || '';
@@ -951,7 +981,8 @@ function sceneEmotion(s) {
     var cx = WIDTH * 0.5 + Math.sin(inScene / 1100 + si * 0.8) * S * 0.06;
     var words = String((s && s.say) || '').split(' ').filter(function (w) { return w; });
     var speaking = words.length > 0;
-    var wordLen = speaking ? SCENE_MS / words.length : SCENE_MS;
+    var sceneMs = (s && s._sceneMs) || SCENE_MS;
+    var wordLen = speaking ? sceneMs / words.length : sceneMs;
     var wIdx = Math.min(words.length - 1, Math.floor(inScene / wordLen));
     var wPos = speaking ? (inScene - wIdx * wordLen) / wordLen : 0;
     var raw = words[wIdx] || '';
@@ -1000,6 +1031,11 @@ function sceneEmotion(s) {
       else if ((emo === 'peur' || emo === 'wow') && spriteCanvases[2]) sp = spriteCanvases[2];
       else if (emo === 'sad' && spriteCanvases[4]) sp = spriteCanvases[4];
       else if (flap && spriteCanvases[1]) sp = spriteCanvases[1];
+      var nextSp = null;
+      if (flap && spriteCanvases[1]) nextSp = sp === spriteCanvases[1] ? spA : spriteCanvases[1];
+      else if (act === 'frapper' && spriteCanvases[3]) nextSp = sp === spriteCanvases[3] ? spA : spriteCanvases[3];
+      if (nextSp === sp) nextSp = null;
+      var blend = nextSp ? (0.5 + 0.5 * Math.sin(inScene / 70)) * 0.28 : 0;
       var sh = S * 2.15;
       var sw2 = sh * (sp.width / Math.max(1, sp.height));
       if (sw2 > S * 1.6) sw2 = S * 1.6;
@@ -1012,9 +1048,14 @@ function sceneEmotion(s) {
       ctx.rotate(lean + (emo === 'sad' ? 0.05 : 0) + (emo === 'hype' ? Math.sin(inScene / 210) * 0.03 : 0));
       var breathe = 1 + Math.sin(inScene / 620) * 0.012;
       ctx.scale((0.82 + 0.18 * enter) * (1 + emph * 0.05) * breathe, (0.82 + 0.18 * enter) * squash * (1 + emph * 0.05) * breathe);
-      ctx.globalAlpha = enter;
       if (act === 'frapper') ctx.translate(Math.sin(inScene / 140) * S * 0.06, 0);
+      ctx.globalAlpha = enter * (1 - blend);
       ctx.drawImage(sp, -sw2 / 2, -sh, sw2, sh);
+      if (nextSp) {
+        ctx.globalAlpha = enter * blend;
+        ctx.drawImage(nextSp, -sw2 / 2, -sh, sw2, sh);
+      }
+      ctx.globalAlpha = enter;
       ctx.restore();
       ctx.globalAlpha = 1;
       return;
@@ -1353,10 +1394,17 @@ function sceneEmotion(s) {
   /* Camera vivante : balancement organique permanent (jamais fige). */
   function swayX(si, inScene) { return Math.sin(inScene / 820 + si * 1.7) * 5; }
   function swayY(si, inScene) { return Math.cos(inScene / 1140 + si) * 4; }
-  function drawShot(ctx, image, si, inScene, prog, zoom) {
+  function drawShot(ctx, image, si, inScene, prog, zoom, s) {
+    var action = sceneAction(s);
+    var emotion = sceneEmotion(s);
+    var energy = action === 'courir' ? 1 : (action ? 0.55 : 0.25);
+    var shake = Math.sin(inScene / 170 + si) * 3 * energy;
+    var rotation = emotion === 'peur' ? Math.sin(inScene / 140) * 0.006 : 0;
+    var breathing = 1 + energy * 0.015 * Math.sin(inScene / 230 + si);
     ctx.save();
-    ctx.translate(swayX(si, inScene), swayY(si, inScene));
-    drawCoverMove(ctx, image, camMove(si), prog, (zoom || 1) * 1.04);
+    ctx.translate(swayX(si, inScene) + shake, swayY(si, inScene));
+    ctx.rotate(rotation);
+    drawCoverMove(ctx, image, camMove(si), prog, (zoom || 1) * 1.04 * breathing);
     ctx.restore();
   }
 
@@ -1429,15 +1477,17 @@ function sceneEmotion(s) {
     ctx.save();
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     if (!scenes.length) { ctx.restore(); return; }
-    var t = Math.max(0, Math.min(tMs, scenes.length * SCENE_MS - 1));
+    var t = Math.max(0, Math.min(tMs, totalDuration(project) - 1));
     var si = sceneAt(project, t);
     var s = scenes[si] || {};
-    var inScene = t - si * SCENE_MS;
-    var prog = Math.min(1, inScene / SCENE_MS);
+    var timing = sceneTiming(project, si, t);
+    var sceneMs = timing.duration;
+    var inScene = timing.inScene;
+    var prog = timing.progress;
 
     /* Secousse de camera a chaque coupe, facon impact anime. */
-    var cutA = SCENE_MS / 3;
-    var cutB = SCENE_MS / 3 * 2;
+    var cutA = sceneMs / 3;
+    var cutB = sceneMs / 3 * 2;
     var cutDist = Math.min(Math.abs(inScene - cutA), Math.abs(inScene - cutB));
     var shake = cutDist < 150 ? 1 - cutDist / 150 : 0;
     if (shake > 0.01) {
@@ -1466,7 +1516,7 @@ function sceneEmotion(s) {
       if (motion2Ready && inScene >= cutB) frame = motion2;
       else if (motionReady && inScene >= cutA) frame = motion;
       var impact = (motionReady || motion2Ready) && cutDist < 90 ? 1 - cutDist / 90 : 0;
-      drawShot(ctx, frame, si, inScene, inScene / SCENE_MS, punch * (1 + 0.07 * impact));
+      drawShot(ctx, frame, si, inScene, prog, punch * (1 + 0.07 * impact), s);
       if (impact > 0) {
         ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.5 * impact).toFixed(3) + ')';
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -1485,6 +1535,7 @@ function sceneEmotion(s) {
     drawShockwave(ctx, si, inScene);
     drawSpeedLines(ctx, si, inScene);
 
+    s._sceneMs = sceneMs;
     if (!hasImg) {
       drawCompanion(ctx, si, inScene, s);
       drawCharacter(ctx, si, inScene, s);
@@ -1493,7 +1544,7 @@ function sceneEmotion(s) {
     drawProgress(ctx, project, si, prog);
     drawTitle(ctx, project);
     drawBigText(ctx, s.text, inScene);
-    drawSubtitles(ctx, s.say, inScene, SCENE_MS);
+    drawSubtitles(ctx, s.say, inScene, sceneMs);
 
     if (si === 0 && inScene < FADE_MS) {
       ctx.fillStyle = 'rgba(0,0,0,' + (1 - inScene / FADE_MS).toFixed(3) + ')';
@@ -1628,6 +1679,9 @@ function sceneEmotion(s) {
     drawCharacter: drawCharacter,
     HL_COLOR: HL_COLOR,
     totalDuration: totalDuration,
+    sceneDuration: sceneDuration,
+    sceneStart: sceneStart,
+    sceneTiming: sceneTiming,
     sceneAt: sceneAt,
     markedWords: markedWords,
     wrapLines: wrapLines,

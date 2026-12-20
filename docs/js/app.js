@@ -6073,6 +6073,17 @@
   function videoTargetScenes(seconds) {
     return seconds === 15 ? 4 : (seconds === 60 ? 14 : 7);
   }
+  function videoSceneDurations(seconds) {
+    if (VS && typeof VS.sceneDurations === 'function') return VS.sceneDurations(seconds);
+    var count = videoTargetScenes(seconds);
+    var total = Math.max(1000, (Number(seconds) || 30) * 1000);
+    var hook = Math.min(1800, Math.round(total * 0.12));
+    var remaining = total - hook;
+    var base = Math.floor(remaining / (count - 1));
+    var durations = [hook];
+    for (var i = 1; i < count; i++) durations.push(i === count - 1 ? remaining - base * (count - 2) : base);
+    return durations;
+  }
   function buildVideoScenes(parsed, topic, style, seconds, isSuite, continuity) {
     if (VS && typeof VS.completeScenes === 'function') {
       return VS.completeScenes(parsed, {
@@ -6173,7 +6184,7 @@
       try {
         await F.streamFree({
           messages: [
-            { role: 'system', content: VIDEO_SYSTEM + VIDEO_CONTINUITY_SYSTEM },
+            { role: 'system', content: VIDEO_SYSTEM + VIDEO_CONTINUITY_SYSTEM + VIDEO_STORY_SYSTEM },
             { role: 'user', content: userContent }
           ],
           temperature: 0.8,
@@ -6400,6 +6411,8 @@
 
   var VIDEO_CONTINUITY_SYSTEM = ' Pour la continuité, ajoute aussi les champs optionnels setting et visual au JSON, ainsi que beat, emotion et action dans chaque scène. Dans chaque img, conserve exactement le même personnage, le même décor, les mêmes accessoires, la même tenue, la même lumière et la même palette. Les descriptions d’action ne doivent jamais changer l’identité du héros ni introduire un deuxième personnage principal : le héros choisi dans le formulaire est prioritaire. Pour les styles science et mythe, ne présente pas une affirmation non vérifiée comme un fait : utilise une formulation de fiction ou invite à vérifier.';
 
+  var VIDEO_STORY_SYSTEM = ' Priorité au récit causal : chaque scène doit avoir une cause et une conséquence visibles. Commence par une situation compréhensible en une phrase, donne au héros un objectif concret, fais échouer ses deux premières tentatives, puis impose un choix qui déclenche le climax. La dernière scène doit résoudre le conflit principal avant d’ouvrir une nouvelle question. Ne répète pas le sujet et n’invente pas de chiffre ou de fait pour rendre une scène spectaculaire. Utilise les beats hook, setup, escalation, twist, climax, resolution et cliffhanger. Le hook doit tenir en 8 mots maximum et être compris en moins de deux secondes.';
+
   async function generateVideoProject() {
     if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
     var topicEl = $('video-topic');
@@ -6459,6 +6472,7 @@
       topic: topic,
       style: style,
       seconds: seconds,
+      sceneDurations: videoSceneDurations(seconds),
       title: String(parsed && parsed.title ? parsed.title : topic).slice(0, 60),
       hero: heroKey,
       art: currentVideoArt(),
@@ -6511,7 +6525,7 @@
   };
   /* Styles d art : manga anime japonais, 3D cartoon, case de BD coloree. */
   var VIDEO_ARTS = {
-    manga: { label: '\ud83c\udfa8 Manga', style: 'Illustration anime manga japonaise de qualite cinema, style Ghibli et shonen moderne, traits nets et propres, couleurs lumineuses avec ombres marquees, grands yeux brillants avec reflets, arriere-plans peints tres detaills, lumiere de crepuscule cinematographique, image verticale TikTok.', sprite: 'Illustration anime manga japonaise haute qualite, traits nets, cell shading propre, grands yeux brillants avec gros reflets, cheveux detaills qui bougent, couleurs saturees, rendu studio d animation japonaise, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
+    manga: { label: '\ud83c\udfa8 Manga', style: 'Illustration anime manga japonaise de qualite cinema, style Ghibli et shonen moderne, traits nets et propres, couleurs lumineuses avec ombres marquees, grands yeux brillants avec reflets, arriere-plans peints tres detaills, lumiere de crepuscule cinematographique, cell shading, poses d’action en keyframes, lignes d’encre dynamiques et effets manga, image verticale TikTok.', sprite: 'Illustration anime manga japonaise haute qualite, traits nets, cell shading propre, grands yeux brillants avec gros reflets, cheveux detaills qui bougent, couleurs saturees, rendu studio d animation japonaise, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
     anime3d: { label: '\ud83e\udd16 3D Cartoon', style: 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, grande profondeur de champ, image verticale TikTok.', sprite: 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
     bd: { label: '\ud83d\udcd6 BD', style: 'Case de bande dessinee franco-belge coloree de haute qualite, encrage net, aplats de couleurs franches, trames subtiles, personnage expressif style ecole de Bruxelles, decor dessine a la main tres detaill, image verticale TikTok.', sprite: 'Case de bande dessinee franco-belge coloree, encrage net, aplats de couleurs franches, personnage expressif entier en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' }
   };
@@ -7054,7 +7068,7 @@
     var OAC = (typeof window !== 'undefined') ? (window.OfflineAudioContext || window.webkitOfflineAudioContext) : null;
     if (!Vv || !OAC || !p || !p.scenes || !p.scenes.length) return null;
     var sceneSec = (Vv.SCENE_MS || 4200) / 1000;
-    var totalSec = p.scenes.length * sceneSec;
+    var totalSec = typeof Vv.totalDuration === 'function' ? Vv.totalDuration(p) / 1000 : p.scenes.length * sceneSec;
     if (totalSec <= 0) return null;
     var sr = 44100;
     try {
@@ -7085,7 +7099,7 @@
       var nd = noise.getChannelData(0);
       for (var n = 0; n < nd.length; n++) nd[n] = (Math.random() * 2 - 1) * Math.pow(1 - n / nd.length, 2);
       for (var s2 = 1; s2 < p.scenes.length; s2++) {
-        var at = s2 * sceneSec;
+        var at = typeof Vv.sceneStart === 'function' ? Vv.sceneStart(p, s2) / 1000 : s2 * sceneSec;
         var src = off.createBufferSource();
         src.buffer = noise;
         var bf = off.createBiquadFilter();
@@ -7391,6 +7405,7 @@
       topic: prev.topic,
       style: prev.style || 'histoire',
       seconds: prev.seconds || 30,
+      sceneDurations: videoSceneDurations(prev.seconds || 30),
       title: (baseTitle + ' — Partie ' + part).slice(0, 60),
       hero: prev.hero || currentVideoHero(),
       art: prev.art || currentVideoArt(),
