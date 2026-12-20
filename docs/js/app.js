@@ -6396,6 +6396,11 @@
     var V = videoApi();
     videoViewer.images = V ? V.loadImages(urls) : [];
     if (V && typeof V.whenLoaded === 'function') V.whenLoaded(videoViewer.images).then(function () { paintVideoPoster(); });
+    if (videoImgsOn && !videoImgsBusy) {
+      var missKick = false;
+      for (var kk = 0; kk < urls.length; kk++) { if (!urls[kk]) { missKick = true; break; } }
+      if (missKick) generateVideoImages(id);
+    }
     renderVideoViewer();
     var box = $('video-viewer');
     try { if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScr) {}
@@ -6457,6 +6462,7 @@
     videoViewer.playing = false;
     videoViewer.audioReady = false;
     if (videoViewer.audio) { try { videoViewer.audio.pause(); } catch (eAu2) {} videoViewer.audio = null; }
+    stopSoundtrack();
     videoWakeSync();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (eSp) {}
     paintPlayBtn();
@@ -6550,6 +6556,99 @@
     return null;
   }
 
+  async function buildSoundtrack(p) {
+    var Vv = videoApi();
+    var OAC = (typeof window !== 'undefined') ? (window.OfflineAudioContext || window.webkitOfflineAudioContext) : null;
+    if (!Vv || !OAC || !p || !p.scenes || !p.scenes.length) return null;
+    var sceneSec = (Vv.SCENE_MS || 4200) / 1000;
+    var totalSec = p.scenes.length * sceneSec;
+    if (totalSec <= 0) return null;
+    var sr = 44100;
+    try {
+      var off = new OAC(2, Math.ceil(totalSec * sr), sr);
+      var master = off.createGain();
+      master.gain.value = 1;
+      master.connect(off.destination);
+      var o1 = off.createOscillator();
+      o1.type = 'sawtooth';
+      o1.frequency.value = 55;
+      var o2 = off.createOscillator();
+      o2.type = 'sine';
+      o2.frequency.value = 82.5;
+      var df = off.createBiquadFilter();
+      df.type = 'lowpass';
+      df.frequency.value = 220;
+      var dg = off.createGain();
+      dg.gain.value = 0.05;
+      o1.connect(df);
+      o2.connect(df);
+      df.connect(dg);
+      dg.connect(master);
+      o1.start(0);
+      o2.start(0);
+      o1.stop(totalSec);
+      o2.stop(totalSec);
+      var noise = off.createBuffer(1, Math.ceil(0.3 * sr), sr);
+      var nd = noise.getChannelData(0);
+      for (var n = 0; n < nd.length; n++) nd[n] = (Math.random() * 2 - 1) * Math.pow(1 - n / nd.length, 2);
+      for (var s2 = 1; s2 < p.scenes.length; s2++) {
+        var at = s2 * sceneSec;
+        var src = off.createBufferSource();
+        src.buffer = noise;
+        var bf = off.createBiquadFilter();
+        bf.type = 'bandpass';
+        bf.frequency.setValueAtTime(900, at);
+        bf.frequency.exponentialRampToValueAtTime(180, at + 0.28);
+        var g2 = off.createGain();
+        g2.gain.setValueAtTime(0.30, at);
+        g2.gain.exponentialRampToValueAtTime(0.001, at + 0.30);
+        src.connect(bf);
+        bf.connect(g2);
+        g2.connect(master);
+        src.start(at);
+      }
+      for (var k3 = 0; k3 * 2.1 < totalSec; k3++) {
+        var at2 = k3 * 2.1;
+        var ko = off.createOscillator();
+        ko.type = 'sine';
+        ko.frequency.setValueAtTime(72, at2);
+        ko.frequency.exponentialRampToValueAtTime(40, at2 + 0.12);
+        var kg = off.createGain();
+        kg.gain.setValueAtTime(0.12, at2);
+        kg.gain.exponentialRampToValueAtTime(0.001, at2 + 0.16);
+        ko.connect(kg);
+        kg.connect(master);
+        ko.start(at2);
+        ko.stop(at2 + 0.2);
+      }
+      var rendered = await off.startRendering();
+      return rendered || null;
+    } catch (eSnd) { return null; }
+  }
+  var soundCtx = null;
+  function playSoundtrack(p) {
+    stopSoundtrack();
+    var ACx2 = window.AudioContext || window.webkitAudioContext;
+    if (!ACx2) return;
+    try {
+      if (!soundCtx) soundCtx = new ACx2();
+      if (soundCtx.state === 'suspended' && soundCtx.resume) soundCtx.resume().catch(function () {});
+      buildSoundtrack(p).then(function (buf) {
+        if (!buf || !videoViewer.playing || !videoViewer.project || videoViewer.project.id !== p.id) return;
+        try {
+          var src = soundCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(soundCtx.destination);
+          src.start(0);
+          videoViewer.soundSrc = src;
+        } catch (eSnd2) {}
+      });
+    } catch (eSnd3) {}
+  }
+  function stopSoundtrack() {
+    if (videoViewer.soundSrc) { try { videoViewer.soundSrc.stop(); } catch (eSt) {} videoViewer.soundSrc = null; }
+  }
+
   function playVideoProject() {
     var V = videoApi();
     var canvas = $('video-canvas');
@@ -6573,6 +6672,7 @@
         } catch (eAu) { videoViewer.audio = null; }
       });
     }
+    playSoundtrack(p);
     videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
       onScene: function (i) { speakVideoScene(i); highlightVideoScene(i); },
       onDone: function () { videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); videoWakeSync(); }
@@ -6597,28 +6697,46 @@
       if (typeof V.whenLoaded === 'function') await V.whenLoaded(videoViewer.images, 6000);
       var audioTrack = null;
       var srcNode = null;
-      var narrBlob = await fetchNarrationBlob(p);
+      var sndNode = null;
       var ACx = window.AudioContext || window.webkitAudioContext;
-      if (narrBlob && typeof ACx === 'function') {
+      var dest = null;
+      var acx = null;
+      if (typeof ACx === 'function') {
         try {
-          var acx = new ACx();
-          var narrBuf = await narrBlob.arrayBuffer();
-          var narrDecoded = await new Promise(function (resolve, reject) {
-            try { var pr = acx.decodeAudioData(narrBuf, resolve, reject); if (pr && pr.then) pr.then(resolve, reject); } catch (eDec) { reject(eDec); }
-          });
-          if (narrDecoded) {
-            var dest = acx.createMediaStreamDestination();
-            srcNode = acx.createBufferSource();
-            srcNode.buffer = narrDecoded;
-            srcNode.connect(dest);
-            srcNode.connect(acx.destination);
-            if (dest.stream.getAudioTracks && dest.stream.getAudioTracks().length) audioTrack = dest.stream.getAudioTracks()[0];
+          acx = new ACx();
+          dest = acx.createMediaStreamDestination();
+        } catch (eAc2) { dest = null; }
+      }
+      if (dest) {
+        try {
+          var narrBlob = await fetchNarrationBlob(p);
+          if (narrBlob) {
+            var narrBuf = await narrBlob.arrayBuffer();
+            var narrDecoded = await new Promise(function (resolve, reject) {
+              try { var pr = acx.decodeAudioData(narrBuf, resolve, reject); if (pr && pr.then) pr.then(resolve, reject); } catch (eDec) { reject(eDec); }
+            });
+            if (narrDecoded) {
+              srcNode = acx.createBufferSource();
+              srcNode.buffer = narrDecoded;
+              srcNode.connect(dest);
+              srcNode.connect(acx.destination);
+            }
           }
-        } catch (eMix) { audioTrack = null; }
+        } catch (eMix) { srcNode = null; }
+        try {
+          var soundBuf = await buildSoundtrack(p);
+          if (soundBuf) {
+            sndNode = acx.createBufferSource();
+            sndNode.buffer = soundBuf;
+            sndNode.connect(dest);
+            sndNode.connect(acx.destination);
+          }
+        } catch (eSnd4) { sndNode = null; }
+        if (dest.stream.getAudioTracks && dest.stream.getAudioTracks().length) audioTrack = dest.stream.getAudioTracks()[0];
       }
       var blob = await V.record(canvas, p, videoViewer.images, {
         audioTrack: audioTrack,
-        onStart: function () { if (srcNode) { try { srcNode.start(0); } catch (eAud) {} } },
+        onStart: function () { if (srcNode) { try { srcNode.start(0); } catch (eAud) {} } if (sndNode) { try { sndNode.start(0); } catch (eSnd5) {} } },
         onProgress: function (pc) { if (status) status.textContent = '🎬 Enregistrement… ' + pc + '%'; }
       });
       var ext = (blob.type && blob.type.indexOf('mp4') !== -1) ? 'mp4' : 'webm';
