@@ -3827,7 +3827,7 @@ test('v206 : les voix sont plus naturelles et les sprites sont utilisés quand i
   assert.ok(app.includes('timeoutMs: 12000') && app.includes('}, 10000);'));
   assert.ok(app.includes('SANS PERSONNAGE NI SILHOUETTE'));
   assert.ok(vid.includes('drawDialogueCast(ctx, project, si, inScene, sceneMs, s, cinema);') && vid.includes('allowSprites: true'), 'les dialogues utilisent les sprites IA quand ils sont disponibles');
-  assert.ok(vid.includes('var spriteCanvases = [null, null, null, null, null, null, null]'));
+  assert.ok(vid.includes('function emptySpriteCanvases()') && vid.includes('function normalizeSpriteList(list)'));
 });
 
 test('v206 : les hooks et légendes sont pensées pour l engagement', () => {
@@ -4335,7 +4335,7 @@ test('v221 : le preset Salade2fruit rapproche le rendu de la référence', () =>
   assert.ok(app.includes("salade2fruit: { label: '🍍 Salade2fruit'"));
   assert.ok(app.includes("aiBackgrounds: videoImgsOn || currentVideoArt() === 'salade2fruit'"));
   assert.ok(app.includes("if (!withAnimation || p.art === 'salade2fruit')"));
-  assert.ok(app.includes("p.art === 'salade2fruit' ? [0, 1, 3, 5]"));
+  assert.ok(app.includes('var spriteIndexes = videoSpriteIndexes(p);'));
   assert.ok(app.includes('SANS PERSONNAGE NI SILHOUETTE') && app.includes('Direction Salade2fruit'));
   assert.ok(html.includes('fiche-level--on" data-video-art="salade2fruit"'));
   assert.ok(app.includes('peau dorée texturée') && vid.includes("akira ? '#f2c14e'"));
@@ -4475,6 +4475,18 @@ test('v222 : le héros et le compagnon ont des sprites et des prompts distincts'
   assert.ok(vid.includes("options.spriteSet === 'companion' ? companionSpriteCanvases : spriteCanvases"));
   assert.ok(vid.includes("spriteSet: i === 1 ? 'companion' : 'hero'"));
   assert.ok(vid.includes('setCompanionSprites: setCompanionSprites'));
+});
+
+test('v222 : la génération d images libère toujours son verrou', () => {
+  const fs = require('fs');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const start = app.indexOf('  async function generateVideoImages(id) {');
+  const end = app.indexOf('  async function generateVideoImagesWorker(id) {', start);
+  assert.ok(start !== -1 && end > start, 'wrapper de génération présent');
+  const wrapper = app.slice(start, end);
+  assert.ok(wrapper.includes('generateVideoImagesWorker(id)'));
+  assert.ok(wrapper.includes('finally'));
+  assert.ok(wrapper.includes('videoImgsBusy = false'));
 });
 
 test('v221 : les anciennes répliques génériques sont réparées sans perdre le casting', () => {

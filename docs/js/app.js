@@ -6313,16 +6313,14 @@
       saveVideos(all);
     } catch (ePersist3) { /* non bloquant */ }
   }
-  function seedSpriteUrls(p) {
+  function seedActorSpriteUrls(p, companion) {
+    var key = companion ? 'companionSpriteUrls' : 'spriteUrls';
     var out = [];
-    for (var i = 0; i < VIDEO_SPRITE_COUNT; i++) out.push((p.spriteUrls && p.spriteUrls[i]) || null);
+    for (var i = 0; i < VIDEO_SPRITE_COUNT; i++) out.push((p && p[key] && p[key][i]) || null);
     return out;
   }
-  function seedCompanionSpriteUrls(p) {
-    var out = [];
-    for (var i = 0; i < VIDEO_SPRITE_COUNT; i++) out.push((p.companionSpriteUrls && p.companionSpriteUrls[i]) || null);
-    return out;
-  }
+  function seedSpriteUrls(p) { return seedActorSpriteUrls(p, false); }
+  function seedCompanionSpriteUrls(p) { return seedActorSpriteUrls(p, true); }
   function videoSpriteIndexes(p) {
     if (p && p.art === 'salade2fruit') return [0, 1, 3, 5];
     return [0, 1, 2, 3, 4, 5, 6];
@@ -6721,7 +6719,7 @@
     if (!p || !I || typeof I.generateImage !== 'function') return;
     var cache = companion ? companionSpriteCache : spriteCache;
     var spriteUrls = cache[id] || (cache[id] = companion ? seedCompanionSpriteUrls(p) : seedSpriteUrls(p));
-    var spriteIndexes = p.art === 'salade2fruit' ? [0, 1, 3, 5] : [0, 1, 2, 3, 4, 5, 6];
+    var spriteIndexes = videoSpriteIndexes(p);
     var sTodo = [];
     for (var si = 0; si < spriteIndexes.length; si++) { var sp = spriteIndexes[si]; if (!spriteUrls[sp]) sTodo.push(sp); }
     if (!sTodo.length) return;
@@ -6749,9 +6747,12 @@
         var sArr = videoViewer[viewerKey];
         if (!Array.isArray(sArr)) sArr = [];
         while (sArr.length < VIDEO_SPRITE_COUNT) sArr.push(null);
-        sArr[spIdx] = videoApi().loadImages([spriteUrls[spIdx]])[0];
-        videoViewer[viewerKey] = sArr;
         var V = videoApi();
+        if (V && typeof V.loadImages === 'function') {
+          var loadedSprite = V.loadImages([spriteUrls[spIdx]]);
+          sArr[spIdx] = loadedSprite && loadedSprite[0] ? loadedSprite[0] : null;
+        }
+        videoViewer[viewerKey] = sArr;
         if (companion && V && typeof V.setCompanionSprites === 'function') V.setCompanionSprites(sArr);
         else if (!companion && V && typeof V.setCharacterSprites === 'function') V.setCharacterSprites(sArr);
         paintVideoPoster();
@@ -6819,6 +6820,19 @@
   }
 
   async function generateVideoImages(id) {
+    if (videoImgsBusy) return;
+    try {
+      await generateVideoImagesWorker(id);
+    } catch (eImages) {
+      toast('⚠️ Génération interrompue — les images déjà prêtes sont conservées.');
+    } finally {
+      videoImgsBusy = false;
+      videoWakeSync();
+      var status = $('video-status');
+      if (status) status.classList.add('hidden');
+    }
+  }
+  async function generateVideoImagesWorker(id) {
     if (videoImgsBusy) return;
     var p = videoById(id);
     if (!p) return;

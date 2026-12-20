@@ -1918,20 +1918,26 @@ function sceneEmotion(s) {
 
   /* Personnage IA : 7 poses générées sur écran vert, détourées puis animées. */
   var SPRITE_COUNT = 7;
-  var spriteImages = [null, null, null, null, null, null, null];
-  var spriteCanvases = [null, null, null, null, null, null, null];
+  function normalizeSpriteList(list) {
+    var out = Array.isArray(list) ? list.slice(0, SPRITE_COUNT) : [];
+    while (out.length < SPRITE_COUNT) out.push(null);
+    return out;
+  }
+  function emptySpriteCanvases() {
+    return [null, null, null, null, null, null, null];
+  }
+  var spriteImages = normalizeSpriteList([]);
+  var spriteCanvases = emptySpriteCanvases();
   function setCharacterSprites(list) {
-    spriteImages = Array.isArray(list) ? list.slice(0, SPRITE_COUNT) : [];
-    while (spriteImages.length < SPRITE_COUNT) spriteImages.push(null);
-    spriteCanvases = [null, null, null, null, null, null, null];
+    spriteImages = normalizeSpriteList(list);
+    spriteCanvases = emptySpriteCanvases();
     prepareSprites();
   }
-  var companionSpriteImages = [null, null, null, null, null, null, null];
-  var companionSpriteCanvases = [null, null, null, null, null, null, null];
+  var companionSpriteImages = normalizeSpriteList([]);
+  var companionSpriteCanvases = emptySpriteCanvases();
   function setCompanionSprites(list) {
-    companionSpriteImages = Array.isArray(list) ? list.slice(0, SPRITE_COUNT) : [];
-    while (companionSpriteImages.length < SPRITE_COUNT) companionSpriteImages.push(null);
-    companionSpriteCanvases = [null, null, null, null, null, null, null];
+    companionSpriteImages = normalizeSpriteList(list);
+    companionSpriteCanvases = emptySpriteCanvases();
     prepareCompanionSprites();
   }
   function keySprite(img) {
@@ -2317,6 +2323,8 @@ function sceneEmotion(s) {
       var finishTimer = null;
       var deadline = null;
       var finished = false;
+      var stopPlayback = null;
+      var streamReleased = false;
       function output() {
         var type = (rec.mimeType || mime || 'video/webm').split(';')[0];
         return new Blob(chunks, { type: type });
@@ -2327,32 +2335,56 @@ function sceneEmotion(s) {
         finishTimer = null;
         deadline = null;
       }
+      function stopPlaybackNow() {
+        if (!stopPlayback) return;
+        try { stopPlayback(); } catch (ePlaybackStop) {}
+        stopPlayback = null;
+      }
+      function releaseStream() {
+        if (streamReleased) return;
+        streamReleased = true;
+        stopPlaybackNow();
+        if (!stream || typeof stream.getTracks !== 'function') return;
+        var tracks = stream.getTracks();
+        for (var i = 0; i < tracks.length; i++) {
+          try { tracks[i].stop(); } catch (eTrackStop) {}
+        }
+      }
       function finish() {
         if (finished) return;
         finished = true;
         clearTimers();
-        try { rec.stop(); } catch (eStop) { resolve(output()); }
+        stopPlaybackNow();
+        try { rec.stop(); } catch (eStop) { releaseStream(); resolve(output()); }
       }
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () {
         clearTimers();
+        releaseStream();
         resolve(output());
       };
       rec.onerror = function () {
         clearTimers();
+        releaseStream();
         reject(new Error('record'));
       };
-      rec.start(250);
-      if (opts.onStart) { try { opts.onStart(); } catch (eStart2) {} }
-      deadline = setTimeout(finish, totalDuration(project) + 350);
-      play(canvas, project, images, {
-        onScene: opts.onScene,
-        onProgress: opts.onProgress,
-        onDone: function () {
-          if (finishTimer) clearTimeout(finishTimer);
-          finishTimer = setTimeout(finish, 350);
-        }
-      });
+      try {
+        rec.start(250);
+        if (opts.onStart) { try { opts.onStart(); } catch (eStart2) {} }
+        deadline = setTimeout(finish, totalDuration(project) + 350);
+        stopPlayback = play(canvas, project, images, {
+          onScene: opts.onScene,
+          onProgress: opts.onProgress,
+          onDone: function () {
+            if (finishTimer) clearTimeout(finishTimer);
+            finishTimer = setTimeout(finish, 350);
+          }
+        });
+      } catch (eRecordStart) {
+        clearTimers();
+        releaseStream();
+        reject(eRecordStart);
+      }
     });
   }
 
