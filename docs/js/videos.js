@@ -37,7 +37,7 @@
   var FONT_STACK = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
   function sceneList(project) {
-    return (project && project.scenes && project.scenes.length) ? project.scenes : [];
+    return project && Array.isArray(project.scenes) && project.scenes.length ? project.scenes : [];
   }
 
   function requestedDuration(project) {
@@ -2003,17 +2003,25 @@ function sceneEmotion(s) {
   }
 
   function castForProject(project, scene) {
-    var cast = (project && project.cast) || (scene && scene.cast);
-    if ((!cast || cast.length < 2) && global.PrismVideoStory && typeof global.PrismVideoStory.castForHero === 'function') {
-      cast = global.PrismVideoStory.castForHero((project && project.hero) || heroKey);
-    }
-    if (!Array.isArray(cast) || cast.length < 2) {
-      cast = [
-        { speaker: 'hero', name: 'Akira', hero: 'akira' },
-        { speaker: 'companion', name: 'Lina', hero: 'heroine' }
-      ];
-    }
-    return cast.slice(0, 2);
+    var hero = (project && project.hero) || heroKey;
+    var cast = project && Array.isArray(project.cast) ? project.cast : (scene && Array.isArray(scene.cast) ? scene.cast : null);
+    var fallback = [
+      { speaker: 'hero', name: 'Akira', hero: hero },
+      { speaker: 'companion', name: 'Lina', hero: 'heroine' }
+    ];
+    if (global.PrismVideoStory && typeof global.PrismVideoStory.castForHero === 'function') fallback = global.PrismVideoStory.castForHero(hero);
+    if (global.PrismVideoStory && typeof global.PrismVideoStory.normalizeCast === 'function') return global.PrismVideoStory.normalizeCast(cast, fallback);
+    var source = Array.isArray(cast) ? cast : [];
+    return [0, 1].map(function (index) {
+      var candidate = source[index];
+      var member = candidate && typeof candidate === 'object' && !Array.isArray(candidate) ? candidate : {};
+      var base = fallback[index];
+      return Object.assign({}, base, member, {
+        speaker: index === 0 ? 'hero' : 'companion',
+        name: member.name || base.name,
+        hero: member.hero || member.key || base.hero || base.key
+      });
+    });
   }
 
   function dialogueLinesFor(project, scene) {

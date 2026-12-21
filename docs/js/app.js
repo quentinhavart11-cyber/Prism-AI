@@ -2634,12 +2634,19 @@
   }
   var FICHE_SYSTEM = 'Tu es un professeur exp\u00e9riment\u00e9 qui pr\u00e9pare des fiches de r\u00e9vision ultra-efficaces. R\u00e9ponds en Markdown avec EXACTEMENT ces sections, dans cet ordre : "## 🎯 L\'essentiel en 5 points" (5 puces tr\u00e8s courtes) ; "## 📖 D\u00e9finitions cl\u00e9s" (terme en gras + d\u00e9finition courte) ; "## 🧠 M\u00e9thode et raisonnement" (\u00e9tapes num\u00e9rot\u00e9es) ; "## 💡 Astuces pour m\u00e9moriser" ; "## \u2753 Quiz express" (5 questions, chacune suivie de sa r\u00e9ponse) ; "## \u26A0\uFE0F Pi\u00e8ges \u00e0 \u00e9viter". Phrases courtes, termes importants en gras, aucune introduction ni conclusion, vocabulaire adapt\u00e9 au niveau demand\u00e9, maximum 450 mots.';
 
-  function loadFiches() {
+  function readStoredRecords(key) {
     try {
-      var raw = localStorage.getItem(FICHES_KEY);
+      var raw = localStorage.getItem(key);
       var list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list : [];
+      if (!Array.isArray(list)) return [];
+      return list.filter(function (item) {
+        return item && typeof item === 'object' && !Array.isArray(item) && item.id !== undefined && item.id !== null;
+      });
     } catch (eLoad) { return []; }
+  }
+
+  function loadFiches() {
+    return readStoredRecords(FICHES_KEY);
   }
   function saveFiches(list) {
     var safe = Array.isArray(list) ? list : [];
@@ -4400,11 +4407,9 @@
   var CREATIONS_MAX = 60;
 
   function loadCreations() {
-    try {
-      var raw = localStorage.getItem(CREATIONS_KEY);
-      var list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list : [];
-    } catch (e) { return []; }
+    return readStoredRecords(CREATIONS_KEY).filter(function (item) {
+      return typeof item.code === 'string';
+    });
   }
 
   function saveCreations(list) {
@@ -4904,11 +4909,7 @@
   var exposeViewer = { deck: null, idx: 0, id: null };
 
   function loadExposes() {
-    try {
-      var raw = localStorage.getItem(EXPOSE_KEY);
-      var list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list : [];
-    } catch (eLoad) { return []; }
+    return readStoredRecords(EXPOSE_KEY);
   }
   function saveExposes(list) {
     var safe = Array.isArray(list) ? list.slice(0, 30) : [];
@@ -6447,17 +6448,15 @@
   }
 
   function loadVideos() {
-    try {
-      var raw = localStorage.getItem(VIDEOS_KEY);
-      var list = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(list)) return [];
-      if (VS && typeof VS.repairProject === 'function') {
-        for (var i = 0; i < list.length; i++) {
-          try { list[i] = VS.repairProject(list[i]); } catch (eRepairVideo) {}
-        }
+    var list = readStoredRecords(VIDEOS_KEY).filter(function (item) {
+      return Array.isArray(item.scenes);
+    });
+    if (VS && typeof VS.repairProject === 'function') {
+      for (var i = 0; i < list.length; i++) {
+        try { list[i] = VS.repairProject(list[i]) || list[i]; } catch (eRepairVideo) {}
       }
-      return list;
-    } catch (eLoad) { return []; }
+    }
+    return list;
   }
   function saveVideos(list) {
     var safe = Array.isArray(list) ? list.slice() : [];

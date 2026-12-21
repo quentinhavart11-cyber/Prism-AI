@@ -265,6 +265,68 @@ async function run() {
     await assert.rejects(Mistral.streamChat(null), error => error.prismaError && error.prismaError.type === 'missing_key');
   });
 
+  console.log('\n— Robustesse des projets et des appels —');
+
+  await test('les casts incomplets et les scènes malformées sont normalisés', () => {
+    const Story = load('video-story.js');
+    const fallback = Story.castForHero('darel');
+    for (const cast of [null, [null, null], [{ name: 'Custom', key: 'custom' }]]) {
+      const normalized = Story.normalizeCast(cast, fallback);
+      assert.ok(normalized[0] && normalized[1]);
+      assert.ok(normalized[0].hero && normalized[1].hero);
+      const project = {
+        hero: 'darel', cast,
+        scenes: [{ say: 'Je vérifie le signal.', dialogue: [
+          { speaker: 'hero', name: 'Darel', text: 'Je vérifie le signal.' },
+          { speaker: 'companion', name: 'Lina', text: 'Où est le signal ?' }
+        ] }]
+      };
+      Story.repairProject(project);
+      assert.ok(project.cast[0] && project.cast[1]);
+      assert.strictEqual(project.scenes[0].dialogue[0].hero, project.cast[0].hero);
+      for (const name of ['videos.js', 'video-engine.js']) {
+        const Engine = load(name);
+        const renderCast = Engine.castForProject(project, project.scenes[0]);
+        assert.ok(renderCast[0] && renderCast[1], name + ' doit fournir deux acteurs');
+        assert.deepStrictEqual(Engine.normalizeSceneDurations({ scenes: 'invalide' }), []);
+      }
+    }
+    const malformed = { hero: 'akira', cast: [null, null], scenes: [null, 'invalide', []] };
+    assert.doesNotThrow(() => Story.repairProject(malformed));
+    assert.ok(malformed.scenes.every(scene => scene && typeof scene === 'object' && !Array.isArray(scene)));
+  });
+
+  await test('les paramètres IA invalides sont refusés avant tout fetch', async () => {
+    const Free = load('free.js');
+    const previousFetch = global.fetch;
+    let calls = 0;
+    global.fetch = () => { calls++; return Promise.reject(new Error('network unexpected')); };
+    try {
+      await assert.rejects(Free.streamFree(null), error => error.prismaError && error.prismaError.type === 'invalid_params');
+      await assert.rejects(Free.streamFree({ messages: [null], models: 'invalide' }), error => error.prismaError && error.prismaError.type === 'invalid_params');
+      await assert.rejects(Free.streamFree({ messages: [{ role: 'user' }] }), error => error.prismaError && error.prismaError.type === 'invalid_params');
+      assert.strictEqual(calls, 0);
+      assert.deepStrictEqual(Free.resolveModels('invalide'), Free.MODEL_CHAIN);
+    } finally {
+      if (previousFetch) global.fetch = previousFetch;
+      else delete global.fetch;
+    }
+  });
+
+  await test('la lecture locale ignore les enregistrements corrompus', () => {
+    const app = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+    const start = app.indexOf('  function readStoredRecords(key) {');
+    const end = app.indexOf('\n  function loadFiches()', start);
+    assert.ok(start !== -1 && end > start);
+    const factory = new Function('localStorage', app.slice(start, end) + '\nreturn readStoredRecords;');
+    const read = factory({ getItem() { return JSON.stringify([null, {}, [], 'invalide', { id: 'valide' }]); } });
+    assert.deepStrictEqual(read('test'), [{ id: 'valide' }]);
+    assert.ok(app.includes('return readStoredRecords(FICHES_KEY);'));
+    assert.ok(app.includes('return readStoredRecords(EXPOSE_KEY);'));
+    assert.ok(app.includes('readStoredRecords(CREATIONS_KEY)'));
+    assert.ok(app.includes('readStoredRecords(VIDEOS_KEY)'));
+  });
+
   console.log('\n— Intégrité du shell PWA —');
 
   await test('les scripts, identifiants et assets du service worker sont cohérents', () => {
