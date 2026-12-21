@@ -8,7 +8,7 @@
   'use strict';
 
   var FENCE = '```';
-  var FENCED_BLOCK_RE = /```(\w+)?[ \t]*\n?([\s\S]*?)```/g;
+  var FENCED_BLOCK_RE = /```([^\s`]+)?[ \t]*\r?\n?([\s\S]*?)```/g;
 
   function parseMessage(content, options) {
     var streaming = !!(options && options.streaming);
@@ -29,7 +29,7 @@
         segments.push({ text: normalized.slice(index, match.index) });
       }
       segments.push({
-        code: match[2].replace(/\n+$/, ''),
+        code: match[2].replace(/(?:\r?\n)+$/, ''),
         language: match[1] || 'text',
         streaming: streaming && match.index + match[0].length === normalized.length,
       });

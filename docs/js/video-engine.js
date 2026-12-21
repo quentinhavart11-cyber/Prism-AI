@@ -40,9 +40,11 @@
   }
 
   function distributeDuration(total, count) {
+    total = Math.max(0, Math.round(Number(total) || 0));
+    count = Math.max(0, Math.floor(Number(count) || 0));
     if (!count) return [];
     if (count === 1) return [total];
-    if (total < count * 1000) {
+    if (total < count * 2400) {
       var base = Math.floor(total / count);
       var remainder = total % count;
       var short = [];
@@ -68,17 +70,17 @@
     for (var i = 0; i < scenes.length; i++) {
       var value = matches ? Number(source[i]) : 0;
       if (!isFinite(value) || value < 1000) valid = false;
-      durations.push(isFinite(value) ? value : 0);
-      sum += isFinite(value) ? value : 0;
+      durations.push(isFinite(value) && value > 0 ? Math.round(value) : 0);
+      sum += isFinite(value) && value > 0 ? Math.round(value) : 0;
     }
     if (requested && (!valid || sum !== requested)) return distributeDuration(requested, scenes.length);
-    return durations;
+    return durations.map(function (value) { return value >= 1000 ? value : SCENE_MS; });
   }
 
   function sceneDuration(project, index) {
     var value = Number(normalizeSceneDurations(project)[index]);
     var requested = requestedDuration(project);
-    return isFinite(value) && (value >= 1000 || (requested && value > 0)) ? value : SCENE_MS;
+    return isFinite(value) && (value >= 1000 || (requested && value >= 0)) ? value : SCENE_MS;
   }
 
   function sceneStart(project, index) {
@@ -827,38 +829,84 @@
       if (typeof MediaRecorder === 'undefined') { reject(new Error('no-recorder')); return; }
       var ctx = canvas.getContext('2d');
       drawFrame(ctx, project, 0, images);
-      var stream;
+      var stream = null;
       try { stream = canvas.captureStream(60); } catch (eCap) {
         try { stream = canvas.captureStream(30); } catch (eCap2) { reject(eCap2); return; }
       }
       if (opts.audioTrack) { try { stream.addTrack(opts.audioTrack); } catch (eTrack) {} }
       var mime = pickMime(opts.preferMp4 ? 'mp4' : '');
-      var rec;
-      try { rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 16000000 }) : new MediaRecorder(stream); }
-      catch (eRec) { try { rec = new MediaRecorder(stream); } catch (e2) { reject(e2); return; } }
+      var rec = null;
+      try {
+        rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 16000000 }) : new MediaRecorder(stream);
+      } catch (eRec) {
+        try { rec = new MediaRecorder(stream); } catch (e2) { reject(e2); return; }
+      }
       var chunks = [];
       var finishTimer = null;
       var deadline = null;
       var finished = false;
-      function output() { return new Blob(chunks, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] }); }
-      function clearTimers() { if (finishTimer) clearTimeout(finishTimer); if (deadline) clearTimeout(deadline); finishTimer = null; deadline = null; }
+      var stopPlayback = null;
+      var streamReleased = false;
+      function output() {
+        var type = (rec.mimeType || mime || 'video/webm').split(';')[0];
+        return new Blob(chunks, { type: type });
+      }
+      function clearTimers() {
+        if (finishTimer) clearTimeout(finishTimer);
+        if (deadline) clearTimeout(deadline);
+        finishTimer = null;
+        deadline = null;
+      }
+      function stopPlaybackNow() {
+        if (!stopPlayback) return;
+        try { stopPlayback(); } catch (ePlaybackStop) {}
+        stopPlayback = null;
+      }
+      function releaseStream() {
+        if (streamReleased) return;
+        streamReleased = true;
+        stopPlaybackNow();
+        if (!stream || typeof stream.getTracks !== 'function') return;
+        var tracks = stream.getTracks();
+        for (var i = 0; i < tracks.length; i++) {
+          try { tracks[i].stop(); } catch (eTrackStop) {}
+        }
+      }
       function finish() {
         if (finished) return;
         finished = true;
         clearTimers();
-        try { rec.stop(); } catch (eStop) { resolve(output()); }
+        stopPlaybackNow();
+        try { rec.stop(); } catch (eStop) { releaseStream(); resolve(output()); }
       }
       rec.ondataavailable = function (event) { if (event.data && event.data.size) chunks.push(event.data); };
-      rec.onstop = function () { clearTimers(); resolve(output()); };
-      rec.onerror = function () { clearTimers(); reject(new Error('record')); };
-      rec.start(250);
-      if (opts.onStart) { try { opts.onStart(); } catch (eStart) {} }
-      deadline = setTimeout(finish, totalDuration(project) + 350);
-      play(canvas, project, images, {
-        onScene: opts.onScene,
-        onProgress: opts.onProgress,
-        onDone: function () { if (finishTimer) clearTimeout(finishTimer); finishTimer = setTimeout(finish, 350); }
-      });
+      rec.onstop = function () {
+        clearTimers();
+        releaseStream();
+        resolve(output());
+      };
+      rec.onerror = function () {
+        clearTimers();
+        releaseStream();
+        reject(new Error('record'));
+      };
+      try {
+        rec.start(250);
+        if (opts.onStart) { try { opts.onStart(); } catch (eStart) {} }
+        deadline = setTimeout(finish, totalDuration(project) + 350);
+        stopPlayback = play(canvas, project, images, {
+          onScene: opts.onScene,
+          onProgress: opts.onProgress,
+          onDone: function () {
+            if (finishTimer) clearTimeout(finishTimer);
+            finishTimer = setTimeout(finish, 350);
+          }
+        });
+      } catch (eRecordStart) {
+        clearTimers();
+        releaseStream();
+        reject(eRecordStart);
+      }
     });
   }
 

@@ -77,6 +77,9 @@
    * Retour : Uint8Array (archive ZIP valide, méthode store).
    */
   function zip(files) {
+    if (!files || typeof files !== 'object' || Array.isArray(files)) {
+      throw new Error('PrismZip : aucun fichier valide à archiver.');
+    }
     var names = [];
     for (var key in files) {
       if (Object.prototype.hasOwnProperty.call(files, key) && (typeof files[key] === 'string' || isBinary(files[key])) && key) {

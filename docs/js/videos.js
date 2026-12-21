@@ -46,9 +46,11 @@
   }
 
   function distributeDuration(total, count) {
+    total = Math.max(0, Math.round(Number(total) || 0));
+    count = Math.max(0, Math.floor(Number(count) || 0));
     if (!count) return [];
     if (count === 1) return [total];
-    if (total < count * 1000) {
+    if (total < count * 2400) {
       var shortBase = Math.floor(total / count);
       var shortRemainder = total % count;
       var shortDurations = [];
@@ -74,18 +76,18 @@
     for (var i = 0; i < scenes.length; i++) {
       var value = sourceMatches ? Number(source[i]) : 0;
       if (!isFinite(value) || value < 1000) valid = false;
-      durations.push(isFinite(value) ? value : 0);
-      sum += isFinite(value) ? value : 0;
+      durations.push(isFinite(value) && value > 0 ? Math.round(value) : 0);
+      sum += isFinite(value) && value > 0 ? Math.round(value) : 0;
     }
     if (requested && (!valid || sum !== requested)) return distributeDuration(requested, scenes.length);
-    return durations;
+    return durations.map(function (value) { return value >= 1000 ? value : SCENE_MS; });
   }
 
   function sceneDuration(project, index) {
     var durations = normalizeSceneDurations(project);
     var value = Number(durations[index]);
     var requested = requestedDuration(project);
-    return isFinite(value) && (value >= 1000 || (requested && value > 0)) ? value : SCENE_MS;
+    return isFinite(value) && (value >= 1000 || (requested && value >= 0)) ? value : SCENE_MS;
   }
 
   function sceneStart(project, index) {

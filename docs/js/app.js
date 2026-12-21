@@ -6076,12 +6076,21 @@
   }
 
   function videoTargetScenes(seconds) {
+    seconds = Number(seconds);
     return seconds === 15 ? 4 : (seconds === 60 ? 14 : 7);
   }
   function videoSceneDurations(seconds) {
     if (VS && typeof VS.sceneDurations === 'function') return VS.sceneDurations(seconds);
+    var value = Number(seconds);
     var count = videoTargetScenes(seconds);
-    var total = Math.max(1000, (Number(seconds) || 30) * 1000);
+    var total = isFinite(value) && value > 0 ? Math.max(0, Math.round(value * 1000)) : 30000;
+    if (total < count * 2400) {
+      var shortBase = Math.floor(total / count);
+      var shortRemainder = total % count;
+      var shortDurations = [];
+      for (var s = 0; s < count; s++) shortDurations.push(shortBase + (s < shortRemainder ? 1 : 0));
+      return shortDurations;
+    }
     var hook = Math.max(2400, Math.min(3600, Math.round(total * 0.18)));
     var remaining = total - hook;
     var base = Math.floor(remaining / (count - 1));

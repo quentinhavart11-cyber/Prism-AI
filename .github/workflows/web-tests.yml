@@ -18,7 +18,7 @@ jobs:
           node-version: 20
       - name: Vérification syntaxe JS
         run: |
-          for f in docs/js/*.js docs/sw.js docs/tests/run-tests.js; do
+          for f in docs/js/*.js docs/sw.js docs/tests/*.js; do
             node --check "$f"
           done
       - name: Tests unitaires
@@ -27,3 +27,5 @@ jobs:
         run: node docs/tests/run-agent-tests.js
       - name: Tests intégration (serveur simulé)
         run: node docs/tests/run-integration-tests.js
+      - name: Tests de robustesse
+        run: node docs/tests/run-robustness-tests.js

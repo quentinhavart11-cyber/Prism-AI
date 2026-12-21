@@ -71,7 +71,7 @@ docs/
 │   ├── video-story.js  # Arc narratif et bible de continuité des vidéos
 │   └── app.js          # Orchestrateur (états, streaming, rendu, événements)
 ├── sw.js               # Service worker (cache versionné)
-└── tests/              # 3 suites, 97+ tests (Node pur)
+└── tests/              # 4 suites, 360+ tests (Node pur)
 ```
 
 ## Tests
@@ -80,6 +80,7 @@ docs/
 node docs/tests/run-tests.js              # Unitaires (parseur, store, thèmes, jeu, erreurs)
 node docs/tests/run-agent-tests.js        # Mode agent
 node docs/tests/run-integration-tests.js  # Streaming HTTP simulé
+node docs/tests/run-robustness-tests.js   # Cas limites, exports, PWA et isolation
 ```
 
 Chaque fonctionnalité est couverte : validation des réglages avec replis sûrs, chaîne de fallback du moteur gratuit, annulation de stream, records du jeu, intégrité du HTML du jeu.

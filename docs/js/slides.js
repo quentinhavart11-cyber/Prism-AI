@@ -96,8 +96,21 @@
     return { title: title || 'Exposé', slides: slides };
   }
 
+  function normalizeDeck(deck) {
+    if (!deck || !Array.isArray(deck.slides)) return null;
+    var slides = cleanSlides(deck.slides);
+    if (!slides.length) return null;
+    return { title: String(deck.title || deck.titre || 'Exposé'), slides: slides };
+  }
+
   function isValidDeck(deck) {
-    return !!(deck && Array.isArray(deck.slides) && deck.slides.length > 0);
+    if (!deck || !Array.isArray(deck.slides) || !deck.slides.length) return false;
+    for (var i = 0; i < deck.slides.length; i++) {
+      var slide = deck.slides[i];
+      if (!slide || typeof slide !== 'object' || !Array.isArray(slide.bullets)) return false;
+      if (!String(slide.title || slide.titre || '').trim() && !slide.bullets.length) return false;
+    }
+    return true;
   }
 
   /* ---------- OOXML : les pièces du .pptx ---------- */
@@ -349,7 +362,8 @@
   }
 
   function buildPptx(deck) {
-    if (!isValidDeck(deck)) throw new Error('PrismSlides : exposé vide.');
+    deck = normalizeDeck(deck);
+    if (!deck) throw new Error('PrismSlides : exposé vide.');
     var PrismZip = global.PrismZip || (typeof require !== 'undefined' ? require('./zip.js') : null);
     if (!PrismZip || typeof PrismZip.zip !== 'function') throw new Error('PrismSlides : PrismZip indisponible.');
     var n = deck.slides.length;
@@ -380,6 +394,8 @@
   /* ---------- Diaporama HTML autonome ---------- */
 
   function buildHtmlDeck(deck) {
+    deck = normalizeDeck(deck);
+    if (!deck) return '';
     var slidesHtml = '';
     var dotsHtml = '';
     for (var i = 0; i < deck.slides.length; i++) {
@@ -428,7 +444,8 @@
   }
 
   function deckToMarkdown(deck) {
-    if (!isValidDeck(deck)) return '';
+    deck = normalizeDeck(deck);
+    if (!deck) return '';
     var out = '# ' + (deck.title || 'Exposé') + '\n\n';
     for (var i = 0; i < deck.slides.length; i++) {
       var s = deck.slides[i];

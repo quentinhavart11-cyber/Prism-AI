@@ -33,12 +33,15 @@
   }
 
   async function streamChat(params) {
+    params = params || {};
     var apiKey = params.apiKey;
     var model = params.model;
     var messages = params.messages;
     var temperature = params.temperature;
     var signal = params.signal;
     var onDelta = params.onDelta;
+    if (!Array.isArray(messages)) messages = [];
+    if (typeof onDelta !== 'function') onDelta = function () {};
 
     if (!apiKey || !String(apiKey).trim()) {
       throw prismError('missing_key');
