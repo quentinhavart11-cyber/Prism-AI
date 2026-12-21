@@ -391,11 +391,15 @@
     var onDelta = typeof params.onDelta === 'function' ? params.onDelta : null;
     var onReady = typeof params.onReady === 'function' ? params.onReady : null;
     var onActivity = typeof params.onActivity === 'function' ? params.onActivity : null;
+    var hasPreferredModels = false;
     var preferred = (params.models && params.models.length) ? params.models : MODEL_CHAIN;
     if (!Array.isArray(preferred)) preferred = MODEL_CHAIN;
-    else preferred = preferred.filter(function (model) {
-      return typeof model === 'string' && model.trim();
-    });
+    else {
+      preferred = preferred.filter(function (model) {
+        return typeof model === 'string' && model.trim();
+      });
+      hasPreferredModels = preferred.length > 0;
+    }
     if (!preferred.length) preferred = MODEL_CHAIN;
     var models = preferred;
 
@@ -417,7 +421,9 @@
       if (!lastError || priority(err) > priority(lastError)) lastError = err;
     };
 
-    try { await discoverModels(); } catch (eDisc2) {}
+    if (!hasPreferredModels) {
+      try { await discoverModels(); } catch (eDisc2) {}
+    }
     models = resolveModels(preferred);
 
     var attempt = 0;

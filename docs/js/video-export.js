@@ -141,7 +141,8 @@
   }
 
   function timecode(value) {
-    var total = Math.max(0, Math.round(Number(value) || 0));
+    var number = Number(value);
+    var total = isFinite(number) ? Math.max(0, Math.round(number)) : 0;
     var hours = Math.floor(total / 3600000);
     var minutes = Math.floor((total % 3600000) / 60000);
     var seconds = Math.floor((total % 60000) / 1000);

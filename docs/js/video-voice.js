@@ -27,6 +27,7 @@
   function buildGoogleUrl(text, options) {
     options = options || {};
     var value = String(text || '').trim();
+    if (!value) return '';
     var lang = String(options.lang || 'fr');
     var speed = numberInRange(options.speed, 1.04, 0.5, 2);
     var pitch = numberInRange(options.pitch, 0.96, 0.5, 2);
@@ -35,12 +36,14 @@
   function buildDirectGoogleUrl(text, options) {
     options = options || {};
     var value = String(text || '').trim().slice(0, 200);
+    if (!value) return '';
     var lang = String(options.lang || 'fr');
     return DIRECT_GOOGLE_ENDPOINT + '?ie=UTF-8&client=tw-ob&tl=' + encodeURIComponent(lang) + '&q=' + encodeURIComponent(value);
   }
   function buildPollinationsAudioUrl(text, options) {
     options = options || {};
     var value = String(text || '').trim().slice(0, 700);
+    if (!value) return '';
     var voice = pollinationsVoice(options.voice);
     return POLLINATIONS_ENDPOINT + encodeURIComponent(value) +
       '?model=openai-audio&voice=' + encodeURIComponent(voice) +
