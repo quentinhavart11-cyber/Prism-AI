@@ -8232,6 +8232,9 @@
         audioTrack: audioTrack,
         preferMp4: capcut,
         onStart: function () {
+          if (acx && acx.state === 'suspended' && acx.resume) {
+            try { acx.resume().catch(function () {}); } catch (eAcResume) {}
+          }
           if (srcNode) { try { srcNode.start(0); } catch (eAud) {} }
           for (var narrStart = 0; narrStart < narrSceneNodes.length; narrStart++) {
             try { narrSceneNodes[narrStart].node.start(narrSceneNodes[narrStart].at); } catch (eSceneStart) {}

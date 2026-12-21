@@ -366,7 +366,7 @@
     { beat: 'choix', text: 'Vérité ou *silence* ?', say: '{hero} doit révéler {truth} ou protéger {companion}.', action: 'choisit entre deux issues', emotion: 'hésitant', hero: 'Je ne peux pas me taire !', companion: 'Et si tu blesses quelqu’un ?' },
     { beat: 'climax', text: 'La *vérité* explose', say: '{hero} révèle {truth} ; {companion} doit répondre.', action: 'affronte le groupe', emotion: 'déterminé', hero: 'Je dis toute la vérité !', companion: 'Alors assumons les conséquences !' },
     { beat: 'reversal', text: 'Le *résultat* bascule', say: '{discovery} change les alliances. Un adversaire profite du chaos.', action: 'réagit à un retournement', emotion: 'surpris', hero: 'Ce n’est pas fini !', companion: 'Vérifions les faits !' },
-    { beat: 'resolution', text: 'La *preuve* tranche', say: '{evidence} résolvent enfin le conflit principal.', action: 'présente les preuves', emotion: 'soulagé', hero: 'Les faits sont cohérents.', companion: 'La conclusion tient.' },
+    { beat: 'resolution', text: 'La *preuve* tranche', say: '{hero} utilise {evidence} pour résoudre enfin le conflit principal.', action: 'présente les preuves', emotion: 'soulagé', hero: 'Les faits sont cohérents.', companion: 'La conclusion tient.' },
     { beat: 'verification', text: 'On *vérifie* les faits', say: '{hero} et {companion} comparent {evidence}.', action: 'compare les preuves', emotion: 'concentré', hero: 'Faisons un dernier test.', companion: 'Bonne idée, sans supposition.' },
     { beat: 'aftermath', text: 'Le *coût* du choix', say: '{truth} a un prix : {hero} assume les conséquences.', action: 'assume ses choix', emotion: 'réfléchi', hero: 'J’assume mes choix.', companion: 'Tu n’es pas seul.' },
     { beat: 'payoff', text: 'Une *dernière* révélation', say: '{discovery} confirme la résolution, mais {secret} demeure une question.', action: 'reconsidère la question finale', emotion: 'intéressé', hero: 'Je comprends la situation.', companion: 'Reste-t-il une part d’ombre ?' },
@@ -625,7 +625,7 @@
       { text: 'Le *temps* manque', say: '{hero} et {companion} refont une expérience rapide.', action: 'court entre les postes', emotion: 'déterminé' },
       { text: 'La *cause* change', say: 'Une variable cachée explique {discovery}.', action: 'révèle la variable cachée', emotion: 'choqué' },
       { text: 'Conclusion ou *nouveau test* ?', say: '{hero} doit choisir entre une conclusion hâtive et une nouvelle mesure.', action: 'choisit entre deux issues', emotion: 'hésitant' },
-      { text: 'La *preuve* tranch', say: '{hero} présente {evidence} ; {companion} vérifie le résultat.', action: 'présente les preuves', emotion: 'déterminé' },
+      { text: 'La *preuve* tranche', say: '{hero} présente {evidence} ; {companion} vérifie le résultat.', action: 'présente les preuves', emotion: 'déterminé' },
       { text: 'Un *doute* reste', say: 'Une nouvelle mesure nuance la conclusion.', action: 'observe le nouveau résultat', emotion: 'surpris' },
       { text: 'L’*explication* tient', say: '{evidence} soutiennent {truth}.', action: 'présente la conclusion', emotion: 'soulagé' },
       { text: 'On *revérifie*', say: '{hero} et {companion} comparent une dernière fois {evidence}.', action: 'revérifie les mesures', emotion: 'concentré' },
@@ -716,7 +716,7 @@
         beat.say = 'Après ' + data.planShort + ', ' + cast[1].name + ' cachait ' + data.secretShort + ' et a manipulé ' + cast[0].name + '.';
       }
       if (total === 4 && (narrativeStyle === 'histoire' || narrativeStyle === 'frisson') && beat.beat === 'resolution') {
-        beat.say = data.evidence + ' prouvent la vérité ; ' + cast[0].name + ' assume les conséquences.';
+        beat.say = cast[0].name + ' prouve la vérité avec ' + data.evidence + '.';
       }
       if ((narrativeStyle === 'science' || narrativeStyle === 'mythe') && beat.beat === 'resolution') {
         beat.say = narrativeStyle === 'science'
@@ -1008,21 +1008,11 @@
       if (!candidate) {
         candidate = fallback[i];
         if (duplicateInScenes(candidate, scenes)) {
-          for (var f = 0; f < fallback.length; f++) {
-            if (f === 0 && i !== 0) continue;
-            if (f === fallback.length - 1 && i !== total - 1) continue;
-            if (!duplicateInScenes(fallback[f], scenes)) {
-              candidate = fallback[f];
-              break;
-            }
-          }
-        }
-        if (duplicateInScenes(candidate, scenes)) {
           if (i === total - 1) {
             candidate = makeScene({
               text: 'La *suite* commence',
               say: 'Le conflit est résolu, mais une nouvelle question arrive.',
-              beat: 'cliffhanger',
+              beat: fallback[i].beat,
               emotion: 'surpris',
               action: 'annonce la suite'
             }, continuity);

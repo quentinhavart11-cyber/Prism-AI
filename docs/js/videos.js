@@ -2338,7 +2338,7 @@ function sceneEmotion(s) {
       try {
         rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 16000000 }) : new MediaRecorder(stream);
       } catch (eRec) {
-        try { rec = new MediaRecorder(stream); } catch (e2) { reject(e2); return; }
+        try { rec = new MediaRecorder(stream); } catch (e2) { releaseStream(); reject(e2); return; }
       }
       var chunks = [];
       var finishTimer = null;
