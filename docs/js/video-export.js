@@ -195,7 +195,8 @@
     lines.push('', 'TEXTE DE COUVERTURE : ' + (cover || title));
     lines.push('', 'LÉGENDE :', cleanText(project.caption), '');
     lines.push('HASHTAGS :', Array.isArray(project.hashtags) ? project.hashtags.join(' ') : '');
-    var cta = project.style === 'serial' ? 'Pour qui votes-tu ? Explique ton choix en commentaire.' : (project.style === 'histoire' ? 'Qui est ton suspect ? Explique ton choix en commentaire.' : 'Dis-moi ce que tu en penses en commentaire.');
+    var narrativeStyle = project.narrativeStyle || (project.continuity && project.continuity.narrativeStyle) || project.style;
+    var cta = narrativeStyle === 'serial' ? 'Pour qui votes-tu ? Explique ton choix en commentaire.' : (narrativeStyle === 'histoire' ? 'Qui est ton suspect ? Explique ton choix en commentaire.' : 'Dis-moi ce que tu en penses en commentaire.');
     lines.push('', 'APPEL À L’ACTION : ' + cta);
     return lines.join('\n');
   }
