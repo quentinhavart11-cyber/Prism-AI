@@ -58,7 +58,7 @@
   }
   function resolveModels(preferred) {
     if (discoveredModel) return [discoveredModel, discoveredModel, discoveredModel];
-    return preferred || MODEL_CHAIN;
+    return Array.isArray(preferred) && preferred.length ? preferred : MODEL_CHAIN;
   }
 
   function prismError(type, extra) {
@@ -376,13 +376,27 @@
   }
 
   async function streamFree(params) {
+    params = params || {};
     var messages = params.messages;
+    if (!Array.isArray(messages) || !messages.length) throw prismError('invalid_params', { detail: 'messages requis' });
+    for (var m = 0; m < messages.length; m++) {
+      var message = messages[m];
+      if (!message || typeof message !== 'object' || Array.isArray(message) ||
+          (typeof message.content !== 'string' && !Array.isArray(message.content))) {
+        throw prismError('invalid_params', { detail: 'message invalide à l index ' + m });
+      }
+    }
     var temperature = params.temperature;
     var signal = params.signal;
-    var onDelta = params.onDelta;
-    var onReady = params.onReady;
-    var onActivity = params.onActivity;
+    var onDelta = typeof params.onDelta === 'function' ? params.onDelta : null;
+    var onReady = typeof params.onReady === 'function' ? params.onReady : null;
+    var onActivity = typeof params.onActivity === 'function' ? params.onActivity : null;
     var preferred = (params.models && params.models.length) ? params.models : MODEL_CHAIN;
+    if (!Array.isArray(preferred)) preferred = MODEL_CHAIN;
+    else preferred = preferred.filter(function (model) {
+      return typeof model === 'string' && model.trim();
+    });
+    if (!preferred.length) preferred = MODEL_CHAIN;
     var models = preferred;
 
     var emitted = false;

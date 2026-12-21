@@ -57,9 +57,37 @@
     ];
   }
 
+  function castKey(member) {
+    var key = member && (member.hero || member.key);
+    return typeof key === 'string' ? key : '';
+  }
+
+  function validCast(cast) {
+    return Array.isArray(cast) && cast.length >= 2 && cast[0] && cast[1] &&
+      typeof cast[0] === 'object' && !Array.isArray(cast[0]) &&
+      typeof cast[1] === 'object' && !Array.isArray(cast[1]);
+  }
+
+  function normalizeCast(cast, fallback) {
+    var baseCast = validCast(fallback) ? fallback : castForHero('akira');
+    var source = Array.isArray(cast) ? cast : [];
+    return [0, 1].map(function (index) {
+      var base = baseCast[index] || {};
+      var candidate = source[index];
+      var member = candidate && typeof candidate === 'object' && !Array.isArray(candidate) ? candidate : {};
+      var key = castKey(member) || castKey(base);
+      return Object.assign({}, base, member, {
+        speaker: index === 0 ? 'hero' : 'companion',
+        name: clean(member.name || base.name || 'Personnage', 60),
+        hero: key,
+        gender: member.gender || base.gender || genderForCharacter(key)
+      });
+    });
+  }
+
   function continuityCast(continuity) {
-    if (continuity && Array.isArray(continuity.cast) && continuity.cast.length >= 2) return continuity.cast;
-    return castForHero(continuity && continuity.hero);
+    var fallback = castForHero(continuity && continuity.hero);
+    return normalizeCast(continuity && continuity.cast, fallback);
   }
 
   function normalizeDialogue(value, continuity) {
@@ -72,7 +100,8 @@
       if (!text) continue;
       var speaker = item.speaker === 'companion' || item.speaker === 'second' || item.name === cast[1].name ? 'companion' : 'hero';
       var actor = speaker === 'companion' ? cast[1] : cast[0];
-      var normalized = { speaker: speaker, name: actor.name, text: text, hero: actor.key, gender: actor.gender || genderForCharacter(actor.key) };
+      var actorKey = castKey(actor);
+      var normalized = { speaker: speaker, name: actor.name, text: text, hero: actorKey, gender: actor.gender || genderForCharacter(actorKey) };
       if (item.delivery) normalized.delivery = item.delivery;
       out.push(normalized);
     }
@@ -168,8 +197,8 @@
       else heroText = line.text;
     }
     return [
-      { speaker: 'hero', name: cast[0].name, text: heroText, hero: cast[0].key, gender: cast[0].gender || genderForCharacter(cast[0].key) },
-      { speaker: 'companion', name: cast[1].name, text: companionText, hero: cast[1].key, gender: cast[1].gender || genderForCharacter(cast[1].key) }
+      { speaker: 'hero', name: cast[0].name, text: heroText, hero: castKey(cast[0]), gender: cast[0].gender || genderForCharacter(castKey(cast[0])) },
+      { speaker: 'companion', name: cast[1].name, text: companionText, hero: castKey(cast[1]), gender: cast[1].gender || genderForCharacter(castKey(cast[1])) }
     ];
   }
 
@@ -274,7 +303,8 @@
     var art = clean(options.art || previous.art, 100) || 'un style visuel unique et cohérent';
     var title = clean(options.title || previous.title, 60) || topic || 'Histoire Prism';
     var hero = clean(options.hero || previous.hero, 30) || 'akira';
-    var cast = Array.isArray(options.cast) ? options.cast : (Array.isArray(previous.cast) ? previous.cast : castForHero(hero));
+    var requestedCast = Array.isArray(options.cast) ? options.cast : (Array.isArray(previous.cast) ? previous.cast : null);
+    var cast = normalizeCast(requestedCast, castForHero(hero));
     return {
       topic: topic,
       style: style,
@@ -573,8 +603,8 @@
       beat.companion = limitWords(beat.companion, 10);
       var scene = makeScene(beat, continuity);
       scene.dialogue = [
-        { speaker: 'hero', name: cast[0].name, text: beat.hero, hero: cast[0].key, gender: cast[0].gender || genderForCharacter(cast[0].key) },
-        { speaker: 'companion', name: cast[1].name, text: beat.companion, hero: cast[1].key, gender: cast[1].gender || genderForCharacter(cast[1].key) }
+        { speaker: 'hero', name: cast[0].name, text: beat.hero, hero: castKey(cast[0]), gender: cast[0].gender || genderForCharacter(castKey(cast[0])) },
+        { speaker: 'companion', name: cast[1].name, text: beat.companion, hero: castKey(cast[1]), gender: cast[1].gender || genderForCharacter(castKey(cast[1])) }
       ];
       scenes.push(scene);
     }
@@ -879,8 +909,15 @@
 
   function repairProject(project) {
     if (!project || !Array.isArray(project.scenes)) return project;
-    var continuity = Object.assign({}, project.continuity || createContinuity(project));
-    if (Array.isArray(project.cast) && project.cast.length >= 2) continuity.cast = project.cast;
+    var savedContinuity = project.continuity && typeof project.continuity === 'object' && !Array.isArray(project.continuity) ? project.continuity : {};
+    var continuity = Object.assign({}, createContinuity(project), savedContinuity);
+    continuity.cast = normalizeCast(project.cast || savedContinuity.cast, castForHero(continuity.hero));
+    project.cast = continuity.cast;
+    project.continuity = continuity;
+    for (var i = 0; i < project.scenes.length; i++) {
+      var scene = project.scenes[i];
+      if (!scene || typeof scene !== 'object' || Array.isArray(scene)) project.scenes[i] = {};
+    }
     attachDialogue(project.scenes, continuity);
     return project;
   }
@@ -898,6 +935,7 @@
     inferSetting: inferSetting,
     createContinuity: createContinuity,
     castForHero: castForHero,
+    normalizeCast: normalizeCast,
     genderForCharacter: genderForCharacter,
     normalizeDialogue: normalizeDialogue,
     attachDialogue: attachDialogue,

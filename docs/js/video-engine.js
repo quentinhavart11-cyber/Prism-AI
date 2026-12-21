@@ -535,11 +535,25 @@
   }
 
   function castForProject(project, scene) {
-    if (project && Array.isArray(project.cast) && project.cast.length >= 2) return project.cast.slice(0, 2);
-    return [
-      { speaker: 'hero', name: 'Akira', hero: heroKey },
+    var hero = (project && project.hero) || heroKey;
+    var cast = project && Array.isArray(project.cast) ? project.cast : (scene && Array.isArray(scene.cast) ? scene.cast : null);
+    var fallback = [
+      { speaker: 'hero', name: 'Akira', hero: hero },
       { speaker: 'companion', name: 'Lina', hero: 'heroine' }
     ];
+    if (global.PrismVideoStory && typeof global.PrismVideoStory.castForHero === 'function') fallback = global.PrismVideoStory.castForHero(hero);
+    if (global.PrismVideoStory && typeof global.PrismVideoStory.normalizeCast === 'function') return global.PrismVideoStory.normalizeCast(cast, fallback);
+    var source = Array.isArray(cast) ? cast : [];
+    return [0, 1].map(function (index) {
+      var candidate = source[index];
+      var member = candidate && typeof candidate === 'object' && !Array.isArray(candidate) ? candidate : {};
+      var base = fallback[index];
+      return Object.assign({}, base, member, {
+        speaker: index === 0 ? 'hero' : 'companion',
+        name: member.name || base.name,
+        hero: member.hero || member.key || base.hero || base.key
+      });
+    });
   }
 
   function dialogueLinesFor(project, scene) {
