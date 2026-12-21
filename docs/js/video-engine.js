@@ -805,23 +805,25 @@
       if (stopped || done) return;
       done = true;
       if (deadline) clearTimeout(deadline);
-      drawFrame(ctx, project, Math.max(0, total - 1), images);
-      if (opts.onProgress) opts.onProgress(100);
-      if (opts.onDone) opts.onDone();
+      try { drawFrame(ctx, project, Math.max(0, total - 1), images); } catch (eFinishDraw) {}
+      if (opts.onProgress) { try { opts.onProgress(100); } catch (eFinishProgress) {} }
+      if (opts.onDone) { try { opts.onDone(); } catch (eFinishDone) {} }
     }
     function frame(now) {
       if (stopped || done) return;
-      if (start === null) start = now;
-      var t = now - start;
-      if (t >= total) { finish(); return; }
-      var sceneIndex = sceneAt(project, t);
-      if (sceneIndex !== lastScene) {
-        lastScene = sceneIndex;
-        if (opts.onScene) opts.onScene(sceneIndex);
-      }
-      drawFrame(ctx, project, t, images);
-      if (opts.onProgress) opts.onProgress(Math.round(t / Math.max(1, total) * 100));
-      requestAnimationFrame(frame);
+      try {
+        if (start === null) start = now;
+        var t = now - start;
+        if (t >= total) { finish(); return; }
+        var sceneIndex = sceneAt(project, t);
+        if (sceneIndex !== lastScene) {
+          lastScene = sceneIndex;
+          if (opts.onScene) opts.onScene(sceneIndex);
+        }
+        drawFrame(ctx, project, t, images);
+        if (opts.onProgress) opts.onProgress(Math.round(t / Math.max(1, total) * 100));
+        requestAnimationFrame(frame);
+      } catch (eFrame) { finish(); }
     }
     deadline = setTimeout(finish, total + 100);
     requestAnimationFrame(frame);

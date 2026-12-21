@@ -248,6 +248,28 @@ async function run() {
     }
   });
 
+  await test('les boucles d animation terminent proprement même si le canvas échoue', () => {
+    const previousRaf = global.requestAnimationFrame;
+    global.requestAnimationFrame = fn => { fn(0); return 1; };
+    try {
+      for (const name of ['videos.js', 'video-engine.js']) {
+        const Engine = load(name);
+        let done = 0;
+        const stop = Engine.play(
+          { getContext: () => null },
+          { seconds: 1, scenes: [{}], sceneDurations: [1000] },
+          [],
+          { onDone: () => { done++; } }
+        );
+        assert.strictEqual(done, 1, name + ' doit appeler onDone');
+        stop();
+      }
+    } finally {
+      if (previousRaf) global.requestAnimationFrame = previousRaf;
+      else delete global.requestAnimationFrame;
+    }
+  });
+
   await test('le mode agent Node ne peut pas accéder à process via les constructeurs', async () => {
     const Runner = load('runner.js');
     const escaped = await Runner.runJavaScript('var result = this.constructor.constructor("return process")().version;', 100);
@@ -307,6 +329,25 @@ async function run() {
       await assert.rejects(Free.streamFree({ messages: [{ role: 'user' }] }), error => error.prismaError && error.prismaError.type === 'invalid_params');
       assert.strictEqual(calls, 0);
       assert.deepStrictEqual(Free.resolveModels('invalide'), Free.MODEL_CHAIN);
+    } finally {
+      if (previousFetch) global.fetch = previousFetch;
+      else delete global.fetch;
+    }
+  });
+
+  await test('un modèle fourni évite la découverte réseau inutile', async () => {
+    const Free = load('free.js');
+    const previousFetch = global.fetch;
+    const urls = [];
+    global.fetch = url => {
+      urls.push(String(url));
+      return Promise.resolve({ ok: false, status: 500, headers: { get: () => null }, text: () => Promise.resolve('') });
+    };
+    try {
+      await assert.rejects(Free.streamFree({ messages: [{ role: 'user', content: 'Bonjour' }], models: ['custom-model'] }));
+      assert.ok(urls.length > 0);
+      assert.ok(!urls.some(url => url.endsWith('/models')));
+      assert.ok(urls[0].includes('/openai'));
     } finally {
       if (previousFetch) global.fetch = previousFetch;
       else delete global.fetch;
@@ -509,6 +550,16 @@ async function run() {
     const api = factory({ buildPollinationsAudioUrl: text => 'audio:' + text });
     assert.strictEqual(api(null, 'Bonjour', {}, {}).url, 'audio:Bonjour');
     assert.strictEqual(api(null, '', {}, {}), null);
+  });
+
+  await test('un échec de préchargement vocal est absorbé sans rejet non capturé', async () => {
+    const app = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+    const start = app.indexOf('  async function loadNarrationAudio');
+    const end = app.indexOf('\n  async function fetchAudioForText', start);
+    assert.ok(start !== -1 && end > start);
+    const factory = new Function('narrCache', 'fetchNarrationBlob', 'URL', 'Date', app.slice(start, end) + '\nreturn loadNarrationAudio;');
+    const load = factory({}, () => Promise.reject(new Error('voice unavailable')), { createObjectURL: () => 'blob:test' }, Date);
+    assert.strictEqual(await load({ id: 'video' }), '');
   });
 
   console.log('\n— Intégrité du shell PWA —');

@@ -7762,14 +7762,14 @@
   var narrCache = {};
   async function loadNarrationAudio(p) {
     if (!p) return '';
-    if (narrCache[p.id] && Date.now() - narrCache[p.id].ts < 600000) return narrCache[p.id].url;
-    var blob = await fetchNarrationBlob(p);
-    if (!blob) return '';
     try {
+      if (narrCache[p.id] && Date.now() - narrCache[p.id].ts < 600000) return narrCache[p.id].url;
+      var blob = await fetchNarrationBlob(p);
+      if (!blob) return '';
       var ou = URL.createObjectURL(blob);
       narrCache[p.id] = { url: ou, ts: Date.now() };
       return ou;
-    } catch (eUrl) { return ''; }
+    } catch (eNarr) { return ''; }
   }
   async function fetchAudioForText(t, minSize, prosody, profileOverride, budgetMs) {
     if (!t || typeof fetch !== 'function') return null;
@@ -8024,10 +8024,15 @@
     if (typeof V.setCompanionSprites === 'function') V.setCompanionSprites(videoViewer.companionSpriteImages || []);
     if (typeof V.setHeroKey === 'function') V.setHeroKey((videoViewer.project && videoViewer.project.hero) || 'garcon');
     if (typeof V.setArtKey === 'function') V.setArtKey((videoViewer.project && videoViewer.project.art) || 'manga');
-    videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
-      onScene: function (i) { speakVideoScene(i); highlightVideoScene(i); },
-      onDone: function () { stopDialogueVoice(); if (videoViewer.sceneAudio) { try { videoViewer.sceneAudio.pause(); } catch (eDoneAudio) {} } videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); videoWakeSync(); }
-    });
+    try {
+      videoViewer.stopFn = V.play(canvas, p, videoViewer.images, {
+        onScene: function (i) { speakVideoScene(i); highlightVideoScene(i); },
+        onDone: function () { stopDialogueVoice(); if (videoViewer.sceneAudio) { try { videoViewer.sceneAudio.pause(); } catch (eDoneAudio) {} } videoViewer.playing = false; videoViewer.stopFn = null; paintPlayBtn(); videoWakeSync(); }
+      });
+    } catch (ePlay) {
+      stopVideoPlay();
+      toast('⚠️ Aperçu impossible — réessaie dans un instant.');
+    }
   }
 
   function videoExportTimeout(promise, timeoutMs) {
