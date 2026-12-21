@@ -293,6 +293,17 @@
     return 'un décor unique fidèle à « ' + clean(topic, 80) + ' », avec les mêmes objets reconnaissables';
   }
 
+  function inferNarrativeStyle(topic, style) {
+    var selected = String(style || 'histoire');
+    if (selected !== 'histoire') return selected;
+    var t = norm(topic);
+    if (has(t, ['love', 'amour', 'couple', 'relation', 'romance', 'island', 'villa', 'coeur', 'passion'])) return 'serial';
+    if (has(t, ['recette', 'cuisine', 'ingredient', 'salade', 'fruit', 'fraise', 'mangue', 'pasteque', 'avocat', 'citron', 'smoothie', 'mixeur'])) return 'astuce';
+    if (has(t, ['science', 'espace', 'planet', 'neptune', 'venus', 'corps', 'cerveau', 'energie', 'tardigrade', 'experience', 'decouverte'])) return 'science';
+    if (has(t, ['mythe', 'croyait', 'croit', 'vrai ou faux'])) return 'mythe';
+    return selected;
+  }
+
   function createContinuity(options) {
     options = options || {};
     var previous = options.previous && options.previous.continuity ? options.previous.continuity : (options.previous || {});
@@ -308,6 +319,7 @@
     return {
       topic: topic,
       style: style,
+      narrativeStyle: inferNarrativeStyle(topic, style),
       title: title,
       character: character,
       hero: hero,
@@ -378,7 +390,7 @@
     };
     var t = norm(topic);
     if (has(t, ['club', 'groupe', 'equipe'])) {
-      props.discovery = 'un message deixé sur la table';
+      props.discovery = 'un message laissé sur la table';
       props.evidence = 'le message et le registre du club';
       props.plan = 'comparer le message au registre';
       props.secret = 'la page arrachée';
@@ -437,8 +449,77 @@
       props.evidenceShort = 'les traces';
       props.secretShort = 'la cachette';
       props.planShort = 'l’examen';
+    } else if (has(t, ['recette', 'cuisine', 'ingredient', 'salade', 'fruit', 'fraise', 'mangue', 'pasteque', 'avocat', 'citron', 'smoothie', 'mixeur'])) {
+      props.discovery = 'un ingrédient inattendu';
+      props.evidence = 'la recette et les quantités';
+      props.plan = 'tester la recette étape par étape';
+      props.secret = 'l’ingrédient secret';
+      props.truth = 'l’explication du résultat';
+      props.location = 'la cuisine';
+      props.discoveryShort = 'l’ingrédient';
+      props.evidenceShort = 'la recette';
+      props.secretShort = 'l’ingrédient secret';
+      props.planShort = 'le test';
+    } else if (has(t, ['love', 'amour', 'couple', 'relation', 'romance', 'island', 'villa', 'coeur', 'passion'])) {
+      props.discovery = 'un message qui change tout';
+      props.evidence = 'les messages et les aveux';
+      props.plan = 'comprendre les sentiments avant le vote';
+      props.secret = 'un secret de couple';
+      props.truth = 'la vérité sur les relations';
+      props.location = 'la villa';
+      props.discoveryShort = 'le message';
+      props.evidenceShort = 'les aveux';
+      props.secretShort = 'le secret de couple';
+      props.planShort = 'le vote';
+    } else if (has(t, ['chevalier', 'guerre', 'duel', 'sabre', 'epee', 'roi', 'reine', 'chateau'])) {
+      props.discovery = 'un sceau mystérieux';
+      props.evidence = 'le sceau et les témoins';
+      props.plan = 'vérifier l’alliance avant le duel';
+      props.secret = 'la trahison du roi';
+      props.truth = 'la vérité sur l’alliance';
+      props.location = 'le château';
+      props.discoveryShort = 'le sceau';
+      props.evidenceShort = 'les témoins';
+      props.secretShort = 'la trahison';
+      props.planShort = 'le duel';
+    } else if (has(t, ['meurtre', 'enquete', 'suspect', 'police', 'assassin', 'detective'])) {
+      props.discovery = 'une preuve dérangeante';
+      props.evidence = 'la preuve et les témoignages';
+      props.plan = 'recouper les témoignages';
+      props.secret = 'l’identité du coupable';
+      props.truth = 'la vérité sur les faits';
+      props.location = 'la scène du crime';
+      props.discoveryShort = 'la preuve';
+      props.evidenceShort = 'les témoignages';
+      props.secretShort = 'le coupable';
+      props.planShort = 'l’enquête';
+    } else if (has(t, ['danse', 'choregraphie', 'musique', 'battle'])) {
+      props.discovery = 'une chorégraphie impossible';
+      props.evidence = 'les pas et la musique';
+      props.plan = 'reproduire la chorégraphie avant le battle';
+      props.secret = 'le chorégraphe caché';
+      props.truth = 'la vérité sur la chorégraphie';
+      props.location = 'la grande salle dorée';
+      props.discoveryShort = 'la chorégraphie';
+      props.evidenceShort = 'les pas';
+      props.secretShort = 'le chorégraphe';
+      props.planShort = 'le battle';
     }
-    props.locationShort = props.location === 'le décor de l’histoire' ? 'le groupe' : props.location;
+    if (style === 'histoire' && props.discovery === vocabulary.discovery && props.evidence === vocabulary.evidence && props.plan === vocabulary.plan) {
+      var subject = short(clean(topic, 60), 42) || 'cette situation';
+      props.discovery = 'un détail sur ' + subject;
+      props.evidence = 'les indices sur ' + subject;
+      props.plan = 'vérifier les faits sur ' + subject;
+      props.secret = 'la réponse cachée sur ' + subject;
+      props.truth = 'la vérité sur ' + subject;
+      props.location = inferSetting(topic, style);
+      props.discoveryShort = 'le détail';
+      props.evidenceShort = 'les indices';
+      props.secretShort = 'la réponse';
+      props.planShort = 'la vérification';
+      props.locationShort = 'le groupe';
+    }
+    if (!props.locationShort) props.locationShort = props.location === 'le décor de l’histoire' ? 'le groupe' : props.location;
     return props;
   }
 
@@ -447,6 +528,26 @@
     var evidence = data.evidenceShort || 'les indices';
     var secret = data.secretShort || 'le secret';
     var discovery = data.discoveryShort || 'l’indice';
+    var narrativeStyle = data.narrativeStyle || 'histoire';
+    if (narrativeStyle === 'science' || narrativeStyle === 'mythe' || narrativeStyle === 'astuce' || narrativeStyle === 'top') {
+      var verificationLines = {
+        hook: { hero: 'Je vérifie ' + discovery + '.', companion: 'Montre-moi les preuves.' },
+        setup: { hero: 'Je dois vérifier les étapes.', companion: 'Et si le résultat contredit ?' },
+        indice: { hero: 'Cette mesure contredit mon hypothèse.', companion: 'Que caches-tu : ' + secret + ' ?' },
+        obstacle: { hero: 'Le test ne fonctionne pas encore.', companion: 'Refaisons une mesure.' },
+        escalade: { hero: 'Je cours après ' + evidence + ' !', companion: 'Je vérifie le résultat !' },
+        twist: { hero: 'Cette variable change tout ?', companion: 'Je dois vérifier cette cause.' },
+        choix: { hero: 'Je préfère une nouvelle mesure.', companion: 'Et si la conclusion est fausse ?' },
+        climax: { hero: 'Je présente les preuves !', companion: 'Vérifions le résultat ensemble.' },
+        reversal: { hero: 'Ce résultat nuance tout !', companion: 'Regardons la mesure de nouveau.' },
+        resolution: { hero: 'Les résultats sont cohérents.', companion: 'La conclusion tient.' },
+        verification: { hero: 'Comparons ' + evidence + '.', companion: 'Bonne idée, sans supposition.' },
+        aftermath: { hero: 'J’assume cette conclusion.', companion: 'Les doutes restent utiles.' },
+        payoff: { hero: 'Une question reste ouverte.', companion: 'Quelle expérience faut-il faire ?' },
+        cliffhanger: { hero: 'La prochaine expérience va surprendre.', companion: 'Tu restes pour le résultat ?' }
+      };
+      return verificationLines[name] || null;
+    }
     var lines = {
       hook: { hero: discovery.charAt(0).toUpperCase() + discovery.slice(1) + '…', companion: 'Ne dis rien !' },
       setup: { hero: 'Je vérifie ' + evidence + '.', companion: 'Et si cela ne correspond pas ?' },
@@ -469,7 +570,7 @@
   }
 
   function narrativeVocabulary(style) {
-    var words = { discovery: 'une anomalie', hypothesis: 'une hypothèse', evidence: 'les indices', plan: 'le plan', truth: 'la vérité' };
+    var words = { discovery: 'une anomalie', hypothesis: 'une hypothèse', evidence: 'les indices', plan: 'vérifier les faits', truth: 'la vérité' };
     if (style === 'top') return { discovery: 'un résultat surprenant', hypothesis: 'un classement provisoire', evidence: 'les critères vérifiables', plan: 'le classement', truth: 'la raison du résultat' };
     if (style === 'astuce') return { discovery: 'un résultat inattendu', hypothesis: 'une méthode à tester', evidence: 'les résultats du test', plan: 'le protocole', truth: 'l’explication du résultat' };
     if (style === 'mythe') return { discovery: 'une affirmation douteuse', hypothesis: 'un mythe à vérifier', evidence: 'les preuves disponibles', plan: 'la vérification', truth: 'l’explication corrigée' };
@@ -501,8 +602,43 @@
     return arc;
   }
 
+  function verificationArc(style) {
+    var arc = [];
+    for (var i = 0; i < CAUSAL_ARC.length; i++) arc.push(Object.assign({}, CAUSAL_ARC[i]));
+    var hooks = {
+      science: '{subjectShort} : *mythe* ?',
+      mythe: 'Mythe ou *réalité* ?',
+      astuce: 'L’astuce *cache* un piège',
+      top: 'TOP 3 : *{subjectShort}*'
+    };
+    var finals = {
+      science: 'La *révélation* continue',
+      mythe: 'La *vérité* va surprendre',
+      astuce: 'À toi de *tester*',
+      top: 'Le *secret* du n°1'
+    };
+    var overrides = [
+      { text: hooks[style] || hooks.science, say: '{hero} examine {discovery} sur « {subject} » ; {companion} veut vérifier les faits.', action: 'analyse {discovery}', emotion: 'curieux' },
+      { text: 'Objectif : *comprendre*', say: '{hero} doit {plan} ; {companion} propose une hypothèse.', action: 'prépare le test', emotion: 'déterminé' },
+      { text: 'Une *mesure* contredit', say: '{hero} compare {evidence} et trouve une contradiction.', action: 'compare les mesures', emotion: 'surpris' },
+      { text: 'Le *test* échoue', say: 'Le premier résultat ne suffit pas : {hero} doit refaire le test.', action: 'refait le test', emotion: 'inquiet' },
+      { text: 'Le *temps* manque', say: '{hero} et {companion} refont une expérience rapide.', action: 'court entre les postes', emotion: 'déterminé' },
+      { text: 'La *cause* change', say: 'Une variable cachée explique {discovery}.', action: 'révèle la variable cachée', emotion: 'choqué' },
+      { text: 'Conclusion ou *nouveau test* ?', say: '{hero} doit choisir entre une conclusion hâtive et une nouvelle mesure.', action: 'choisit entre deux issues', emotion: 'hésitant' },
+      { text: 'La *preuve* tranch', say: '{hero} présente {evidence} ; {companion} vérifie le résultat.', action: 'présente les preuves', emotion: 'déterminé' },
+      { text: 'Un *doute* reste', say: 'Une nouvelle mesure nuance la conclusion.', action: 'observe le nouveau résultat', emotion: 'surpris' },
+      { text: 'L’*explication* tient', say: '{evidence} soutiennent {truth}.', action: 'présente la conclusion', emotion: 'soulagé' },
+      { text: 'On *revérifie*', say: '{hero} et {companion} comparent une dernière fois {evidence}.', action: 'revérifie les mesures', emotion: 'concentré' },
+      { text: 'Le *résultat* est nuancé', say: '{truth} explique le résultat, sans effacer les doutes.', action: 'assume la conclusion', emotion: 'réfléchi' },
+      { text: 'Une *question* reste', say: '{discovery} ouvre une nouvelle question sur {subject}.', action: 'ouvre une nouvelle question', emotion: 'intéressé' },
+      { text: finals[style] || finals.science, say: 'La conclusion est prête… mais une question sur « {subject} » reste ouverte.', action: 'annonce la suite', emotion: 'surpris' }
+    ];
+    for (var j = 0; j < overrides.length; j++) arc[j] = Object.assign({}, arc[j], overrides[j]);
+    return arc;
+  }
+
   function causalArcFor(style, isSuite) {
-    var source = style === 'serial' ? serialArc() : CAUSAL_ARC;
+    var source = style === 'serial' ? serialArc() : (style === 'science' || style === 'mythe' || style === 'astuce' || style === 'top' ? verificationArc(style) : CAUSAL_ARC);
     var arc = [];
     for (var i = 0; i < source.length; i++) arc.push(Object.assign({}, source[i]));
     if (style === 'frisson') {
@@ -526,7 +662,7 @@
       astuce: 'L’astuce *cache* un piège',
       mythe: 'Mythe ou *réalité* ?',
       frisson: 'Ne regarde *pas* la suite',
-      science: 'Ce résultat *change* tout',
+      science: '{subjectShort} : *découverte* ?',
       serial: '{subjectShort} : *qui trahit* ?'
     };
     var finals = {
@@ -552,17 +688,19 @@
   function causalScenes(options) {
     options = options || {};
     var continuity = options.continuity || createContinuity(options);
+    var narrativeStyle = continuity.narrativeStyle || inferNarrativeStyle(continuity.topic, continuity.style);
     var total = targetScenes(options.seconds);
-    var arc = causalArcFor(continuity.style, !!options.isSuite);
+    var arc = causalArcFor(narrativeStyle, !!options.isSuite);
     var indices = total === 4 ? (continuity.style === 'frisson' ? [0, 3, 9, 13] : [0, 5, 9, 13]) : (total === 7 ? [0, 1, 3, 5, 7, 9, 13] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     var cast = continuityCast(continuity);
-    var props = storyProps(continuity.topic, continuity.style);
+    var props = storyProps(continuity.topic, narrativeStyle);
     var fullSubject = clean(continuity.topic, 80) || 'cette situation';
     var shortSubject = limitWords(fullSubject, 5) || 'cette situation';
     var subjectWordCount = fullSubject.split(/\s+/).filter(Boolean).length;
     var data = {
       subject: subjectWordCount > 7 ? shortSubject : fullSubject,
       subjectShort: shortSubject,
+      narrativeStyle: narrativeStyle,
       hero: cast[0].name,
       companion: cast[1].name
     };
@@ -574,14 +712,14 @@
       var beat = {};
       for (var key in source) beat[key] = fillNarrative(source[key], data);
       beat.say = beat.say.charAt(0).toUpperCase() + beat.say.slice(1);
-      if (continuity.style !== 'serial' && beat.beat === 'twist') {
+      if ((narrativeStyle === 'histoire' || narrativeStyle === 'frisson') && beat.beat === 'twist') {
         beat.say = 'Après ' + data.planShort + ', ' + cast[1].name + ' cachait ' + data.secretShort + ' et a manipulé ' + cast[0].name + '.';
       }
-      if (total === 4 && continuity.style !== 'serial' && continuity.style !== 'science' && continuity.style !== 'mythe' && beat.beat === 'resolution') {
+      if (total === 4 && (narrativeStyle === 'histoire' || narrativeStyle === 'frisson') && beat.beat === 'resolution') {
         beat.say = data.evidence + ' prouvent la vérité ; ' + cast[0].name + ' assume les conséquences.';
       }
-      if ((continuity.style === 'science' || continuity.style === 'mythe') && beat.beat === 'resolution') {
-        beat.say = continuity.style === 'science'
+      if ((narrativeStyle === 'science' || narrativeStyle === 'mythe') && beat.beat === 'resolution') {
+        beat.say = narrativeStyle === 'science'
           ? 'Les résultats disponibles soutiennent l’explication de « ' + data.subject + ' », à vérifier encore.'
           : 'Les preuves disponibles corrigent l’idée reçue, sans transformer une fiction en fait vérifié.';
       }
@@ -591,9 +729,9 @@
       } else {
         beat.text = limitWords(beat.text.replace(/\*/g, ''), 7);
       }
-      if (beat.beat === 'hook' && ['histoire', 'frisson', 'serial'].indexOf(continuity.style) !== -1) beat.action = 'court après ' + data.discovery;
+      if (beat.beat === 'hook' && ['histoire', 'frisson', 'serial'].indexOf(narrativeStyle) !== -1) beat.action = 'court après ' + data.discovery;
       if (continuity.art === 'salade2fruit') beat.action = choreography[i % choreography.length];
-      var causalLines = continuity.style === 'serial' ? null : causalDialogueForBeat(beat, data);
+      var causalLines = narrativeStyle === 'serial' ? null : causalDialogueForBeat(beat, data);
       if (causalLines) {
         beat.hero = causalLines.hero;
         beat.companion = causalLines.companion;
@@ -730,18 +868,24 @@
   function localStory(options) {
     options = options || {};
     var continuity = createContinuity(options);
+    var narrativeStyle = continuity.narrativeStyle || inferNarrativeStyle(continuity.topic, continuity.style);
     var scenes = fallbackScenes({ continuity: continuity, seconds: options.seconds, isSuite: options.isSuite });
     return {
       title: continuity.title,
-      titleOptions: titleOptions(continuity.topic, continuity.style, continuity.title),
+      titleOptions: titleOptions(continuity.topic, narrativeStyle, continuity.title),
+      topic: continuity.topic,
+      style: continuity.style,
+      narrativeStyle: narrativeStyle,
+      seconds: Number(options.seconds) || 30,
+      art: continuity.art,
       character: continuity.character,
       hero: continuity.hero || options.hero || 'akira',
       cast: continuity.cast,
       setting: continuity.setting,
       scenes: scenes,
       sceneDurations: sceneDurations(options.seconds),
-      caption: caption(continuity.topic, continuity.style, continuity.title),
-      hashtags: hashtags(continuity.topic, continuity.style),
+      caption: caption(continuity.topic, narrativeStyle, continuity.title),
+      hashtags: hashtags(continuity.topic, narrativeStyle),
       continuity: continuity,
       local: true
     };
@@ -911,6 +1055,7 @@
     if (!project || !Array.isArray(project.scenes)) return project;
     var savedContinuity = project.continuity && typeof project.continuity === 'object' && !Array.isArray(project.continuity) ? project.continuity : {};
     var continuity = Object.assign({}, createContinuity(project), savedContinuity);
+    if (!continuity.narrativeStyle) continuity.narrativeStyle = inferNarrativeStyle(continuity.topic, continuity.style);
     continuity.cast = normalizeCast(project.cast || savedContinuity.cast, castForHero(continuity.hero));
     project.cast = continuity.cast;
     project.continuity = continuity;
@@ -933,6 +1078,7 @@
     targetScenes: targetScenes,
     sceneDurations: sceneDurations,
     inferSetting: inferSetting,
+    inferNarrativeStyle: inferNarrativeStyle,
     createContinuity: createContinuity,
     castForHero: castForHero,
     normalizeCast: normalizeCast,

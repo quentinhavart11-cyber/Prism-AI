@@ -327,6 +327,190 @@ async function run() {
     assert.ok(app.includes('readStoredRecords(VIDEOS_KEY)'));
   });
 
+  await test('les titres orientent un récit cohérent sans trahison artificielle', () => {
+    const Story = load('video-story.js');
+    const recipe = Story.localStory({ topic: 'Recette de salade de fruits', style: 'histoire', seconds: 30 });
+    assert.strictEqual(recipe.narrativeStyle, 'astuce');
+    assert.ok(recipe.scenes.some(scene => /recette|ingrédient/i.test(scene.say + ' ' + scene.text)));
+    assert.ok(!recipe.scenes.some(scene => /trahison|menti|manipul/i.test(scene.say + ' ' + scene.text)));
+    const science = Story.localStory({ topic: 'Il pleut des diamants sur Neptune', style: 'histoire', seconds: 30 });
+    assert.strictEqual(science.narrativeStyle, 'science');
+    assert.ok(science.scenes.some(scene => /mesure|résultat|preuve/i.test(scene.say + ' ' + scene.text)));
+    assert.ok(!science.scenes.some(scene => /trahison|cachait|manipul/i.test(scene.say + ' ' + scene.text)));
+    const love = Story.localStory({ topic: 'Histoire de love island', style: 'histoire', seconds: 30 });
+    assert.strictEqual(love.narrativeStyle, 'serial');
+    assert.ok(/vote/i.test(love.scenes[love.scenes.length - 1].say));
+    const publication = load('video-export.js').publicationText(love);
+    assert.ok(/votes?/i.test(publication));
+  });
+
+  await test('les suites locales conservent le sujet, le style et la continuité', () => {
+    const Story = load('video-story.js');
+    const first = Story.localStory({ topic: 'Le dernier train de minuit', style: 'frisson', seconds: 15 });
+    const next = Story.localStory({ previous: first, isSuite: true, seconds: 30 });
+    assert.strictEqual(next.topic, first.topic);
+    assert.strictEqual(next.style, first.style);
+    assert.strictEqual(next.narrativeStyle, first.narrativeStyle);
+    assert.strictEqual(next.seconds, 30);
+    assert.strictEqual(next.setting, first.setting);
+    assert.strictEqual(next.character, first.character);
+    assert.strictEqual(next.scenes[0].beat, 'reprise');
+    assert.strictEqual(next.scenes[next.scenes.length - 1].beat, 'cliffhanger');
+  });
+
+  await test('une exception de génération libère toujours le verrou vidéo', async () => {
+    const app = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+    const start = app.indexOf('  async function generateVideoProject() {');
+    const end = app.indexOf('\n  /* Vocabulaire de plans', start);
+    assert.ok(start !== -1 && end > start);
+    let cleared = 0;
+    const messages = [];
+    const button = { disabled: false };
+    const status = { classList: { add() {}, remove() {} }, textContent: '' };
+    const topic = { value: 'Test' };
+    const factory = new Function(
+      '$', 'videoBusy', 'videoWakeSync', 'currentVideoStyle', 'currentVideoSeconds',
+      'applyVideoAutoCast', 'saveVideoJob', 'clearVideoJob', 'toast',
+      app.slice(start, end) + '\nreturn { generate: generateVideoProject, busy: function () { return videoBusy; } };'
+    );
+    const api = factory(
+      id => id === 'video-topic' ? topic : (id === 'btn-video-generate' ? button : status),
+      false, () => {}, () => 'histoire', () => 30,
+      () => { throw new Error('form failure'); }, () => {}, () => { cleared++; }, message => messages.push(message)
+    );
+    await api.generate();
+    assert.strictEqual(api.busy(), false);
+    assert.strictEqual(button.disabled, false);
+    assert.strictEqual(cleared, 1);
+    assert.ok(messages.some(message => /interrompue/i.test(message)));
+  });
+
+  await test('une exception de continuation libère toujours le verrou vidéo', async () => {
+    const app = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+    const start = app.indexOf('  async function continueVideoSeries(prevId) {');
+    const end = app.indexOf('\n  function remixVideoSalade', start);
+    assert.ok(start !== -1 && end > start);
+    let cleared = 0;
+    const messages = [];
+    const button = { disabled: false };
+    const status = { classList: { add() {}, remove() {} }, textContent: '' };
+    const previous = { id: 'p', topic: 'Sujet', style: 'histoire', title: 'Sujet', seconds: 30, scenes: [{ text: 'A', say: 'B' }] };
+    const factory = new Function(
+      '$', 'videoBusy', 'videoById', 'videoWakeSync', 'saveVideoJob', 'clearVideoJob',
+      'askVideoStory', 'videoTargetScenes', 'toast',
+      app.slice(start, end) + '\nreturn { generate: continueVideoSeries, busy: function () { return videoBusy; } };'
+    );
+    const api = factory(
+      id => id === 'btn-video-generate' ? button : status,
+      false, () => previous, () => {}, () => {}, () => { cleared++; },
+      () => { throw new Error('series failure'); }, () => 7, message => messages.push(message)
+    );
+    await api.generate('p');
+    assert.strictEqual(api.busy(), false);
+    assert.strictEqual(button.disabled, false);
+    assert.strictEqual(cleared, 1);
+    assert.ok(messages.some(message => /interrompue/i.test(message)));
+  });
+
+  await test('les prompts vidéo restent valides avec des projets et des poses incomplets', () => {
+    const app = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+    const imageStart = app.indexOf('  function buildVideoImagePrompt');
+    const imageEnd = app.indexOf('\n  function buildVideoSpritePrompt', imageStart);
+    const spriteStart = app.indexOf('  function buildVideoSpritePrompt');
+    const spriteEnd = app.indexOf('\n  /* Poses du personnage', spriteStart);
+    assert.ok(imageStart !== -1 && imageEnd > imageStart && spriteStart !== -1 && spriteEnd > spriteStart);
+    const character = () => 'Personnage';
+    const art = () => ({ style: 'STYLE', sprite: 'SPRITE' });
+    const image = new Function(
+      'videoCharacterOf', 'artStyleOf', 'videoContinuityOf', 'currentVideoAnimation', 'VIDEO_SHOTS', 'VIDEO_POSES',
+      app.slice(imageStart, imageEnd) + '\nreturn buildVideoImagePrompt;'
+    )(character, art, () => null, () => false, ['plan'], ['pose']);
+    const sprite = new Function(
+      'videoCharacterOf', 'videoContinuityOf', 'artStyleOf', 'VIDEO_SPRITE_COUNT',
+      app.slice(spriteStart, spriteEnd) + '\nreturn buildVideoSpritePrompt;'
+    )(character, () => null, art, 7);
+    for (const project of [null, {}, { scenes: 'invalide' }, { cast: [null, null], scenes: [null] }]) {
+      for (const index of [undefined, -1, NaN, 0, 2]) {
+        const prompt = image(project, index, 1);
+        assert.ok(prompt && !/undefined|NaN/.test(prompt));
+      }
+      for (const pose of [undefined, -1, NaN, 0, 7]) {
+        const prompt = sprite(project, pose, false);
+        assert.ok(prompt && !/undefined|NaN/.test(prompt));
+      }
+    }
+  });
+
+  await test('une réponse vidéo partielle exploitable évite une nouvelle tentative', async () => {
+    const app = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+    const start = app.indexOf('  async function askVideoStory');
+    const end = app.indexOf('\n  var VIDEO_JOB_KEY', start);
+    assert.ok(start !== -1 && end > start);
+    const valid = { title: 'Partiel', scenes: Array.from({ length: 3 }, () => ({ text: 'Texte', say: 'Parole' })) };
+    let calls = 0;
+    let fallbacks = 0;
+    const factory = new Function(
+      'navigator', 'F', 'parseVideoJson', 'countVideoScenes', 'videoExportTimeout',
+      'VIDEO_SYSTEM', 'VIDEO_CONTINUITY_SYSTEM', 'VIDEO_STORY_SYSTEM', 'VIDEO_DIALOGUE_SYSTEM', 'VIDEO_NARRATIVE_SYSTEM',
+      'setTimeout', 'clearTimeout', 'AbortController',
+      app.slice(start, end) + '\nreturn askVideoStory;'
+    );
+    const ask = factory(
+      { onLine: true },
+      { streamFree({ onDelta }) { calls++; onDelta(JSON.stringify(valid)); return Promise.reject(new Error('timeout')); } },
+      raw => { try { return JSON.parse(raw); } catch { return null; } },
+      parsed => parsed && Array.isArray(parsed.scenes) ? parsed.scenes.length : 0,
+      require(JS('video-export.js')).withTimeout,
+      '', '', '', '', '', setTimeout, clearTimeout, AbortController
+    );
+    const result = await ask('Sujet', null, () => { fallbacks++; return valid; });
+    assert.strictEqual(result.title, 'Partiel');
+    assert.strictEqual(calls, 1);
+    assert.strictEqual(fallbacks, 0);
+  });
+
+  await test('les secours vocaux respectent un budget et conservent un repli utile', async () => {
+    const app = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+    const start = app.indexOf('  async function fetchAudioForText');
+    const end = app.indexOf('\n  async function fetchNarrationBlob', start);
+    assert.ok(start !== -1 && end > start);
+    const calls = [];
+    const voice = {
+      fetchPollinationsAudio() { calls.push('pollinations'); return new Promise(() => {}); },
+      fetchDirectGoogleAudio() { calls.push('direct'); return new Promise(() => {}); },
+      fetchGoogleAudio() { calls.push('google'); return Promise.resolve({ size: 2000 }); }
+    };
+    const factory = new Function(
+      'PrismVideoVoice', 'videoVoiceProfile', 'videoExportTimeout', 'fetch',
+      app.slice(start, end) + '\nreturn fetchAudioForText;'
+    );
+    const fetchAudio = factory(
+      voice,
+      () => ({ ai: 'nova', googleSpeed: 1, googlePitch: 1 }),
+      require(JS('video-export.js')).withTimeout,
+      () => {}
+    );
+    const started = Date.now();
+    const blob = await fetchAudio('Bonjour', 1200, {}, { ai: 'nova' }, 90);
+    assert.strictEqual(blob.size, 2000);
+    assert.deepStrictEqual(calls, ['pollinations', 'direct', 'google']);
+    assert.ok(Date.now() - started < 500);
+  });
+
+  await test('une source vocale absente retourne un repli au lieu de throw', () => {
+    const app = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+    const start = app.indexOf('  function videoVoiceAudioSource');
+    const end = app.indexOf('\n  function speakVideoSceneFallback', start);
+    assert.ok(start !== -1 && end > start);
+    const factory = new Function('PrismVideoVoice', app.slice(start, end) + '\nreturn videoVoiceAudioSource;');
+    const source = factory(null);
+    assert.strictEqual(source(null, 'Bonjour', {}, {}), null);
+    assert.strictEqual(source({}, 'Bonjour', {}, {}), null);
+    const api = factory({ buildPollinationsAudioUrl: text => 'audio:' + text });
+    assert.strictEqual(api(null, 'Bonjour', {}, {}).url, 'audio:Bonjour');
+    assert.strictEqual(api(null, '', {}, {}), null);
+  });
+
   console.log('\n— Intégrité du shell PWA —');
 
   await test('les scripts, identifiants et assets du service worker sont cohérents', () => {

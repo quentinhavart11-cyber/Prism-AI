@@ -6219,7 +6219,7 @@
         status.textContent = '🎬 Le moteur rame — nouvelle tentative ' + (a + 1) + ' sur 2\u2026';
       }
       try {
-        await F.streamFree({
+        await videoExportTimeout(F.streamFree({
           messages: [
             { role: 'system', content: VIDEO_SYSTEM + VIDEO_CONTINUITY_SYSTEM + VIDEO_STORY_SYSTEM + VIDEO_DIALOGUE_SYSTEM + VIDEO_NARRATIVE_SYSTEM },
             { role: 'user', content: userContent }
@@ -6227,8 +6227,8 @@
           temperature: 0.8,
           signal: controller ? controller.signal : null,
           onDelta: function (chunk) { out += chunk; }
-        });
-      } catch (eVid) { out = ''; }
+        }), 10000);
+      } catch (eVid) {}
       if (attemptTimer) clearTimeout(attemptTimer);
       var parsed = parseVideoJson(out);
       if (countVideoScenes(parsed) >= 3) return parsed;
@@ -6503,6 +6503,7 @@
     if (!topic) { toast('Écris un titre ou choisis Histoire aléatoire.'); return; }
     videoBusy = true;
     videoWakeSync();
+    try {
     var btn = $('btn-video-generate');
     var status = $('video-status');
     var style = currentVideoStyle();
@@ -6538,6 +6539,7 @@
         setting: parsed.setting || (parsed.visual && parsed.visual.setting) || (parsed.continuity && parsed.continuity.setting)
       });
     }
+    var narrativeStyle = continuity && continuity.narrativeStyle ? continuity.narrativeStyle : style;
     var scenes = buildVideoScenes(parsed, topic, style, seconds, false, continuity);
     if (scenes.length < 3) { toast('⚠️ Script raté — réessaie.'); return; }
     var hashtags = [];
@@ -6549,17 +6551,18 @@
         hashtags.push(tag);
       }
     }
-    if (VS && typeof VS.hashtags === 'function') hashtags = VS.hashtags(topic, style, hashtags);
+    if (VS && typeof VS.hashtags === 'function') hashtags = VS.hashtags(topic, narrativeStyle, hashtags);
     var caption = String(parsed && parsed.caption ? parsed.caption : topic).slice(0, 200);
-    if (VS && typeof VS.caption === 'function' && (!parsed.caption || String(parsed.caption).trim().length < 15)) caption = VS.caption(topic, style, parsed.title);
+    if (VS && typeof VS.caption === 'function' && (!parsed.caption || String(parsed.caption).trim().length < 15)) caption = VS.caption(topic, narrativeStyle, parsed.title);
     var project = {
       id: 'v' + Date.now().toString(36),
       topic: topic,
       style: style,
+      narrativeStyle: narrativeStyle,
       seconds: seconds,
       sceneDurations: videoSceneDurations(seconds),
       title: String(parsed && parsed.title ? parsed.title : topic).slice(0, 60),
-      titleOptions: videoTitleOptions(parsed, topic, style),
+      titleOptions: videoTitleOptions(parsed, topic, narrativeStyle),
       hero: heroKey,
       cast: continuity && continuity.cast ? continuity.cast : (VS && typeof VS.castForHero === 'function' ? VS.castForHero(heroKey) : null),
       art: currentVideoArt(),
@@ -6591,6 +6594,15 @@
     buzz(8);
     toast('🎬 Histoire prête !');
     if (project.aiBackgrounds) generateVideoImages(project.id);
+    } catch (eProject) {
+      clearVideoJob();
+      toast('⚠️ Génération interrompue — réessaie en quelques secondes.');
+    } finally {
+      videoBusy = false;
+      videoWakeSync();
+      if (btn) btn.disabled = false;
+      if (status) status.classList.add('hidden');
+    }
   }
 
   /* Vocabulaire de plans façon Runway / Kling : un cadrage different par scene. */
@@ -6644,7 +6656,7 @@
   }
   function artStyleOf(p) {
     var k = (p && p.art && VIDEO_ARTS[p.art]) ? p.art : currentVideoArt();
-    return VIDEO_ARTS[k];
+    return VIDEO_ARTS[k] || VIDEO_ARTS.salade2fruit;
   }
   function currentVideoHero() {
     var saved = '';
@@ -6738,16 +6750,21 @@
     'regarde son reflet dans l eau, songeur'
   ];
   function buildVideoImagePrompt(p, i, poseIdx) {
+    p = p || {};
+    i = Math.max(0, Math.floor(Number(i) || 0));
+    poseIdx = Math.max(0, Math.floor(Number(poseIdx) || 0));
     var hero = videoCharacterOf(p);
-    var style = artStyleOf(p).style;
+    var style = artStyleOf(p).style || 'Rendu cinématographique vertical';
     var continuity = videoContinuityOf(p);
     var shotIdx = ((i % VIDEO_SHOTS.length) + VIDEO_SHOTS.length) % VIDEO_SHOTS.length;
     if (poseIdx) shotIdx = (shotIdx + 3 * poseIdx) % VIDEO_SHOTS.length;
-    var shot = VIDEO_SHOTS[shotIdx];
-    var scene = String((p.scenes[i] && p.scenes[i].img) ? p.scenes[i].img : p.topic).slice(0, 320);
+    var shot = VIDEO_SHOTS[shotIdx] || 'plan cinématographique vertical';
+    var scenes = Array.isArray(p.scenes) ? p.scenes : [];
+    var sceneData = scenes[i] && typeof scenes[i] === 'object' ? scenes[i] : {};
+    var scene = String(sceneData.img || p.topic || 'une scène Prism').slice(0, 320);
     var animated = (p && (p.art === 'salade2fruit' || p.animationIA === true)) || currentVideoAnimation();
-    var pose = poseIdx && !animated ? ' Pose du personnage : ' + VIDEO_POSES[(i * 3 + poseIdx * 4) % VIDEO_POSES.length] + '.' : '';
-    var anchor = continuity ? ' Continuité obligatoire : décor unique « ' + String(continuity.setting).slice(0, 120) + ' », mêmes accessoires, même lumière et même palette.' : ' Garde le même personnage et le même décor que les scènes précédentes.';
+    var pose = poseIdx && !animated ? ' Pose du personnage : ' + (VIDEO_POSES[(i * 3 + poseIdx * 4) % VIDEO_POSES.length] || 'pose naturelle expressive') + '.' : '';
+    var anchor = continuity ? ' Continuité obligatoire : décor unique « ' + String(continuity.setting || p.topic || 'décor cohérent').slice(0, 120) + ' », mêmes accessoires, même lumière et même palette.' : ' Garde le même personnage et le même décor que les scènes précédentes.';
     var motion = poseIdx ? ' MÊME PLAN : ne change ni le décor, ni le personnage, ni les accessoires ; seule la pose bouge.' : '';
     var direction = animated
       ? ' Décor de scène vertical, SANS PERSONNAGE NI SILHOUETTE, pour recevoir un personnage humanoïde animé séparément. UNE SEULE SCÈNE, AUCUNE RÉPÉTION, AUCUN COLLAGE, AUCUN PERSONNAGE DUPLIQUÉ. '
@@ -6756,13 +6773,15 @@
   }
 
   function buildVideoSpritePrompt(p, poseIdx, companion) {
+    p = p || {};
+    poseIdx = Math.max(0, Math.floor(Number(poseIdx) || 0));
     var cast = p && Array.isArray(p.cast) && p.cast.length >= 2 ? p.cast : [];
     var actor = companion ? cast[1] : cast[0];
     var actorKey = (actor && actor.hero) || (companion ? ((p && p.hero) === 'akira' ? 'heroine' : 'akira') : (p && p.hero));
     var hero = videoCharacterOf({ hero: actorKey, character: companion ? '' : (p && p.character) });
     var actorName = actor && actor.name ? actor.name + '. ' : '';
     var continuity = videoContinuityOf(p);
-    var base = artStyleOf(p).sprite;
+    var base = artStyleOf(p).sprite || 'Personnage humanoïde adulte entier, proportions naturalistes, fond vert uni, rendu cinématographique.';
     var poses = [
       'Pose neutre de heros : debout, poings serres le long du corps, regard determine vers le spectateur, expression intense.',
       'Pose de dialogue : bouche GRANDE OUVERTE en train de crier une replique, expression tres vivante, un bras pointe vers l avant.',
@@ -6774,7 +6793,7 @@
     ];
     var anchor = continuity ? ' CHARACTER SHEET STRICT : même visage, même tenue, mêmes proportions et mêmes couleurs que le personnage de toutes les scènes.' : ' Garde exactement le même personnage pour toutes les poses.';
     var humanoid = p && p.hero ? ' UNE SEULE PERSONNE ADULTE, CORPS ENTIER, AUCUN AUTRE PERSONNAGE, AUCUN COLLAGE. CORPS HUMANOÏDE COMPLET, PROPORTIONS HUMAINES, PAS UNE BOULE DE FRUIT.' : '';
-    return actorName + hero + '. ' + base + ' ' + poses[poseIdx % VIDEO_SPRITE_COUNT] + humanoid + anchor;
+    return actorName + hero + '. ' + base + ' ' + (poses[poseIdx % VIDEO_SPRITE_COUNT] || poses[0]) + humanoid + anchor;
   }
 
   /* Poses du personnage generees EN PREMIER : le vrai heros IA apparait des les premieres secondes. */
@@ -7030,6 +7049,7 @@
     if (videoImgsBusy) { toast('⏳ Des images sont déjà en cours — patiente un instant.'); return; }
     videoImgsBusy = true;
     videoWakeSync();
+    try {
     var status = $('video-status');
     if (status) { status.classList.remove('hidden'); status.textContent = '🎨 Nouvelle image pour la scène ' + (sceneIdx + 1) + '… (~15 s)'; }
     var urls = videoCache[p.id] || (videoCache[p.id] = p.scenes.map(function () { return null; }));
@@ -7044,9 +7064,13 @@
       }
       toast('🎨 Image régénérée !');
     } catch (eImg) { toast('⚠️ Image ratée — réessaie dans ~15 s.'); }
-    videoImgsBusy = false;
-    videoWakeSync();
-    if (status) status.classList.add('hidden');
+    } catch (eRegen) {
+      toast('⚠️ Régénération interrompue — réessaie dans ~15 s.');
+    } finally {
+      videoImgsBusy = false;
+      videoWakeSync();
+      if (status) status.classList.add('hidden');
+    }
   }
 
   function openVideoViewer(id) {
@@ -7508,7 +7532,11 @@
     speakVideoLines(s.say);
   }
   function videoVoiceAudioSource(voiceApi, text, profile, prosody) {
+    voiceApi = voiceApi || (typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null);
+    if (!voiceApi) return null;
     var value = String(text || '').trim();
+    if (!value) return null;
+    profile = profile || {};
     var speed = Math.max(0.85, Math.min(1.2, (profile.googleSpeed || 1.04) + ((prosody && prosody.speed) || 0)));
     if (value.length <= 700 && typeof voiceApi.buildPollinationsAudioUrl === 'function') {
       return { url: voiceApi.buildPollinationsAudioUrl(value, { voice: profile.ai }), rate: speed };
@@ -7516,6 +7544,7 @@
     if (value.length <= 200 && typeof voiceApi.buildDirectGoogleUrl === 'function') {
       return { url: voiceApi.buildDirectGoogleUrl(value, { lang: 'fr' }), rate: speed };
     }
+    if (typeof voiceApi.buildGoogleUrl !== 'function') return null;
     return {
       url: voiceApi.buildGoogleUrl(value, {
         lang: 'fr',
@@ -7742,39 +7771,59 @@
       return ou;
     } catch (eUrl) { return ''; }
   }
-  async function fetchAudioForText(t, minSize, prosody, profileOverride) {
+  async function fetchAudioForText(t, minSize, prosody, profileOverride, budgetMs) {
     if (!t || typeof fetch !== 'function') return null;
     var min = minSize || 2000;
     var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
     var selectedProfile = profileOverride || videoVoiceProfile();
     var prosodyAdjust = prosody || {};
     var profileVoice = selectedProfile.ai;
+    var startedAt = Date.now();
+    var budget = Math.max(250, Number(budgetMs) || 10000);
+    function remaining(max) {
+      var left = budget - (Date.now() - startedAt);
+      return left > 0 ? Math.max(1, Math.min(max, left)) : 0;
+    }
+    function within(task, max) {
+      var left = remaining(max);
+      if (!left) return Promise.resolve(null);
+      return videoExportTimeout(Promise.resolve().then(task), left).catch(function () { return null; });
+    }
     if (voiceApi && typeof voiceApi.fetchPollinationsAudio === 'function') {
-      var aiBlob = await voiceApi.fetchPollinationsAudio(t, {
-        voice: profileVoice,
-        instruction: selectedProfile.instruction || '',
-        prosody: prosodyAdjust,
-        minSize: min,
-        timeoutMs: 10000
-      });
+      var aiTimeout = remaining(Math.min(4500, Math.max(1, Math.floor(budget * 0.45))));
+      var aiBlob = aiTimeout ? await within(function () {
+        return voiceApi.fetchPollinationsAudio(t, {
+          voice: profileVoice,
+          instruction: selectedProfile.instruction || '',
+          prosody: prosodyAdjust,
+          minSize: min,
+          timeoutMs: 10000
+        });
+      }, aiTimeout) : null;
       if (aiBlob) return aiBlob;
     }
     if (profileOverride && voiceApi && typeof voiceApi.fetchDirectGoogleAudio === 'function' && String(t).trim().length <= 200) {
-      var directBlob = await voiceApi.fetchDirectGoogleAudio(t, {
-        lang: 'fr',
-        minSize: Math.min(min, 800),
-        timeoutMs: 3500
-      });
+      var directTimeout = remaining(Math.min(2500, Math.max(1, Math.floor(budget * 0.25))));
+      var directBlob = directTimeout ? await within(function () {
+        return voiceApi.fetchDirectGoogleAudio(t, {
+          lang: 'fr',
+          minSize: Math.min(min, 800),
+          timeoutMs: 3500
+        });
+      }, directTimeout) : null;
       if (directBlob) return directBlob;
     }
     if (voiceApi && typeof voiceApi.fetchGoogleAudio === 'function') {
-      var googleBlob = await voiceApi.fetchGoogleAudio(t, {
-        lang: 'fr',
-        speed: (selectedProfile.googleSpeed || 1.04) + (prosodyAdjust.speed || 0),
-        pitch: (selectedProfile.googlePitch || 0.96) + (prosodyAdjust.pitch || 0),
-        minSize: min,
-        timeoutMs: 12000
-      });
+      var googleTimeout = remaining(12000);
+      var googleBlob = googleTimeout ? await within(function () {
+        return voiceApi.fetchGoogleAudio(t, {
+          lang: 'fr',
+          speed: (selectedProfile.googleSpeed || 1.04) + (prosodyAdjust.speed || 0),
+          pitch: (selectedProfile.googlePitch || 0.96) + (prosodyAdjust.pitch || 0),
+          minSize: min,
+          timeoutMs: 12000
+        });
+      }, googleTimeout) : null;
       if (googleBlob) return googleBlob;
     }
     return null;
@@ -8348,6 +8397,7 @@
     if (!prev || !prev.scenes || !prev.scenes.length) return;
     videoBusy = true;
     videoWakeSync();
+    try {
     saveVideoJob({ type: 'continue', id: prevId, ts: Date.now() });
     var btn = $('btn-video-generate');
     var status = $('video-status');
@@ -8384,6 +8434,7 @@
         previous: prev
       });
     }
+    var narrativeStyle = continuity && continuity.narrativeStyle ? continuity.narrativeStyle : (prev.narrativeStyle || prev.style || 'histoire');
     var scenes = buildVideoScenes(parsed, prev.topic, prev.style || 'histoire', prev.seconds || 30, true, continuity);
     if (scenes.length < 3) { toast('⚠️ Suite ratée — réessaie.'); return; }
     var hashtags = [];
@@ -8396,17 +8447,18 @@
       }
     }
     var baseTitle = String(prev.title || prev.topic || '').replace(/\s*[—-]\s*Partie \d+$/i, '');
-    if (VS && typeof VS.hashtags === 'function') hashtags = VS.hashtags(prev.topic, prev.style || 'histoire', hashtags.length ? hashtags : (prev.hashtags || []));
+    if (VS && typeof VS.hashtags === 'function') hashtags = VS.hashtags(prev.topic, narrativeStyle, hashtags.length ? hashtags : (prev.hashtags || []));
     var caption = String(parsed && parsed.caption ? parsed.caption : baseTitle).slice(0, 200);
-    if (VS && typeof VS.caption === 'function' && (!parsed.caption || String(parsed.caption).trim().length < 15)) caption = VS.caption(prev.topic, prev.style || 'histoire', baseTitle);
+    if (VS && typeof VS.caption === 'function' && (!parsed.caption || String(parsed.caption).trim().length < 15)) caption = VS.caption(prev.topic, narrativeStyle, baseTitle);
     var project = {
       id: 'v' + Date.now().toString(36),
       topic: prev.topic,
       style: prev.style || 'histoire',
+      narrativeStyle: narrativeStyle,
       seconds: prev.seconds || 30,
       sceneDurations: videoSceneDurations(prev.seconds || 30),
       title: (baseTitle + ' — Partie ' + part).slice(0, 60),
-      titleOptions: videoTitleOptions(parsed, prev.topic, prev.style || 'histoire'),
+      titleOptions: videoTitleOptions(parsed, prev.topic, narrativeStyle),
       hero: prev.hero || currentVideoHero(),
       cast: (prev.continuity && prev.continuity.cast) || prev.cast || (continuity && continuity.cast) || (VS && typeof VS.castForHero === 'function' ? VS.castForHero(prev.hero || currentVideoHero()) : null),
       art: prev.art || currentVideoArt(),
@@ -8439,6 +8491,15 @@
     buzz(8);
     toast('🎬 Partie ' + part + ' prête !');
     if (project.aiBackgrounds) generateVideoImages(project.id);
+    } catch (eSeries) {
+      clearVideoJob();
+      toast('⚠️ Suite interrompue — réessaie en quelques secondes.');
+    } finally {
+      videoBusy = false;
+      videoWakeSync();
+      if (btn) btn.disabled = false;
+      if (status) status.classList.add('hidden');
+    }
   }
 
   function remixVideoSalade(id) {
