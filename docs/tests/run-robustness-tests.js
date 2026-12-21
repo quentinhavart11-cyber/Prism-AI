@@ -223,6 +223,18 @@ async function run() {
     assert.deepStrictEqual(ImageGen.capSize({ width: -1, height: 100 }), { width: 768, height: 256 });
   });
 
+  await test('les timecodes infinis et les URL vocales vides sont neutralisés', () => {
+    const Export = load('video-export.js');
+    const Voice = load('video-voice.js');
+    assert.strictEqual(Export.timecode(Infinity), '00:00:00,000');
+    assert.strictEqual(Export.timecode(-Infinity), '00:00:00,000');
+    assert.strictEqual(Export.timecode(NaN), '00:00:00,000');
+    for (const name of ['buildGoogleUrl', 'buildDirectGoogleUrl', 'buildPollinationsAudioUrl']) {
+      assert.strictEqual(Voice[name](''), '');
+      assert.strictEqual(Voice[name]('   '), '');
+    }
+  });
+
   console.log('\n— Médias et isolation —');
 
   await test('les deux recorders libèrent leurs tracks à la fin', async () => {
