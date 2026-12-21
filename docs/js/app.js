@@ -6192,13 +6192,17 @@
   }
 
   async function askVideoStory(userContent, status, localFallback) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false && typeof localFallback === 'function') {
+      var offlineStory = localFallback();
+      if (offlineStory && countVideoScenes(offlineStory) >= 3) return offlineStory;
+    }
     var attempts = 2;
     for (var a = 0; a < attempts; a++) {
       var out = '';
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var attemptTimer = null;
       if (controller) {
-        attemptTimer = setTimeout(function () { try { controller.abort(); } catch (eAbort) {} }, 20000);
+        attemptTimer = setTimeout(function () { try { controller.abort(); } catch (eAbort) {} }, 10000);
       }
       if (a > 0 && status) {
         status.classList.remove('hidden');
@@ -6218,7 +6222,7 @@
       if (attemptTimer) clearTimeout(attemptTimer);
       var parsed = parseVideoJson(out);
       if (countVideoScenes(parsed) >= 3) return parsed;
-      if (a < attempts - 1) await new Promise(function (r) { setTimeout(r, 500 + a * 500); });
+      if (a < attempts - 1) await new Promise(function (r) { setTimeout(r, 300 + a * 300); });
     }
     if (typeof localFallback === 'function') {
       var local = localFallback();
@@ -6474,7 +6478,7 @@
     return (n === 15 || n === 60) ? n : 30;
   }
 
-  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","titles":["titre viral 1","titre viral 2","titre viral 3"],"character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé Pixar","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES, avec le mot ou le chiffre vraiment important entre *étoiles*","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor TRÈS détaillé et vivant (objets, meubles, plantes, lumière chaude), personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte avec une question ouverte ou un défi, qui donne envie de commenter sans mentir","hashtags":["#motcle"]} Règles d or : pattern interrupt visuel et verbal dans les 2 premières secondes, puis chaque scène apporte un payoff qui donne envie de regarder la suite. Exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes. Le hook (scène 1) tient en 8 mots maximum et stoppe le scroll avec une question impossible ou une révélation concrète, sans forcer un chiffre. Pour 4 scènes : hook, setup, twist avec climax, résolution avec cliffhanger. Pour 7 scènes : hook, setup, escalation, twist, climax, resolution, cliffhanger. Pour 14 scènes : hook, setup, twist, climax, resolution et cliffhanger, avec les scènes restantes réparties en escalades qui apportent chacune une information nouvelle. La DERNIÈRE scène résout d abord le conflit principal, puis ouvre une nouvelle question pour donner envie de regarder la suite. Le personnage principal a un objectif concret, un enjeu clair et un adversaire ou un obstacle nommé. Chaque scène doit avoir une cause et une conséquence visibles : ne répète jamais le sujet, la même action, la même phrase ou la même idée avec d autres mots. Varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) et chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court dans l’espace, il saute, il frappe, il se bat, il danse, il tombe, il vole, il pleure, il decouvre, il poursuit). Le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique. Histoire dramatique crédible et travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire ; si un chiffre est indispensable, il doit être exact, sinon ne mets aucun chiffre. Fournis aussi 3 titres courts et viraux, sans promesse fausse, et 3 à 5 hashtags pertinents au sujet. Histoires fictives mais crédibles, pensées pour être partagées ; ne présente jamais une fiction comme un fait vérifié. Français naturel sans aucune faute.';
+  var VIDEO_SYSTEM = 'Tu es un scénariste de vidéos TikTok drama à des millions de vues (style « Drama Primeur » : histoires chocs + images 3D animées). Renvoie UNIQUEMENT le JSON, sans texte autour ni bloc de code. Format exact : {"title":"titre court de la vidéo","titles":["titre viral 1","titre viral 2","titre viral 3"],"character":"description TRÈS DÉTAILLÉE et FIXE d UN SEUL personnage principal récurrent : prénom, âge, physique, coiffure, tenue précise avec les couleurs ; réutilisée mot pour mot pour générer TOUTES les images dans le même style 3D animé cinéma, avec des personnages adultes aux proportions naturalistes, sans grosse tête, petit corps ou traits de bébé","scenes":[{"text":"GROS TEXTE à l écran : 3 à 8 mots en MAJUSCULES, avec le mot ou le chiffre vraiment important entre *étoiles*","say":"narration voix off de 1 à 2 phrases de 12 mots maximum qui fait avancer l histoire ; chaque phrase apporte une information NOUVELLE","img":"description visuelle de la scène en français : décor TRÈS détaillé et vivant (objets, meubles, plantes, lumière chaude), personnage nommé en action, émotion visible sur son visage, lumière cinématographique, détails sensoriels (objets, sons, météo)"}],"caption":"légende TikTok courte avec une question ouverte ou un défi, qui donne envie de commenter sans mentir","hashtags":["#motcle"]} Règles d or : pattern interrupt visuel et verbal dans les 2 premières secondes, puis chaque scène apporte un payoff qui donne envie de regarder la suite. Exactement 4 scènes pour 15 secondes, 7 scènes pour 30 secondes, 14 scènes pour 60 secondes. Le hook (scène 1) tient en 8 mots maximum et stoppe le scroll avec une question impossible ou une révélation concrète, sans forcer un chiffre. Pour 4 scènes : hook, setup, twist avec climax, résolution avec cliffhanger. Pour 7 scènes : hook, setup, escalation, twist, climax, resolution, cliffhanger. Pour 14 scènes : hook, setup, twist, climax, resolution et cliffhanger, avec les scènes restantes réparties en escalades qui apportent chacune une information nouvelle. La DERNIÈRE scène résout d abord le conflit principal, puis ouvre une nouvelle question pour donner envie de regarder la suite. Le personnage principal a un objectif concret, un enjeu clair et un adversaire ou un obstacle nommé. Chaque scène doit avoir une cause et une conséquence visibles : ne répète jamais le sujet, la même action, la même phrase ou la même idée avec d autres mots. Varie les émotions d une scène à l autre (peur, espoir, colère, soulagement) et chaque img decrit UNE ACTION PHYSIQUE claire en train de se produire (il court dans l’espace, il saute, il frappe, il se bat, il danse, il tombe, il vole, il pleure, il decouvre, il poursuit). Le personnage principal nommé apparaît dans CHAQUE img et l img commence toujours par sa description physique. Histoire dramatique crédible et travaillée : personnages nommés, enjeux clairs, détails concrets, pas de blabla générique. N’invente pas de chiffre ou de fait pour rendre une scène spectaculaire ; si un chiffre est indispensable, il doit être exact, sinon ne mets aucun chiffre. Fournis aussi 3 titres courts et viraux, sans promesse fausse, et 3 à 5 hashtags pertinents au sujet. Histoires fictives mais crédibles, pensées pour être partagées ; ne présente jamais une fiction comme un fait vérifié. Français naturel sans aucune faute.';
 
   var VIDEO_CONTINUITY_SYSTEM = ' Pour la continuité, ajoute aussi les champs optionnels setting et visual au JSON, ainsi que beat, emotion et action dans chaque scène. Dans chaque img, conserve exactement le même personnage, le même décor, les mêmes accessoires, la même tenue, la même lumière et la même palette. Les descriptions d’action ne doivent jamais changer l’identité du héros : le héros choisi dans le formulaire est prioritaire et un compagnon secondaire nommé peut répondre dans les dialogues. Pour les styles science et mythe, ne présente pas une affirmation non vérifiée comme un fait : utilise une formulation de fiction ou invite à vérifier.';
 
@@ -6499,7 +6503,7 @@
     var heroKey = autoCast.hero;
     saveVideoJob({ type: 'new', topic: topic, style: style, seconds: seconds, ts: Date.now() });
     if (btn) btn.disabled = true;
-    if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit ton histoire virale… (environ 45 s maximum)'; }
+    if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit ton histoire virale… (environ 25 s maximum)'; }
     var parsed = await askVideoStory(
       'Sujet : ' + topic + '\nStyle : ' + VIDEO_STYLES[style] + (currentVideoArt() === 'salade2fruit' ? '\nDirection Salade2fruit : chorégraphie cinématographique, duo émotionnel, danse, grande salle au coucher du soleil.' : '') + '\nDur\u00e9e : ' + seconds + ' secondes \u2014 renvoie EXACTEMENT ' + videoTargetScenes(seconds) + ' sc\u00e8nes.\n\n\u00c9cris cette vid\u00e9o TikTok.',
       status,
@@ -6595,10 +6599,10 @@
   var VIDEO_HEROES = {
     heros: { label: 'Noah — humain', desc: 'un homme adulte de 28 ans au corps humanoïde naturaliste, proportions musculaires réalistes, visage ovale avec nez et mâchoire définis, peau texturée, cheveux bruns courts, yeux bruns naturels sans gros yeux cartoon, veste marine, jean et baskets blanches, rendu cinématographique réaliste' },
     heroine: { label: 'Lina — humaine', desc: 'une femme adulte de 26 ans au corps humanoïde élancé et naturel, proportions adultes réalistes, visage ovale avec nez et mâchoire définis, peau texturée, longs cheveux noirs avec reflets violets, yeux verts naturels sans gros yeux cartoon, veste rose, pantalon noir et baskets, rendu cinématographique réaliste' },
-    fraise: { label: '\ud83c\udf53 Fraise', desc: 'une fille humanoïde de 12 ans au corps humanoïde élancé, peau rose corail avec de petites graines dorées, cheveux roux avec un calice de feuilles vertes, grands yeux expressifs, T-shirt blanc et short rouge, baskets blanches, rendu 3D semi-réaliste, pas une fraise ronde' },
-    mangue: { label: '\ud83e\udd6d Mangue', desc: 'un garçon humanoïde de 12 ans au corps humanoïde musclé, peau orange doré, cheveux bruns avec une feuille verte, grands yeux expressifs, T-shirt jaune et pantalon marine, baskets blanches, rendu 3D semi-réaliste, pas une mangue ronde' },
-    pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une fille humanoïde de 12 ans au corps humanoïde élancé, peau vert clair avec de discrètes rayures vert foncé, cheveux noirs avec une feuille de pastèque, grands yeux expressifs, T-shirt vert et short blanc, baskets blanches, rendu 3D semi-réaliste, pas une pastèque ronde' },
-    avocat: { label: '\ud83e\udd51 Avocat', desc: 'un garçon humanoïde de 12 ans au corps humanoïde élancé, peau vert amande, cheveux bruns avec une feuille d’avocat, grands yeux expressifs, T-shirt crème et pantalon vert, baskets blanches, rendu 3D semi-réaliste, pas un avocat en forme de poire' },
+    fraise: { label: '\ud83c\udf53 Fraise', desc: 'une femme adulte de 26 ans au corps humanoïde élancé naturaliste, proportions adultes réalistes, peau rose corail texturée avec de petites graines dorées, cheveux roux avec un calice de feuilles vertes, yeux bruns naturels, T-shirt blanc et short rouge, baskets blanches, rendu cinéma 3D hyperréaliste, pas une fraise ronde' },
+    mangue: { label: '\ud83e\udd6d Mangue', desc: 'un homme adulte de 28 ans au corps humanoïde musclé naturaliste, proportions adultes réalistes, peau orange doré texturée, cheveux bruns avec une feuille verte, yeux bruns naturels, T-shirt jaune et pantalon marine, baskets blanches, rendu cinéma 3D hyperréaliste, pas une mangue ronde' },
+    pasteque: { label: '\ud83c\udf49 Pasteque', desc: 'une femme adulte de 27 ans au corps humanoïde élancé naturaliste, proportions adultes réalistes, peau vert clair texturée avec de discrètes rayures vert foncé, cheveux noirs avec une feuille de pastèque, yeux verts naturels, T-shirt vert et short blanc, baskets blanches, rendu cinéma 3D hyperréaliste, pas une pastèque ronde' },
+    avocat: { label: '\ud83e\udd51 Avocat', desc: 'un homme adulte de 29 ans au corps humanoïde élancé naturaliste, proportions adultes réalistes, peau vert amande texturée, cheveux bruns avec une feuille d’avocat, yeux bruns naturels, T-shirt crème et pantalon vert, baskets blanches, rendu cinéma 3D hyperréaliste, pas un avocat en forme de poire' },
     akira: { label: 'Akira — Salade2fruit', desc: 'un humanoïde adulte de 24 ans au corps musclé naturaliste, proportions humaines réalistes, peau dorée texturée, cheveux verts ébouriffés en pointes, yeux bruns naturels, sourcils épais, T-shirt blanc, pantalon noir ample, baskets blanches, chaîne en or, expression confiante et émotionnelle, rendu cinéma 3D hyperréaliste, pas une grosse tête cartoon' },
     darel: { label: 'Darel — ombres', desc: 'un homme adulte de 27 ans au corps musclé naturaliste, peau bronzée texturée, afro noir dense, veste sombre à capuche, pantalon noir et bottes, dagues rouges luminescentes, aura rouge, expression déterminée, rendu cinéma naturaliste' },
     lina: { label: 'Lina — archère', desc: 'une femme adulte de 26 ans au corps élancé naturaliste, peau claire texturée, queue-de-cheval noir, boucles d’oreilles dorées, hoodie noir, jean bleu et bottes, arc vert luminescent, aura verte, regard précis, rendu cinéma naturaliste' },
@@ -6606,14 +6610,14 @@
     thomas: { label: 'Thomas — chevalier', desc: 'un homme adulte de 32 ans au corps large et musclé naturaliste, peau claire texturée, cheveux bruns courts, armure sombre avec épaulières, grand sabre violet luminescent, aura violette, expression autoritaire, rendu cinéma naturaliste' },
     emilie: { label: 'Émilie — détective', desc: 'une femme adulte de 30 ans au corps élancé naturaliste, peau claire texturée, longs cheveux bruns, fedora noir, lunettes de détective, veste sombre, pistolet gris luminescent, aura bleu argenté, regard observateur, rendu cinéma naturaliste' },
     adrien: { label: 'Adrien — nécromancien', desc: 'un homme adulte de 35 ans au corps humanoïde naturaliste, peau claire texturée, cheveux noirs volumineux ébouriffés, lunettes fines, manteau violet sombre, grimoire et boule de feu orange, aura orange, expression intense, rendu cinéma naturaliste' },
-    citron: { label: '🍋 Citron', desc: 'une adolescente humanoïde de 16 ans au corps élancé, peau jaune citron texturée, cheveux verts avec une feuille de citron, lunettes de soleil noires, T-shirt blanc, short bleu, baskets blanches, sourire confiant, rendu 3D hyperréaliste de film d’animation, pas un fruit rond' },
-    garcon: { label: '\ud83e\udd32 Garcon 3D', desc: VIDEO_HERO }
+    citron: { label: '🍋 Citron', desc: 'une femme adulte de 25 ans au corps humanoïde élancé naturaliste, proportions adultes réalistes, peau jaune citron texturée, cheveux verts avec une feuille de citron, lunettes de soleil noires, T-shirt blanc, short bleu, baskets blanches, sourire confiant, rendu cinéma 3D hyperréaliste, pas un fruit rond' },
+    garcon: { label: 'Noah — 3D', desc: VIDEO_HERO }
   };
   /* Styles d art : Salade2fruit, 3D cinéma, manga anime japonais, 3D cartoon, case de BD colorée. */
   var VIDEO_ARTS = {
     salade2fruit: { label: '🍍 Salade2fruit', style: 'Rendu 3D hyperréaliste de film d’animation, personnages humanoïdes adultes aux proportions naturalistes, peau texturée, muscles réalistes, expressions émotionnelles, grande salle de danse avec verrières et tour Eiffel au coucher du soleil, lumière dorée cinématographique, parquet et danseurs en arrière-plan, cadrage vertical 9:16, qualité cinéma, pas de style cartoon à grosse tête.', sprite: 'Personnage humanoïde adulte ENTIER en pied, proportions naturalistes et musculaires, peau texturée, visage expressif et émotionnel, tenue cinéma cohérente, pose de danse ou d’action professionnelle, pieds visibles, de face, sans décor, sans autres personnages, sans texte, FOND VERT UNI type écran vert chroma key, rendu 3D hyperréaliste de film.' },
     manga: { label: '\ud83c\udfa8 Manga', style: 'Illustration anime manga japonaise de qualite cinema, style Ghibli et shonen moderne, traits nets et propres, couleurs lumineuses avec ombres marquees, grands yeux brillants avec reflets, arriere-plans peints tres detaills, lumiere de crepuscule cinematographique, cell shading, poses d’action en keyframes, lignes d’encre dynamiques et effets manga, image verticale TikTok.', sprite: 'Illustration anime manga japonaise haute qualite, traits nets, cell shading propre, grands yeux brillants avec gros reflets, cheveux detaills qui bougent, couleurs saturees, rendu studio d animation japonaise, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
-    anime3d: { label: '\ud83e\udd16 3D Cartoon', style: 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages cartoon à grosse tête, petit corps et très grands yeux expressifs brillants, couleurs vives, décor vibrant, éclairage volumétrique doux, grande profondeur de champ, image verticale TikTok.', sprite: 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage TRES mignon et adorable, grosse tete cartoon, TRES grands yeux expressifs brillants avec gros reflets dans les yeux, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
+    anime3d: { label: '🤖 3D Animé', style: 'Rendu 3D animé de qualité cinéma, style Pixar et DreamWorks, personnages humanoïdes adultes aux proportions naturalistes, visage expressif et yeux naturels, couleurs vives, décor vibrant, éclairage volumétrique doux, grande profondeur de champ, image verticale TikTok.', sprite: 'Rendu 3D anime de qualite cinema, style Pixar et DreamWorks, personnage humanoïde adulte ENTIER, proportions naturalistes, visage expressif et yeux naturels, sourcils epais expressifs, couleurs vives et saturees, rendu studio d animation moderne, ombrage doux et propre, personnage ENTIER en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' },
     hyper3d: { label: '🍍 3D Cinéma', style: 'Rendu 3D hyperréaliste de film d’animation recent, personnages humanoïdes aux proportions musclées et naturalistes, peau texturée, ombres douces, lumière cinématographique, arrière-plan cohérent avec le décor et profondeur de champ cinématographique, couleurs saturées, cadrage vertical 9:16, qualité cinéma, pas de style cartoon à grosse tête.', sprite: 'Rendu 3D hyperréaliste de film d’animation recent, personnage humanoïde ENTIER en pied bien centré, proportions musclées naturalistes, peau texturée, ombres douces, lumière de studio cinématographique, couleurs saturées, visage expressif, personnage ENTIER et pieds visibles, de face, sans décor, sans autres personnages, sans texte, FOND VERT UNI type écran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives.' },
     bd: { label: '\ud83d\udcd6 BD', style: 'Case de bande dessinee franco-belge coloree de haute qualite, encrage net, aplats de couleurs franches, trames subtiles, personnage expressif style ecole de Bruxelles, decor dessine a la main tres detaill, image verticale TikTok.', sprite: 'Case de bande dessinee franco-belge coloree, encrage net, aplats de couleurs franches, personnage expressif entier en pied bien centre, pieds bien visibles, de face, sans decor, sans autres personnages, sans texte, FOND VERT UNI type ecran vert chroma key, pose pleine de vie, poids du corps visible, mains expressives, lumiere uniforme.' }
   };
@@ -6846,10 +6850,10 @@
         width: 720,
         height: 1280,
         maxSide: p.scenes.length > 7 ? 768 : 960,
-        spacingMs: 2500,
+        spacingMs: 1500,
         model: 'turbo',
-        timeoutMs: 40000,
-        maxAttempts: 1,
+        timeoutMs: 20000,
+        maxAttempts: 2,
         rateRetries: 0
       }).then(function (res) {
         urls[i] = res.objectUrl || res.url;
@@ -7096,7 +7100,7 @@
     html += '</div><div class="video-kit-label">Légende</div><div class="video-caption">' + H.escapeHtml(p.caption || '') + '</div>';
     html += '<div class="video-kit-label">Hashtags</div><div class="video-tags">' + H.escapeHtml((p.hashtags || []).join(' ')) + '</div>';
     html += '<div class="video-kit-checklist">✅ Hook immédiat · ✓ Sous-titres karaoké · ✓ Appel à l’action · ✓ Hashtags pertinents · ✓ Export CapCut</div>';
-    html += '<div class="video-capcut-guide"><strong>CapCut en un téléchargement :</strong> vidéo + sous-titres SRT + couverture + kit de publication. Ouvre le guide inclus dans le ZIP.</div>';
+    html += '<div class="video-capcut-guide"><strong>Export CapCut direct :</strong> télécharge la vidéo MP4 ou WebM, puis importe-la dans CapCut. Les titres, la légende et les hashtags sont prêts ci-dessus.</div>';
     html += '<div class="video-kit-actions"><button class="chip" type="button" data-vact="copy">📋 Copier le kit</button><button class="chip" type="button" data-vact="copy-tags"># Copier les hashtags</button></div></div>';
     return html;
   }
@@ -7211,17 +7215,30 @@
     if (project && project.hero && typeof VS !== 'undefined' && VS && typeof VS.castForHero === 'function') return VS.castForHero(project.hero);
     return null;
   }
+  function videoInferGender(value) {
+    var text = String(value || '').toLowerCase();
+    if (/une femme|femme adulte|f[ée]minin/.test(text)) return 'feminin';
+    if (/un homme|homme adulte|masculin/.test(text)) return 'masculin';
+    return '';
+  }
+  function videoActorGender(item, actor, heroKey, speaker, project) {
+    if (item && item.gender && item.gender !== 'neutre') return item.gender;
+    if (actor && actor.gender && actor.gender !== 'neutre') return actor.gender;
+    if (heroKey && typeof VS !== 'undefined' && VS && typeof VS.genderForCharacter === 'function') {
+      var known = VS.genderForCharacter(heroKey);
+      if (known && known !== 'neutre') return known;
+    }
+    var description = (item && (item.character || item.description)) || (actor && actor.character) || (speaker === 'hero' && project && project.character);
+    return videoInferGender(description);
+  }
   function videoLineGender(line, speaker, project) {
-    if (line && line.gender) return line.gender;
     var cast = videoCastForProfile(project);
     var actor = cast && cast[speaker === 'companion' ? 1 : 0];
     if (line && line.name && cast) {
       for (var i = 0; i < cast.length; i++) if (cast[i] && cast[i].name === line.name) actor = cast[i];
     }
-    if (actor && actor.gender) return actor.gender;
     var key = (line && (line.hero || line.characterKey)) || (actor && actor.hero) || (speaker === 'hero' && project && project.hero);
-    if (key && typeof VS !== 'undefined' && VS && typeof VS.genderForCharacter === 'function') return VS.genderForCharacter(key);
-    return '';
+    return videoActorGender(line, actor, key, speaker, project);
   }
   function videoSpeakerProfile(speaker, line, project) {
     var base = videoVoiceProfile();
@@ -7267,12 +7284,12 @@
         for (var c = 0; c < cast.length; c++) if (cast[c] && cast[c].name === item.name) actor = cast[c];
       }
       var heroKey = item.hero || item.characterKey || (actor && actor.hero) || (speaker === 'hero' && project && project.hero) || '';
-      var gender = item.gender || (actor && actor.gender) || (heroKey && typeof VS !== 'undefined' && VS && typeof VS.genderForCharacter === 'function' ? VS.genderForCharacter(heroKey) : '');
+      var gender = videoActorGender(item, actor, heroKey, speaker, project);
       out.push({ speaker: speaker, name: item.name || (actor && actor.name) || (speaker === 'companion' ? 'Compagnon' : 'Héros'), text: text, delivery: item.delivery || (s && s.delivery) || null, hero: heroKey, gender: gender });
     }
     if (!out.length && s && s.say) {
       var heroActor = cast && cast[0];
-      out.push({ speaker: 'hero', name: (heroActor && heroActor.name) || 'Héros', text: String(s.say), delivery: (s && s.delivery) || null, hero: (heroActor && heroActor.hero) || (project && project.hero) || '', gender: (heroActor && heroActor.gender) || '' });
+      out.push({ speaker: 'hero', name: (heroActor && heroActor.name) || 'Héros', text: String(s.say), delivery: (s && s.delivery) || null, hero: (heroActor && heroActor.hero) || (project && project.hero) || '', gender: videoActorGender({}, heroActor, (heroActor && heroActor.hero) || (project && project.hero), 'hero', project) });
     }
     return out;
   }
@@ -8034,7 +8051,7 @@
         generateVideoImages(p.id, true);
       }
       if (p.art === 'salade2fruit' && typeof V.spritesReady === 'function') {
-        var spriteDeadline = Date.now() + 15000;
+        var spriteDeadline = Date.now() + 4000;
         await videoExportAudioTask(function () {
           return new Promise(function (resolve) {
             function checkSprites() {
@@ -8054,7 +8071,8 @@
         }, preparationDeadline);
       }
       if (p.art === 'salade2fruit' && (typeof V.spritesReady !== 'function' || !V.spritesReady(false) || !V.spritesReady(true))) {
-        throw new Error('sprites-not-ready');
+        if (status) status.textContent = '🎭 Export avec le rendu natif des personnages…';
+        toast('🎭 Sprites IA indisponibles — export avec le rendu natif.');
       }
       var audioTrack = null;
       var srcNode = null;
@@ -8063,7 +8081,8 @@
       var ACx = window.AudioContext || window.webkitAudioContext;
       var dest = null;
       var acx = null;
-      var audioDeadline = Date.now() + 2200;
+      var audioDeadline = Date.now() + 5000;
+      var audioBudgetDeadline = Date.now() + 20000;
       if (typeof ACx === 'function') {
         try {
           acx = new ACx();
@@ -8096,6 +8115,7 @@
               narrSceneNodes.push({ node: node, at: at });
             }
             for (var narrIdx = 0; narrIdx < p.scenes.length; narrIdx++) {
+              audioDeadline = Math.min(Date.now() + 5000, audioBudgetDeadline);
               try {
                 var sceneStartMs = typeof V.sceneStart === 'function' ? V.sceneStart(p, narrIdx) : narrIdx * V.SCENE_MS;
                 var dialogueLines = videoDialogueLines(p.scenes[narrIdx], p);
@@ -8457,8 +8477,14 @@
         if (act === 'open') { openVideoViewer(id); }
         else if (act === 'del') { deleteVideo(id); }
         else if (act === 'play') { playVideoProject(); }
-        else if (act === 'export') { exportVideoProject().catch(handleVideoExportFailure); }
-        else if (act === 'export-capcut') { exportCapcutProject().catch(handleVideoExportFailure); }
+        else if (act === 'export') {
+          if (id && (!videoViewer.project || videoViewer.project.id !== id)) openVideoViewer(id);
+          exportVideoProject().catch(handleVideoExportFailure);
+        }
+        else if (act === 'export-capcut') {
+          if (id && (!videoViewer.project || videoViewer.project.id !== id)) openVideoViewer(id);
+          exportCapcutProject().catch(handleVideoExportFailure);
+        }
         else if (act === 'remix-salade') { remixVideoSalade(id); }
         else if (act === 'next-part') { continueVideoSeries(id); }
         else if (act === 'use-title') { useVideoTitle(parseInt(btn.getAttribute('data-title-index'), 10)); }

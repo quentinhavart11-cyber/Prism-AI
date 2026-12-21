@@ -1126,9 +1126,9 @@ function sceneEmotion(s) {
   function drawFruitCharacter(ctx, si, inScene, s, o) {
     var S = o.S;
     var th = o.th;
-    var headR = S * 0.26;
+    var headR = S * 0.18;
     var headY = -S * 1.00;
-    var bx = 0, by = -S * 0.48, brx = S * 0.20, bry = S * 0.30;
+    var bx = 0, by = -S * 0.48, brx = S * 0.16, bry = S * 0.32;
     ctx.save();
     ctx.translate(o.cx, o.feetY);
     ctx.rotate(o.lean);
@@ -1139,8 +1139,8 @@ function sceneEmotion(s) {
     var pantsColor = o.hero === 'fraise' ? '#b32e33' : (o.hero === 'mangue' ? '#22344f' : (o.hero === 'pasteque' ? '#f5f5f2' : (o.hero === 'avocat' ? '#4c7326' : '#2f6f9f')));
     ctx.fillStyle = pantsColor;
     var legSwing = o.act === 'courir' ? Math.sin(inScene / 90) * S * 0.06 : 0;
-    ell(ctx, -S * 0.10 + legSwing, -S * 0.14, S * 0.075, S * 0.20); ctx.fill();
-    ell(ctx, S * 0.10 - legSwing, -S * 0.14, S * 0.075, S * 0.20); ctx.fill();
+    ell(ctx, -S * 0.10 + legSwing, -S * 0.18, S * 0.075, S * 0.25); ctx.fill();
+    ell(ctx, S * 0.10 - legSwing, -S * 0.18, S * 0.075, S * 0.25); ctx.fill();
     ctx.fillStyle = '#f5f5f2';
     ell(ctx, -S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
     ell(ctx, S * 0.11, -S * 0.005, S * 0.10, S * 0.045); ctx.fill();
@@ -1403,7 +1403,7 @@ function sceneEmotion(s) {
     var emph = speaking && strong && wPos < 0.4 ? (1 - wPos / 0.4) : 0;
     var jump = emph * S * 0.05;
     var feetY = (options.feetY == null ? HEIGHT * 0.70 : options.feetY) + bob - jump;
-    var headR = fruitColors(actorKey) ? S * 0.34 : (shadow ? S * 0.14 : S * 0.17);
+    var headR = fruitColors(actorKey) ? S * 0.18 : (shadow ? S * 0.14 : S * 0.17);
     var headY = shadow ? -S * 0.94 : -S * 0.98;
     var blink = ((inScene + (options.blinkOffset || 0)) % 3200) < 130;
     var mouth = speaking ? (wPos < 0.85 ? 0.25 + 0.75 * Math.abs(Math.sin(inScene / 95 + wIdx)) : 0.12) : 0.08;
