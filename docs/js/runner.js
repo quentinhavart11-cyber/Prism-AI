@@ -68,21 +68,27 @@
   function runInNode(code, timeoutMs) {
     var vm = require('vm');
     var logs = [];
-    var sandbox = {
-      console: {
-        log: function () {
-          var parts = [];
-          for (var i = 0; i < arguments.length; i++) parts.push(String(arguments[i]));
-          logs.push(parts.join(' '));
-        },
-      },
-    };
+    var context = null;
     try {
+      var sandbox = Object.create(null);
+      context = vm.createContext(sandbox, { codeGeneration: { strings: false, wasm: false } });
+      new vm.Script([
+        'var logs = [];',
+        'var console = { log: function () {',
+        '  var parts = [];',
+        '  for (var i = 0; i < arguments.length; i++) parts.push(String(arguments[i]));',
+        '  logs.push(parts.join(" "));',
+        '} };'
+      ].join('\n')).runInContext(context);
       var wrapper = '(function(){ ' + code +
         '\n;return (typeof result !== "undefined") ? result : undefined; })()';
-      var value = new vm.Script(wrapper).runInNewContext(sandbox, { timeout: timeoutMs });
+      var value = new vm.Script(wrapper).runInContext(context, { timeout: timeoutMs });
+      logs = JSON.parse(JSON.stringify(vm.runInContext('logs', context)));
       return { ok: true, result: value, logs: logs };
     } catch (error) {
+      if (context) {
+        try { logs = JSON.parse(JSON.stringify(vm.runInContext('logs', context))); } catch (eLogs) {}
+      }
       var message = String((error && error.message) || error);
       if (/timed out/i.test(message)) message = 'Délai dépassé (' + timeoutMs + ' ms) — boucle infinie probable.';
       return { ok: false, error: message, logs: logs };

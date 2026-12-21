@@ -34,10 +34,57 @@
     return cleanText(value).replace(/\*/g, '');
   }
 
+  function sceneList(project) {
+    return project && Array.isArray(project.scenes) ? project.scenes : [];
+  }
+
+  function requestedDuration(project) {
+    var seconds = Number(project && project.seconds);
+    return isFinite(seconds) && seconds > 0 ? Math.max(0, Math.round(seconds * 1000)) : 0;
+  }
+
+  function distributeDuration(total, count) {
+    total = Math.max(0, Math.round(Number(total) || 0));
+    count = Math.max(0, Math.floor(Number(count) || 0));
+    if (!count) return [];
+    if (count === 1) return [total];
+    if (total < count * 2400) {
+      var shortBase = Math.floor(total / count);
+      var shortRemainder = total % count;
+      var shortDurations = [];
+      for (var s = 0; s < count; s++) shortDurations.push(shortBase + (s < shortRemainder ? 1 : 0));
+      return shortDurations;
+    }
+    var hook = Math.max(2400, Math.min(3600, Math.round(total * 0.18)));
+    var remaining = total - hook;
+    var base = Math.floor(remaining / (count - 1));
+    var durations = [hook];
+    for (var i = 1; i < count; i++) durations.push(i === count - 1 ? remaining - base * (count - 2) : base);
+    return durations;
+  }
+
+  function normalizeSceneDurations(project) {
+    var scenes = sceneList(project);
+    var source = project && (project.sceneDurations || project.durations);
+    var matches = Array.isArray(source) && source.length === scenes.length;
+    var requested = requestedDuration(project);
+    var durations = [];
+    var sum = 0;
+    var valid = matches;
+    for (var i = 0; i < scenes.length; i++) {
+      var value = matches ? Number(source[i]) : 0;
+      if (!isFinite(value) || value < 1000) valid = false;
+      durations.push(isFinite(value) && value > 0 ? Math.round(value) : 0);
+      sum += isFinite(value) && value > 0 ? Math.round(value) : 0;
+    }
+    if (requested && (!valid || sum !== requested)) return distributeDuration(requested, scenes.length);
+    return durations.map(function (value) { return value >= 1000 ? value : DEFAULT_SCENE_MS; });
+  }
+
   function sceneDuration(project, index) {
-    var durations = project && (project.sceneDurations || project.durations);
-    var value = durations ? Number(durations[index]) : 0;
-    return isFinite(value) && value >= 1000 ? value : DEFAULT_SCENE_MS;
+    var value = Number(normalizeSceneDurations(project)[index]);
+    var requested = requestedDuration(project);
+    return isFinite(value) && (value >= 1000 || (requested && value >= 0)) ? value : DEFAULT_SCENE_MS;
   }
 
   function dialogueWeight(line, scene) {
@@ -171,6 +218,7 @@
 
   var api = {
     DEFAULT_SCENE_MS: DEFAULT_SCENE_MS,
+    normalizeSceneDurations: normalizeSceneDurations,
     withTimeout: withTimeout,
     dialogueWeight: dialogueWeight,
     subtitleCues: subtitleCues,

@@ -103,6 +103,21 @@
   ];
 
   var memoryStore = {};
+  var memoryOverrides = {};
+
+  function hasOwn(object, key) {
+    return Object.prototype.hasOwnProperty.call(object, key);
+  }
+
+  function clearMemory(key) {
+    delete memoryStore[key];
+    delete memoryOverrides[key];
+  }
+
+  function setMemory(key, value) {
+    memoryStore[key] = value;
+    memoryOverrides[key] = value;
+  }
 
   function hasLocalStorage() {
     try {
@@ -113,26 +128,29 @@
   }
 
   function storageGet(key) {
+    if (hasOwn(memoryOverrides, key)) return memoryOverrides[key];
     if (hasLocalStorage()) {
       try {
-        return global.localStorage.getItem(key);
+        var value = global.localStorage.getItem(key);
+        if (value !== null) return value;
       } catch (e) {
         /* repli mémoire */
       }
     }
-    return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+    return hasOwn(memoryStore, key) ? memoryStore[key] : null;
   }
 
   function storageSet(key, value) {
     if (hasLocalStorage()) {
       try {
         global.localStorage.setItem(key, value);
+        clearMemory(key);
         return true;
       } catch (e) {
         /* repli mémoire */
       }
     }
-    memoryStore[key] = value;
+    setMemory(key, value);
     return true;
   }
 
@@ -140,12 +158,13 @@
     if (hasLocalStorage()) {
       try {
         global.localStorage.setItem(key, value);
+        clearMemory(key);
         return true;
       } catch (e) {
         return false;
       }
     }
-    memoryStore[key] = value;
+    setMemory(key, value);
     return true;
   }
 
@@ -244,12 +263,14 @@
     if (hasLocalStorage()) {
       try {
         global.localStorage.removeItem(key);
+        clearMemory(key);
         return;
       } catch (e) {
         /* repli mémoire */
       }
     }
     delete memoryStore[key];
+    memoryOverrides[key] = null;
   }
 
   function readJson(key, fallback) {
@@ -266,7 +287,10 @@
   function loadSettings() {
     var stored = readJson(KEYS.settings, {});
     var merged = Object.assign({}, DEFAULT_SETTINGS, stored);
-    merged.temperature = Math.min(1, Math.max(0, Number(merged.temperature) || 0));
+    var temperature = Number(merged.temperature);
+    merged.temperature = isFinite(temperature) && merged.temperature !== null && merged.temperature !== ''
+      ? Math.min(1, Math.max(0, temperature))
+      : DEFAULT_SETTINGS.temperature;
     if (!merged.apiKey) merged.apiKey = '';
     if (!merged.migratedFreeEngine) {
       if (merged.engine === 'local') merged.engine = 'free';
@@ -304,6 +328,7 @@
         return true;
       }
     }
+    if (storageSet(KEYS.conversations, JSON.stringify(safe))) return true;
     notifyStorageFull();
     return false;
   }
@@ -491,6 +516,7 @@
     var trimmed = safe.slice(-30);
     if (trimmed.length < safe.length && rawSet(key, serializeMessages(trimmed))) return true;
     if (rawSet(key, serializeMessages(stripImagesFromMessages(trimmed, 3)))) return true;
+    if (storageSet(key, serializeMessages(safe))) return true;
     notifyStorageFull();
     return false;
   }

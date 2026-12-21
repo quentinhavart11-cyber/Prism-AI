@@ -17,10 +17,13 @@
   var blockedUntil = 0;
 
   function capSize(opts) {
-    var MAX_SIDE = Number(opts && opts.maxSide) || 768;
-    var w = Number(opts && opts.width) || 768;
-    var h = Number(opts && opts.height) || 768;
-    var scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+    var maxSide = Number(opts && opts.maxSide);
+    var w = Number(opts && opts.width);
+    var h = Number(opts && opts.height);
+    if (!isFinite(maxSide) || maxSide <= 0) maxSide = 768;
+    if (!isFinite(w) || w <= 0) w = 768;
+    if (!isFinite(h) || h <= 0) h = 768;
+    var scale = Math.min(1, maxSide / Math.max(w, h));
     return { width: Math.max(256, Math.round(w * scale)), height: Math.max(256, Math.round(h * scale)) };
   }
 
