@@ -10,6 +10,15 @@
     return POLLINATIONS_VOICES.indexOf(value) !== -1 ? value : 'nova';
   }
 
+  function voiceForCharacter(gender, role) {
+    var value = String(gender || '').toLowerCase();
+    var feminine = value.indexOf('fem') === 0 || value === 'female' || value === 'woman';
+    var masculine = value.indexOf('masc') === 0 || value === 'male' || value === 'man';
+    if (feminine) return role === 'companion' ? 'shimmer' : 'nova';
+    if (masculine) return role === 'companion' ? 'echo' : 'onyx';
+    return role === 'companion' ? 'nova' : 'fable';
+  }
+
   function numberInRange(value, fallback, min, max) {
     var number = Number(value);
     if (!isFinite(number)) number = fallback;
@@ -157,6 +166,7 @@
     DIRECT_GOOGLE_ENDPOINT: DIRECT_GOOGLE_ENDPOINT,
     POLLINATIONS_ENDPOINT: POLLINATIONS_ENDPOINT,
     POLLINATIONS_VOICES: POLLINATIONS_VOICES,
+    voiceForCharacter: voiceForCharacter,
     buildGoogleUrl: buildGoogleUrl,
     buildDirectGoogleUrl: buildDirectGoogleUrl,
     buildPollinationsAudioUrl: buildPollinationsAudioUrl,

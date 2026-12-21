@@ -7206,35 +7206,79 @@
     hero: { ai: 'onyx', instruction: 'voix masculine française dynamique et captivante', googleSpeed: 1.02, googlePitch: 1.03, rate: 1.02, pitch: 1.04, volume: 1 },
     companion: { ai: 'nova', instruction: 'voix française douce, naturelle et émotionnelle', googleSpeed: 0.98, googlePitch: 0.96, rate: 0.96, pitch: 0.96, volume: 0.96 }
   };
-  function videoSpeakerProfile(speaker) {
+  function videoCastForProfile(project) {
+    if (project && Array.isArray(project.cast) && project.cast.length >= 2) return project.cast;
+    if (project && project.hero && typeof VS !== 'undefined' && VS && typeof VS.castForHero === 'function') return VS.castForHero(project.hero);
+    return null;
+  }
+  function videoLineGender(line, speaker, project) {
+    if (line && line.gender) return line.gender;
+    var cast = videoCastForProfile(project);
+    var actor = cast && cast[speaker === 'companion' ? 1 : 0];
+    if (line && line.name && cast) {
+      for (var i = 0; i < cast.length; i++) if (cast[i] && cast[i].name === line.name) actor = cast[i];
+    }
+    if (actor && actor.gender) return actor.gender;
+    var key = (line && (line.hero || line.characterKey)) || (actor && actor.hero) || (speaker === 'hero' && project && project.hero);
+    if (key && typeof VS !== 'undefined' && VS && typeof VS.genderForCharacter === 'function') return VS.genderForCharacter(key);
+    return '';
+  }
+  function videoSpeakerProfile(speaker, line, project) {
     var base = videoVoiceProfile();
+    var gender = videoLineGender(line, speaker, project) || (speaker === 'companion' ? 'feminin' : 'masculin');
+    var feminine = String(gender).toLowerCase().indexOf('fem') === 0 || gender === 'female' || gender === 'woman';
     var preset = VIDEO_SPEAKER_PROFILES[speaker] || VIDEO_SPEAKER_PROFILES.hero;
+    var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
+    var ai = voiceApi && typeof voiceApi.voiceForCharacter === 'function'
+      ? voiceApi.voiceForCharacter(gender, speaker)
+      : (gender === 'neutre' ? preset.ai : (feminine ? (speaker === 'companion' ? 'shimmer' : 'nova') : (speaker === 'companion' ? 'echo' : 'onyx')));
     return {
-      ai: speaker === 'companion' ? 'nova' : base.ai,
-      instruction: speaker === 'companion' ? preset.instruction : (base.instruction || preset.instruction || ''),
-      googleSpeed: (base.googleSpeed || 1.04) + preset.googleSpeed - 1.04,
-      googlePitch: (base.googlePitch || 0.96) + preset.googlePitch - 1.0,
-      rate: (base.rate || 1) + preset.rate - 1,
-      pitch: (base.pitch || 1) + preset.pitch - 1,
-      volume: base.volume
+      ai: ai,
+      instruction: (feminine ? 'voix féminine' : 'voix masculine') + ' française naturelle, expressive et adaptée au personnage',
+      googleSpeed: (base.googleSpeed || 1) + (speaker === 'companion' ? -0.02 : 0),
+      googlePitch: (base.googlePitch || 1) + (feminine ? 0.02 : -0.02) + (speaker === 'companion' ? 0.01 : 0),
+      rate: (base.rate || 1) + (speaker === 'companion' ? -0.01 : 0),
+      pitch: (base.pitch || 1) + (feminine ? 0.02 : -0.02),
+      volume: base.volume || 1
     };
   }
-  function videoDialogueLines(s) {
+  function videoNarrationProfile(project) {
+    var base = videoVoiceProfile();
+    var gender = videoLineGender({ hero: project && project.hero }, 'hero', project);
+    if (!gender || gender === 'neutre') return base;
+    var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
+    var feminine = String(gender).toLowerCase().indexOf('fem') === 0 || gender === 'female' || gender === 'woman';
+    return Object.assign({}, base, {
+      ai: voiceApi && typeof voiceApi.voiceForCharacter === 'function' ? voiceApi.voiceForCharacter(gender, 'hero') : (feminine ? 'nova' : 'onyx'),
+      instruction: (feminine ? 'voix féminine' : 'voix masculine') + ' française naturelle et expressive'
+    });
+  }
+  function videoDialogueLines(s, project) {
     var source = s && Array.isArray(s.dialogue) ? s.dialogue : [];
+    var cast = videoCastForProfile(project);
     var out = [];
     for (var i = 0; i < source.length && out.length < 3; i++) {
       var item = typeof source[i] === 'string' ? { text: source[i] } : (source[i] || {});
       var text = String(item.text || item.say || item.line || '').trim();
       if (!text) continue;
       var speaker = item.speaker === 'companion' || item.speaker === 'second' ? 'companion' : 'hero';
-      out.push({ speaker: speaker, name: item.name || (speaker === 'companion' ? 'Compagnon' : 'Héros'), text: text, delivery: item.delivery || (s && s.delivery) || null });
+      var actor = cast && cast[speaker === 'companion' ? 1 : 0];
+      if (item.name && cast) {
+        for (var c = 0; c < cast.length; c++) if (cast[c] && cast[c].name === item.name) actor = cast[c];
+      }
+      var heroKey = item.hero || item.characterKey || (actor && actor.hero) || (speaker === 'hero' && project && project.hero) || '';
+      var gender = item.gender || (actor && actor.gender) || (heroKey && typeof VS !== 'undefined' && VS && typeof VS.genderForCharacter === 'function' ? VS.genderForCharacter(heroKey) : '');
+      out.push({ speaker: speaker, name: item.name || (actor && actor.name) || (speaker === 'companion' ? 'Compagnon' : 'Héros'), text: text, delivery: item.delivery || (s && s.delivery) || null, hero: heroKey, gender: gender });
     }
-    if (!out.length && s && s.say) out.push({ speaker: 'hero', name: 'Héros', text: String(s.say), delivery: (s && s.delivery) || null });
+    if (!out.length && s && s.say) {
+      var heroActor = cast && cast[0];
+      out.push({ speaker: 'hero', name: (heroActor && heroActor.name) || 'Héros', text: String(s.say), delivery: (s && s.delivery) || null, hero: (heroActor && heroActor.hero) || (project && project.hero) || '', gender: (heroActor && heroActor.gender) || '' });
+    }
     return out;
   }
   function projectHasDialogue(p) {
     if (!p || !Array.isArray(p.scenes)) return false;
-    for (var i = 0; i < p.scenes.length; i++) if (videoDialogueLines(p.scenes[i]).length > 1) return true;
+    for (var i = 0; i < p.scenes.length; i++) if (videoDialogueLines(p.scenes[i], p).length > 1) return true;
     return false;
   }
   function videoSceneProsody(s) {
@@ -7293,20 +7337,31 @@
     if (v && v.localService) score -= 2; else score += 2;
     return score;
   }
-  function pickVideoVoice() {
+  function videoVoiceGenderScore(v, gender) {
+    if (!gender) return 0;
+    var value = String((v && (v.gender || v.name)) || '').toLowerCase();
+    var feminine = value.indexOf('fem') !== -1 || value.indexOf('female') !== -1 || /denise|audrey|amelie|amélie|hortense|marie|charline|eloise|élodie|vivienne|camille|sophie|laure|claire|stephanie|nora|nova|shimmer/.test(value);
+    var masculine = value.indexOf('masc') !== -1 || (value.indexOf('male') !== -1 && value.indexOf('female') === -1) || /paul|henri|thomas|jerome|jérôme|remy|rémy|david|marc|antoine|pierre|louis|onyx|echo|fable/.test(value);
+    if (String(gender).toLowerCase().indexOf('fem') === 0 || gender === 'female' || gender === 'woman') return feminine ? 12 : 0;
+    if (String(gender).toLowerCase().indexOf('masc') === 0 || gender === 'male' || gender === 'man') return masculine ? 12 : 0;
+    return 0;
+  }
+  function pickVideoVoice(gender) {
     var savedName = '';
     try { savedName = localStorage.getItem('prism-video-voice') || ''; } catch (eLs) {}
     var vs = [];
     try { vs = speechSynthesis.getVoices() || []; } catch (eGv) {}
     if (savedName) {
-      for (var s = 0; s < vs.length; s++) { if (vs[s] && vs[s].name === savedName) return vs[s]; }
+      for (var s = 0; s < vs.length; s++) {
+        if (vs[s] && vs[s].name === savedName && (!gender || videoVoiceGenderScore(vs[s], gender) > 0)) return vs[s];
+      }
     }
     var best = null;
     var bestScore = -1;
     for (var k = 0; k < vs.length; k++) {
       var v = vs[k];
       if (!v || !v.lang || String(v.lang).slice(0, 2) !== 'fr') continue;
-      var sc = scoreVideoVoice(v);
+      var sc = scoreVideoVoice(v) + videoVoiceGenderScore(v, gender);
       if (sc > bestScore) { best = v; bestScore = sc; }
     }
     if (best) return best;
@@ -7326,13 +7381,12 @@
       if (!v || !v.name) continue;
       if (v.lang && String(v.lang).slice(0, 2) === 'fr') fr.push(v); else other.push(v);
     }
-    var html = '<option value="">Voix IA neuronales (recommandée)</option>';
+    var html = '<option value="">Voix IA automatiques selon le personnage (recommandée)</option>';
     for (var f = 0; f < fr.length; f++) html += '<option value="' + fr[f].name.replace(/"/g, '') + '">' + fr[f].name + ' \u2605</option>';
     if (!fr.length) { for (var o = 0; o < other.length; o++) html += '<option value="' + other[o].name.replace(/"/g, '') + '">' + other[o].name + '</option>'; }
     sel.innerHTML = html;
     var savedName2 = '';
     try { savedName2 = localStorage.getItem('prism-video-voice') || ''; } catch (eLs2) {}
-    if (!savedName2) { var bv = pickVideoVoice(); if (bv) savedName2 = bv.name; }
     if (savedName2) {
       for (var s2 = 0; s2 < sel.options.length; s2++) { if (sel.options[s2].value === savedName2) { sel.selectedIndex = s2; break; } }
     }
@@ -7349,8 +7403,10 @@
       videoViewer.voiceToken = token;
       if (videoViewer.voiceTimer) { clearTimeout(videoViewer.voiceTimer); videoViewer.voiceTimer = null; }
       try { speechSynthesis.cancel(); } catch (eCancelLines) {}
-      var v = pickVideoVoice();
-      var profile = videoVoiceProfile();
+      var narrationProject = videoViewer.project;
+      var narrationGender = videoLineGender({ hero: narrationProject && narrationProject.hero }, 'hero', narrationProject);
+      var v = pickVideoVoice(narrationGender);
+      var profile = videoNarrationProfile(narrationProject);
       var prosody = videoSceneProsody({ say: text });
       var basePitch = profile.pitch + prosody.pitch;
       var chunks = String(text).match(/[^.!?\u2026]+[.!?\u2026]*/g) || [String(text)];
@@ -7399,7 +7455,7 @@
       restoreButton();
       return;
     }
-    var profile = videoVoiceProfile();
+    var profile = videoNarrationProfile(videoViewer.project);
     try {
       if (videoViewer.sceneAudio) videoViewer.sceneAudio.pause();
       var source = videoVoiceAudioSource(voiceApi, text, profile, {});
@@ -7464,7 +7520,7 @@
     }
     if (typeof Audio !== 'function' || typeof fetch !== 'function') { systemFallback(); return; }
     fallbackTimer = setTimeout(systemFallback, 1800);
-    fetchAudioForText(s.say, 1200, videoSceneProsody(s)).then(function (blob) {
+    fetchAudioForText(s.say, 1200, videoSceneProsody(s), videoNarrationProfile(project)).then(function (blob) {
       if (nativeStarted || !isCurrentScene()) return;
       clearFallbackTimer();
       if (!blob) { systemFallback(); return; }
@@ -7491,7 +7547,7 @@
     var p = videoViewer.project;
     var s = p && p.scenes ? p.scenes[i] : null;
     if (!voiceApi || !s || !s.say || typeof Audio === 'undefined') return false;
-    var profile = videoVoiceProfile();
+    var profile = videoNarrationProfile(p);
     var prosody = videoSceneProsody(s);
     try {
       if (videoViewer.sceneAudio) videoViewer.sceneAudio.pause();
@@ -7530,10 +7586,10 @@
   }
   function speakDialogueLine(line, done, token) {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { done(); return; }
-    var profile = videoSpeakerProfile(line.speaker);
+    var profile = videoSpeakerProfile(line.speaker, line, videoViewer.project);
     var prosody = videoDialogueProsody(line);
     var utterance = new SpeechSynthesisUtterance(line.text);
-    var voice = pickVideoVoice();
+    var voice = pickVideoVoice(line.gender || videoLineGender(line, line.speaker, videoViewer.project));
     utterance.lang = 'fr-FR';
     utterance.rate = Math.max(0.75, Math.min(1.35, profile.rate + prosody.speed));
     utterance.pitch = Math.max(0.5, Math.min(1.5, profile.pitch + prosody.pitch));
@@ -7546,7 +7602,7 @@
   function playDialogueScene(i) {
     var p = videoViewer.project;
     var s = p && p.scenes ? p.scenes[i] : null;
-    var lines = videoDialogueLines(s);
+    var lines = videoDialogueLines(s, p);
     if (lines.length < 2 || !videoVoiceOn) return false;
     var V = videoApi();
     var sceneMs = V && typeof V.sceneDuration === 'function' ? V.sceneDuration(p, i) : 4200;
@@ -7562,7 +7618,7 @@
       var line = lines[index++];
       var lineDuration = timing && timing.durations ? timing.durations[index - 1] : sceneMs / lines.length;
       var lineStartedAt = Date.now();
-      var profile = videoSpeakerProfile(line.speaker);
+      var profile = videoSpeakerProfile(line.speaker, line, p);
       var lineProsody = videoDialogueProsody(line);
       var voiceApi = typeof PrismVideoVoice !== 'undefined' ? PrismVideoVoice : null;
       var completed = false;
@@ -7591,7 +7647,7 @@
         }
         if (!voiceApi || typeof Audio !== 'function' || typeof fetch !== 'function') { nativeFallback(); return; }
         fallbackTimer = setTimeout(nativeFallback, Math.max(1200, Math.min(4000, lineDuration * 0.7)));
-        fetchDialogueLineAudioBlob(line).then(function (blob) {
+        fetchDialogueLineAudioBlob(line, p).then(function (blob) {
           if (completed || token !== videoViewer.dialogueToken || !videoViewer.playing || nativeStarted) return;
           clearFallbackTimer();
           if (!blob) { nativeFallback(); return; }
@@ -7629,7 +7685,7 @@
       var p = videoViewer.project;
       var s = p && p.scenes ? p.scenes[i] : null;
       if (!s) return;
-      if (videoDialogueLines(s).length > 1 && playDialogueScene(i)) return;
+      if (videoDialogueLines(s, p).length > 1 && playDialogueScene(i)) return;
       if (!s.say) return;
       if (playGoogleSceneAudio(i)) return;
       if (playSceneAudio(i)) return;
@@ -7698,14 +7754,14 @@
     }
     return null;
   }
-  async function fetchNarrationBlob(p) { return fetchAudioForText(narrationText(p)); }
+  async function fetchNarrationBlob(p) { return fetchAudioForText(narrationText(p), 2000, {}, videoNarrationProfile(p)); }
   async function fetchSceneAudioBlob(p, i) {
     var s = (p && p.scenes && p.scenes[i]) ? p.scenes[i] : null;
-    return fetchAudioForText(s && s.say ? s.say : '', 1200, videoSceneProsody(s));
+    return fetchAudioForText(s && s.say ? s.say : '', 1200, videoSceneProsody(s), videoNarrationProfile(p));
   }
-  async function fetchDialogueLineAudioBlob(line) {
+  async function fetchDialogueLineAudioBlob(line, project) {
     if (!line || !line.text) return null;
-    return fetchAudioForText(line.text, 1200, videoDialogueProsody(line), videoSpeakerProfile(line.speaker));
+    return fetchAudioForText(line.text, 1200, videoDialogueProsody(line), videoSpeakerProfile(line.speaker, line, project || videoViewer.project));
   }
   /* Voix PAR SCENE : chaque phrase est prechargee et jouee au bon moment, parfaitement synchro. */
   var sceneAudioCache = {};
@@ -8042,10 +8098,10 @@
             for (var narrIdx = 0; narrIdx < p.scenes.length; narrIdx++) {
               try {
                 var sceneStartMs = typeof V.sceneStart === 'function' ? V.sceneStart(p, narrIdx) : narrIdx * V.SCENE_MS;
-                var dialogueLines = videoDialogueLines(p.scenes[narrIdx]);
+                var dialogueLines = videoDialogueLines(p.scenes[narrIdx], p);
                 if (dialogueLines.length > 1) {
                   var lineBlobs = await videoExportAudioTask(function () {
-                    return Promise.all(dialogueLines.map(function (line) { return fetchDialogueLineAudioBlob(line); }));
+                    return Promise.all(dialogueLines.map(function (line) { return fetchDialogueLineAudioBlob(line, p); }));
                   }, audioDeadline) || [];
                   var sceneDurationMs = typeof V.sceneDuration === 'function' ? V.sceneDuration(p, narrIdx) : V.SCENE_MS;
                   var dialogueTiming = typeof V.dialogueTiming === 'function' ? V.dialogueTiming(p, p.scenes[narrIdx], 0, sceneDurationMs) : null;

@@ -36,14 +36,24 @@
     adrien: { name: 'Adrien', key: 'adrien' }
   };
   var SHADOW_ORDER = ['darel', 'lina', 'romane', 'thomas', 'emilie', 'adrien'];
+  var HERO_GENDERS = {
+    akira: 'masculin', citron: 'feminin', fraise: 'feminin', mangue: 'masculin',
+    pasteque: 'feminin', avocat: 'masculin', heros: 'masculin', heroine: 'feminin',
+    garcon: 'masculin', darel: 'masculin', lina: 'feminin', romane: 'feminin',
+    thomas: 'masculin', emilie: 'feminin', adrien: 'masculin'
+  };
+
+  function genderForCharacter(key) {
+    return HERO_GENDERS[String(key || '').toLowerCase()] || 'neutre';
+  }
 
   function castForHero(key) {
     var primary = HERO_CAST[key] || HERO_CAST.akira;
     var shadowIndex = SHADOW_ORDER.indexOf(key);
     var secondary = shadowIndex !== -1 ? HERO_CAST[SHADOW_ORDER[(shadowIndex + 1) % SHADOW_ORDER.length]] : (key === 'heros' || key === 'garcon' || key === 'akira' ? HERO_CAST.heroine : HERO_CAST.heros);
     return [
-      { speaker: 'hero', name: primary.name, hero: primary.key },
-      { speaker: 'companion', name: secondary.name, hero: secondary.key }
+      { speaker: 'hero', name: primary.name, hero: primary.key, gender: genderForCharacter(primary.key) },
+      { speaker: 'companion', name: secondary.name, hero: secondary.key, gender: genderForCharacter(secondary.key) }
     ];
   }
 
@@ -62,7 +72,7 @@
       if (!text) continue;
       var speaker = item.speaker === 'companion' || item.speaker === 'second' || item.name === cast[1].name ? 'companion' : 'hero';
       var actor = speaker === 'companion' ? cast[1] : cast[0];
-      var normalized = { speaker: speaker, name: actor.name, text: text };
+      var normalized = { speaker: speaker, name: actor.name, text: text, hero: actor.key, gender: actor.gender || genderForCharacter(actor.key) };
       if (item.delivery) normalized.delivery = item.delivery;
       out.push(normalized);
     }
@@ -158,8 +168,8 @@
       else heroText = line.text;
     }
     return [
-      { speaker: 'hero', name: cast[0].name, text: heroText },
-      { speaker: 'companion', name: cast[1].name, text: companionText }
+      { speaker: 'hero', name: cast[0].name, text: heroText, hero: cast[0].key, gender: cast[0].gender || genderForCharacter(cast[0].key) },
+      { speaker: 'companion', name: cast[1].name, text: companionText, hero: cast[1].key, gender: cast[1].gender || genderForCharacter(cast[1].key) }
     ];
   }
 
@@ -290,21 +300,128 @@
   }
 
   var CAUSAL_ARC = [
-    { beat: 'hook', text: '{subjectShort} : *mensonge* ?', say: '{hero} a trouvé la vérité sur « {subject} »… mais {companion} veut le faire taire.', action: 'découvre une preuve qui change tout', emotion: 'choqué', hero: 'La vérité…', companion: 'Ne dis rien !' },
-    { beat: 'setup', text: 'Objectif : *prouver*', say: '{hero} doit prouver sa théorie avant que {companion} ne révèle le secret.', action: 'formule une hypothèse risquée', emotion: 'déterminé', hero: 'Je dois trouver la preuve.', companion: 'Et si tu te trompes ?' },
-    { beat: 'indice', text: 'Un *mensonge* apparaît', say: 'Une preuve contredit {hero} et révèle que {companion} cachait quelque chose.', action: 'compare les preuves', emotion: 'surpris', hero: 'Cette preuve ne correspond pas !', companion: 'Je sais ce que tu cherches.' },
-    { beat: 'obstacle', text: 'Le *plan* échoue', say: '{plan} est bloqué : {hero} doit agir avant que la situation n’empire.', action: 'improvise sous pression', emotion: 'inquiet', hero: 'Le plan est impossible !', companion: 'Alors improvisons maintenant.' },
-    { beat: 'escalade', text: 'Le *temps* manque', say: '{hero} court après {evidence} pendant que {companion} bloque la sortie.', action: 'court après la preuve', emotion: 'déterminé', hero: 'Je cours après la preuve !', companion: 'Je bloque la sortie !' },
-    { beat: 'twist', text: 'La *trahison* est révélée', say: '{companion} connaissait le secret depuis le début et a manipulé {hero}.', action: 'révèle une trahison', emotion: 'choqué', hero: 'Tu m’as menti depuis le début ?', companion: 'Je protégeais le groupe.' },
-    { beat: 'choix', text: 'Vérité ou *silence* ?', say: '{hero} doit révéler {truth} ou protéger {companion}, mais chaque choix blesse quelqu’un.', action: 'choisit entre deux issues', emotion: 'hésitant', hero: 'Je ne peux pas me taire !', companion: 'Et si tu blesses quelqu’un ?' },
-    { beat: 'climax', text: 'La *vérité* explose', say: '{hero} révèle tout, ce qui oblige {companion} à répondre devant le groupe.', action: 'affronte le groupe', emotion: 'déterminé', hero: 'Je dis toute la vérité !', companion: 'Alors assumons les conséquences !' },
-    { beat: 'reversal', text: 'Le *résultat* bascule', say: 'La révélation change les alliances : un adversaire exploite la confusion.', action: 'réagit à un retournement', emotion: 'surpris', hero: 'Ce n’est pas fini !', companion: 'Vérifions la réaction !' },
-    { beat: 'resolution', text: 'La *preuve* tranche', say: '{evidence} expliquent enfin la situation et résolvent le conflit principal.', action: 'présente la preuve', emotion: 'soulagé', hero: 'Maintenant, les faits sont cohérents.', companion: 'La conclusion tient.' },
-    { beat: 'verification', text: 'On *vérifie* les faits', say: '{hero} et {companion} testent la solution avant de conclure.', action: 'testea la solution', emotion: 'concentré', hero: 'Faisons un dernier test.', companion: 'Bonne idée, sans supposition.' },
-    { beat: 'aftermath', text: 'Le *coût* du choix', say: 'La vérité a un prix : {hero} doit assumer les conséquences.', action: 'assume ses choix', emotion: 'réfléchi', hero: 'J’assume mes choix.', companion: 'Tu n’es pas seul.' },
-    { beat: 'payoff', text: 'Une *dernière* révélation', say: 'Une information confirme la résolution mais ouvre une nouvelle question.', action: 'reconsidère la question finale', emotion: 'intéressé', hero: 'Je comprends la situation.', companion: 'Reste-t-il une part d’ombre ?' },
+    { beat: 'hook', text: '{subjectShort} : *mensonge* ?', say: '{hero} découvre {discoveryShort} sur « {subject} » ; {companion} veut le cacher.', action: 'court après {discovery}', emotion: 'choqué', hero: 'La vérité…', companion: 'Ne dis rien !' },
+    { beat: 'setup', text: 'Objectif : *prouver*', say: '{hero} doit {plan} avant que {companion} ne révèle {secret}.', action: 'prépare la vérification', emotion: 'déterminé', hero: 'Je dois vérifier.', companion: 'Et si tu te trompes ?' },
+    { beat: 'indice', text: 'Un *mensonge* apparaît', say: '{hero} examine {evidence} : une contradiction révèle {secret}.', action: 'compare les indices', emotion: 'surpris', hero: 'Cette preuve ne correspond pas !', companion: 'Je sais ce que tu cherches.' },
+    { beat: 'obstacle', text: 'Le *plan* échoue', say: '{plan} échoue : {hero} doit trouver une autre issue.', action: 'cherche une autre issue', emotion: 'inquiet', hero: 'Mon plan est bloqué !', companion: 'On change de plan.' },
+    { beat: 'escalade', text: 'Le *temps* manque', say: '{hero} court après {evidence} ; {companion} protège {secret}.', action: 'court après les indices', emotion: 'déterminé', hero: 'Je cours après les indices !', companion: 'Je protège le secret !' },
+    { beat: 'twist', text: 'La *trahison* est révélée', say: '{companion} cachait {secret} et a manipulé {hero}.', action: 'révèle le secret caché', emotion: 'choqué', hero: 'Tu m’as menti depuis le début ?', companion: 'Je protégeais le groupe.' },
+    { beat: 'choix', text: 'Vérité ou *silence* ?', say: '{hero} doit révéler {truth} ou protéger {companion}.', action: 'choisit entre deux issues', emotion: 'hésitant', hero: 'Je ne peux pas me taire !', companion: 'Et si tu blesses quelqu’un ?' },
+    { beat: 'climax', text: 'La *vérité* explose', say: '{hero} révèle {truth} ; {companion} doit répondre.', action: 'affronte le groupe', emotion: 'déterminé', hero: 'Je dis toute la vérité !', companion: 'Alors assumons les conséquences !' },
+    { beat: 'reversal', text: 'Le *résultat* bascule', say: '{discovery} change les alliances. Un adversaire profite du chaos.', action: 'réagit à un retournement', emotion: 'surpris', hero: 'Ce n’est pas fini !', companion: 'Vérifions les faits !' },
+    { beat: 'resolution', text: 'La *preuve* tranche', say: '{evidence} résolvent enfin le conflit principal.', action: 'présente les preuves', emotion: 'soulagé', hero: 'Les faits sont cohérents.', companion: 'La conclusion tient.' },
+    { beat: 'verification', text: 'On *vérifie* les faits', say: '{hero} et {companion} comparent {evidence}.', action: 'compare les preuves', emotion: 'concentré', hero: 'Faisons un dernier test.', companion: 'Bonne idée, sans supposition.' },
+    { beat: 'aftermath', text: 'Le *coût* du choix', say: '{truth} a un prix : {hero} assume les conséquences.', action: 'assume ses choix', emotion: 'réfléchi', hero: 'J’assume mes choix.', companion: 'Tu n’es pas seul.' },
+    { beat: 'payoff', text: 'Une *dernière* révélation', say: '{discovery} confirme la résolution, mais {secret} demeure une question.', action: 'reconsidère la question finale', emotion: 'intéressé', hero: 'Je comprends la situation.', companion: 'Reste-t-il une part d’ombre ?' },
     { beat: 'cliffhanger', text: 'À toi de *décider*', say: 'Le conflit est résolu… mais une nouvelle question sur « {subject} » reste ouverte.', action: 'annonce la suite', emotion: 'surpris', hero: 'La suite va te surprendre.', companion: 'Tu restes pour la réponse ?' }
   ];
+
+  function storyProps(topic, style) {
+    var vocabulary = narrativeVocabulary(style);
+    var props = {
+      discovery: vocabulary.discovery,
+      hypothesis: vocabulary.hypothesis,
+      evidence: vocabulary.evidence,
+      plan: vocabulary.plan,
+      truth: vocabulary.truth,
+      secret: 'le secret caché',
+      location: 'le décor de l’histoire',
+      discoveryShort: 'l’indice',
+      evidenceShort: 'les indices',
+      secretShort: 'le secret',
+      planShort: 'la vérification'
+    };
+    var t = norm(topic);
+    if (has(t, ['club', 'groupe', 'equipe'])) {
+      props.discovery = 'un message deixé sur la table';
+      props.evidence = 'le message et le registre du club';
+      props.plan = 'comparer le message au registre';
+      props.secret = 'la page arrachée';
+      props.location = 'le club';
+      props.discoveryShort = 'le message';
+      props.evidenceShort = 'le message et le registre';
+      props.secretShort = 'la page arrachée';
+      props.planShort = 'la vérification';
+    } else if (has(t, ['foret', 'bois', 'arbre', 'moulin'])) {
+      props.discovery = 'une empreinte dans la boue';
+      props.evidence = 'les empreintes et la carte';
+      props.plan = 'suivre les empreintes avant la nuit';
+      props.secret = 'la carte cachée';
+      props.location = 'la forêt';
+      props.discoveryShort = 'l’empreinte';
+      props.evidenceShort = 'les empreintes';
+      props.secretShort = 'la carte';
+      props.planShort = 'la piste';
+    } else if (has(t, ['train', 'gare'])) {
+      props.discovery = 'un billet inattendu';
+      props.evidence = 'le billet et le tableau des départs';
+      props.plan = 'vérifier le train avant le départ';
+      props.secret = 'le billet falsifié';
+      props.location = 'la gare';
+      props.discoveryShort = 'le billet';
+      props.evidenceShort = 'le billet';
+      props.secretShort = 'le faux billet';
+      props.planShort = 'la vérification';
+    } else if (has(t, ['ecole', 'classe', 'eleve', 'prof', 'cahier'])) {
+      props.discovery = 'une note mystérieuse';
+      props.evidence = 'la note et le cahier de classe';
+      props.plan = 'comparer la note au cahier';
+      props.secret = 'la page manquante';
+      props.location = 'la classe';
+      props.discoveryShort = 'la note';
+      props.evidenceShort = 'la note et le cahier';
+      props.secretShort = 'la page';
+      props.planShort = 'la vérification';
+    } else if (has(t, ['espace', 'neptune', 'venus', 'planet', 'vaisseau'])) {
+      props.discovery = 'un signal inattendu';
+      props.evidence = 'le signal et les mesures';
+      props.plan = 'vérifier le signal avant la conclusion';
+      props.secret = 'la source du signal';
+      props.location = 'le vaisseau';
+      props.discoveryShort = 'le signal';
+      props.evidenceShort = 'les mesures';
+      props.secretShort = 'le signal';
+      props.planShort = 'le protocole';
+    } else if (has(t, ['maison', 'hotel', 'couloir', 'cave', 'porte'])) {
+      props.discovery = 'une porte entrouverte';
+      props.evidence = 'la porte et les traces';
+      props.plan = 'examiner la porte avant la nuit';
+      props.secret = 'la cachette';
+      props.location = 'la maison';
+      props.discoveryShort = 'la porte';
+      props.evidenceShort = 'les traces';
+      props.secretShort = 'la cachette';
+      props.planShort = 'l’examen';
+    }
+    props.locationShort = props.location === 'le décor de l’histoire' ? 'le groupe' : props.location;
+    return props;
+  }
+
+  function causalDialogueForBeat(beat, data) {
+    var name = String(beat && beat.beat || '').toLowerCase();
+    var evidence = data.evidenceShort || 'les indices';
+    var secret = data.secretShort || 'le secret';
+    var discovery = data.discoveryShort || 'l’indice';
+    var lines = {
+      hook: { hero: discovery.charAt(0).toUpperCase() + discovery.slice(1) + '…', companion: 'Ne dis rien !' },
+      setup: { hero: 'Je vérifie ' + evidence + '.', companion: 'Et si cela ne correspond pas ?' },
+      indice: { hero: 'Cette preuve contredit mon hypothèse.', companion: 'Que caches-tu : ' + secret + ' ?' },
+      obstacle: { hero: 'Mon plan est bloqué.', companion: 'On change de plan.' },
+      escalade: { hero: 'Je cours après ' + evidence + ' !', companion: 'Je protège ' + secret + ' !' },
+      twist: { hero: 'Tu caches ' + secret + ' ?', companion: 'Je protégeais ' + (data.locationShort || 'le groupe') + '.' },
+      choix: { hero: 'Je dois révéler la vérité.', companion: 'Et si cela blesse quelqu’un ?' },
+      climax: { hero: 'Je dis toute la vérité !', companion: 'Alors assumons les conséquences !' },
+      reversal: { hero: 'Cette information change tout !', companion: 'Vérifions les faits !' },
+      resolution: { hero: 'Les preuves sont cohérentes.', companion: 'Le conflit est résolu.' },
+      verification: { hero: 'Comparons ' + evidence + '.', companion: 'Bonne idée, sans supposition.' },
+      aftermath: { hero: 'J’assume mes choix.', companion: 'Tu n’es pas seul.' },
+      payoff: { hero: 'Une question reste ouverte.', companion: 'Que cache ' + secret + ' ?' },
+      cliffhanger: { hero: 'La suite va te surprendre.', companion: 'Tu restes pour la réponse ?' },
+      voix: { hero: 'J’entends une voix.', companion: 'D’où vient le signal ?' },
+      reprise: { hero: 'Nous reprenons le fil.', companion: 'Et cette fois, nous connaissons les risques.' }
+    };
+    return lines[name] || null;
+  }
 
   function narrativeVocabulary(style) {
     var words = { discovery: 'une anomalie', hypothesis: 'une hypothèse', evidence: 'les indices', plan: 'le plan', truth: 'la vérité' };
@@ -394,7 +511,7 @@
     var arc = causalArcFor(continuity.style, !!options.isSuite);
     var indices = total === 4 ? (continuity.style === 'frisson' ? [0, 3, 9, 13] : [0, 5, 9, 13]) : (total === 7 ? [0, 1, 3, 5, 7, 9, 13] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     var cast = continuityCast(continuity);
-    var vocabulary = narrativeVocabulary(continuity.style);
+    var props = storyProps(continuity.topic, continuity.style);
     var fullSubject = clean(continuity.topic, 80) || 'cette situation';
     var shortSubject = limitWords(fullSubject, 5) || 'cette situation';
     var subjectWordCount = fullSubject.split(/\s+/).filter(Boolean).length;
@@ -402,13 +519,9 @@
       subject: subjectWordCount > 7 ? shortSubject : fullSubject,
       subjectShort: shortSubject,
       hero: cast[0].name,
-      companion: cast[1].name,
-      discovery: vocabulary.discovery,
-      hypothesis: vocabulary.hypothesis,
-      evidence: vocabulary.evidence,
-      plan: vocabulary.plan,
-      truth: vocabulary.truth
+      companion: cast[1].name
     };
+    for (var propKey in props) data[propKey] = props[propKey];
     var choreography = ['danse en duo avec émotion', 'court en chorégraphie', 'tourne en danse', 'frappe une pose de danse', 'danse avec passion'];
     var scenes = [];
     for (var i = 0; i < indices.length; i++) {
@@ -416,25 +529,37 @@
       var beat = {};
       for (var key in source) beat[key] = fillNarrative(source[key], data);
       beat.say = beat.say.charAt(0).toUpperCase() + beat.say.slice(1);
+      if (continuity.style !== 'serial' && beat.beat === 'twist') {
+        beat.say = 'Après ' + data.planShort + ', ' + cast[1].name + ' cachait ' + data.secretShort + ' et a manipulé ' + cast[0].name + '.';
+      }
+      if (total === 4 && continuity.style !== 'serial' && continuity.style !== 'science' && continuity.style !== 'mythe' && beat.beat === 'resolution') {
+        beat.say = data.evidence + ' prouvent la vérité ; ' + cast[0].name + ' assume les conséquences.';
+      }
       if ((continuity.style === 'science' || continuity.style === 'mythe') && beat.beat === 'resolution') {
         beat.say = continuity.style === 'science'
           ? 'Les résultats disponibles soutiennent l’explication de « ' + data.subject + ' », à vérifier encore.'
           : 'Les preuves disponibles corrigent l’idée reçue, sans transformer une fiction en fait vérifié.';
       }
+      beat.say = beat.say.charAt(0).toUpperCase() + beat.say.slice(1);
       if (beat.beat === 'hook' && !options.isSuite) {
         beat.text = limitWords(beat.text, 8);
       } else {
         beat.text = limitWords(beat.text.replace(/\*/g, ''), 7);
       }
-      if (beat.beat === 'hook' && ['histoire', 'frisson', 'serial'].indexOf(continuity.style) !== -1) beat.action = 'court après la vérité';
+      if (beat.beat === 'hook' && ['histoire', 'frisson', 'serial'].indexOf(continuity.style) !== -1) beat.action = 'court après ' + data.discovery;
       if (continuity.art === 'salade2fruit') beat.action = choreography[i % choreography.length];
+      var causalLines = continuity.style === 'serial' ? null : causalDialogueForBeat(beat, data);
+      if (causalLines) {
+        beat.hero = causalLines.hero;
+        beat.companion = causalLines.companion;
+      }
       beat.say = limitWords(beat.say, 20);
       beat.hero = limitWords(beat.hero, 10);
       beat.companion = limitWords(beat.companion, 10);
       var scene = makeScene(beat, continuity);
       scene.dialogue = [
-        { speaker: 'hero', name: cast[0].name, text: beat.hero },
-        { speaker: 'companion', name: cast[1].name, text: beat.companion }
+        { speaker: 'hero', name: cast[0].name, text: beat.hero, hero: cast[0].key, gender: cast[0].gender || genderForCharacter(cast[0].key) },
+        { speaker: 'companion', name: cast[1].name, text: beat.companion, hero: cast[1].key, gender: cast[1].gender || genderForCharacter(cast[1].key) }
       ];
       scenes.push(scene);
     }
@@ -651,6 +776,18 @@
     return false;
   }
 
+  function isGenericStoryNarration(value) {
+    var text = norm(value);
+    return isGenericNarration(text) || /a trouve la verite|a doit prouver|connaissait le secret|le plan est bloque|le plan est impossible|je cours apres la preuve|je dis toute la verite|les indices expliquent enfin|la suite va te surprendre|un mensonge apparait|la trahison est reveal|le temps manque|la verite explose|les faits sont enfin coherents/.test(text);
+  }
+
+  function sceneMatchesNarrative(scene, fallback, sourceLength) {
+    if (!scene || !fallback) return false;
+    if (sourceLength > 1 && !clean(scene.beat)) return false;
+    if (scene.beat && norm(scene.beat) !== norm(fallback.beat)) return false;
+    return !isGenericStoryNarration(scene.say);
+  }
+
   function completeScenes(parsed, options) {
     options = options || {};
     var continuity = options.continuity || createContinuity(options);
@@ -663,7 +800,7 @@
       var text = clean(sc.text);
       var say = clean(sc.say);
       var candidate = null;
-      if (text && say) {
+      if (text && say && sceneMatchesNarrative(sc, fallback[i], source.length)) {
         candidate = {
           text: limitWords(text, 8),
           say: limitWords(say, 20),
@@ -746,6 +883,7 @@
     inferSetting: inferSetting,
     createContinuity: createContinuity,
     castForHero: castForHero,
+    genderForCharacter: genderForCharacter,
     normalizeDialogue: normalizeDialogue,
     attachDialogue: attachDialogue,
     repairProject: repairProject,
