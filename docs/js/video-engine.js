@@ -695,7 +695,7 @@
       var y = startY + l * size * 1.25;
       for (var w = 0; w < lineWords.length; w++) {
         var wordIndex = globalIndex + w;
-        ctx.fillStyle = wordIndex === active ? YELLOW : '#ffffff';
+        ctx.fillStyle = wordIndex === pageIndex * perPage + active ? YELLOW : '#ffffff';
         ctx.strokeText(lineWords[w], x + widths[w] / 2, y);
         ctx.fillText(lineWords[w], x + widths[w] / 2, y);
         x += widths[w] + ctx.measureText(' ').width;
@@ -855,7 +855,7 @@
       try {
         rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 16000000 }) : new MediaRecorder(stream);
       } catch (eRec) {
-        try { rec = new MediaRecorder(stream); } catch (e2) { reject(e2); return; }
+        try { rec = new MediaRecorder(stream); } catch (e2) { releaseStream(); reject(e2); return; }
       }
       var chunks = [];
       var finishTimer = null;

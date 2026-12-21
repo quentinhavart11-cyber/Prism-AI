@@ -97,6 +97,10 @@ class FailingRecorder extends FakeRecorder {
   start() { throw new Error('start failed'); }
 }
 
+class FailingConstructorRecorder extends FakeRecorder {
+  constructor() { throw new Error('constructor failed'); }
+}
+
 function videoProject() {
   return {
     seconds: 0.001,
@@ -300,6 +304,17 @@ async function run() {
     }
   });
 
+  await test('les deux recorders libèrent leurs tracks si le constructeur échoue', async () => {
+    for (const name of ['videos.js', 'video-engine.js']) {
+      const Engine = load(name);
+      const media = mediaContext();
+      await withRecorder(FailingConstructorRecorder, async () => {
+        await assert.rejects(Engine.record(media.canvas, videoProject(), [], {}), /constructor failed/);
+      });
+      assert.strictEqual(media.wasStopped(), true, name + ' doit arrêter les tracks après erreur de construction');
+    }
+  });
+
   await test('les boucles d animation terminent proprement même si le canvas échoue', () => {
     const previousRaf = global.requestAnimationFrame;
     global.requestAnimationFrame = fn => { fn(0); return 1; };
@@ -320,6 +335,39 @@ async function run() {
       if (previousRaf) global.requestAnimationFrame = previousRaf;
       else delete global.requestAnimationFrame;
     }
+  });
+
+  await test('le surlignage des sous-titres suit les mots après la première page', () => {
+    const Engine = load('video-engine.js');
+    const gradient = { addColorStop() {} };
+    let fillStyle = '#000';
+    const calls = [];
+    const ctx = new Proxy({
+      measureText: value => ({ width: String(value).length * 10 }),
+      createLinearGradient: () => gradient,
+      createRadialGradient: () => gradient,
+      fillText(text) {
+        if (text === 'onze' || text === 'douze') calls.push({ text, style: fillStyle });
+      }
+    }, {
+      get(target, key) {
+        if (key === 'fillStyle') return fillStyle;
+        return key in target ? target[key] : function () {};
+      },
+      set(target, key, value) {
+        if (key === 'fillStyle') fillStyle = value;
+        target[key] = value;
+        return true;
+      }
+    });
+    Engine.drawFrame(ctx, {
+      title: 'Test', seconds: 5, sceneDurations: [5000],
+      scenes: [{ text: '', say: 'un deux trois quatre cinq six sept huit neuf dix onze douze' }]
+    }, 4000, []);
+    assert.deepStrictEqual(calls, [
+      { text: 'onze', style: '#ffd60a' },
+      { text: 'douze', style: '#ffffff' }
+    ]);
   });
 
   await test('le mode agent Node ne peut pas accéder à process via les constructeurs', async () => {
@@ -368,6 +416,28 @@ async function run() {
     const malformed = { hero: 'akira', cast: [null, null], scenes: [null, 'invalide', []] };
     assert.doesNotThrow(() => Story.repairProject(malformed));
     assert.ok(malformed.scenes.every(scene => scene && typeof scene === 'object' && !Array.isArray(scene)));
+  });
+
+  await test('une scène dupliquée ne change pas l’étape narrative', () => {
+    const Story = load('video-story.js');
+    const continuity = Story.createContinuity({ topic: 'Le secret du club', style: 'histoire', hero: 'akira' });
+    const fallback = Story.fallbackScenes({ continuity, seconds: 30 });
+    const parsed = { scenes: [{ beat: 'hook', text: fallback[1].text, say: fallback[1].say, img: 'image' }] };
+    const scenes = Story.completeScenes(parsed, { seconds: 30, continuity });
+    assert.deepStrictEqual(scenes.map(scene => scene.beat), fallback.map(scene => scene.beat));
+    assert.strictEqual(scenes[1].beat, 'setup');
+    assert.strictEqual(scenes[scenes.length - 1].beat, 'cliffhanger');
+    assert.ok(!Story.hasRepeatedScenes({ scenes }));
+  });
+
+  await test('les résolutions restent grammaticales avec tous les types d’indices', () => {
+    const Story = load('video-story.js');
+    for (const topic of ['Le secret du club', 'La porte de 3 h 13', 'Recette de salade de fruits']) {
+      const story = Story.localStory({ topic, style: 'histoire', seconds: 30 });
+      assert.ok(!story.scenes.some(scene => /\btranch\b/.test(scene.text)), topic);
+      const resolution = story.scenes.find(scene => scene.beat === 'resolution');
+      assert.ok(resolution && /pour résoudre|prouve la vérité|soutiennent/.test(resolution.say), topic + ' : ' + (resolution && resolution.say));
+    }
   });
 
   await test('les paramètres IA invalides sont refusés avant tout fetch', async () => {
