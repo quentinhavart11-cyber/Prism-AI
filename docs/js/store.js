@@ -220,15 +220,19 @@
   }
 
   function addCredits(n) {
-    var next = getCredits() + Math.floor(n || 0);
+    var number = Number(n);
+    if (!isFinite(number)) return getCredits();
+    var next = getCredits() + Math.floor(number);
+    if (!isFinite(next)) return getCredits();
     if (next < 0) next = 0;
     storageSet('prism_reflex_credits', JSON.stringify(next));
     return next;
   }
 
   function spendCredits(n) {
-    if (getCredits() < n) return false;
-    addCredits(-n);
+    var amount = Math.floor(Number(n));
+    if (!isFinite(amount) || amount <= 0 || getCredits() < amount) return false;
+    addCredits(-amount);
     return true;
   }
 
@@ -307,13 +311,20 @@
     storageSet(KEYS.settings, JSON.stringify(settings));
   }
 
+  function validRecords(list, requireId) {
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (item) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+      return !requireId || (item.id !== undefined && item.id !== null);
+    });
+  }
+
   function loadConversations() {
-    var list = readJson(KEYS.conversations, []);
-    return Array.isArray(list) ? list : [];
+    return validRecords(readJson(KEYS.conversations, []), true);
   }
 
   function saveConversations(list) {
-    var safe = Array.isArray(list) ? list : [];
+    var safe = validRecords(list, true);
     if (rawSet(KEYS.conversations, JSON.stringify(safe))) return true;
     var caps = [80, 40, 15];
     for (var i = 0; i < caps.length; i++) {
@@ -349,7 +360,7 @@
   }
 
   function getConversation(id) {
-    return loadConversations().find(function (c) { return c.id === id; }) || null;
+    return loadConversations().find(function (c) { return c && c.id === id; }) || null;
   }
 
   function touchConversation(id, patch) {
@@ -403,8 +414,7 @@
     saveMessages(conv.id, Array.isArray(msgs) ? msgs : []);
   }
   function loadMessages(conversationId) {
-    var list = readJson(KEYS.messages + conversationId, []);
-    return Array.isArray(list) ? list : [];
+    return validRecords(readJson(KEYS.messages + conversationId, []), false);
   }
 
   function exportAll() {
@@ -467,8 +477,7 @@
   }
 
   function loadFeedback() {
-    var list = readJson(KEYS.feedback, []);
-    return Array.isArray(list) ? list : [];
+    return validRecords(readJson(KEYS.feedback, []), false);
   }
 
   function addFeedback(rating, text) {
@@ -507,7 +516,7 @@
 
   function saveMessages(conversationId, messages) {
     var key = KEYS.messages + conversationId;
-    var safe = Array.isArray(messages) ? messages : [];
+    var safe = validRecords(messages, false);
     if (rawSet(key, serializeMessages(safe))) return true;
     if (messagesHaveImages(safe)) {
       var stripped = stripImagesFromMessages(safe, 3);

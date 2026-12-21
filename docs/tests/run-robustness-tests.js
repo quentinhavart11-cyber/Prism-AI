@@ -156,6 +156,46 @@ async function run() {
     });
   });
 
+  await test('les crédits refusent les montants invalides sans modifier le solde', async () => {
+    await withStore(brokenStorage(), async Store => {
+      Store.addCredits(10);
+      const before = Store.getCredits();
+      assert.strictEqual(before, 10);
+      assert.strictEqual(Store.spendCredits(-5), false);
+      assert.strictEqual(Store.spendCredits(NaN), false);
+      assert.strictEqual(Store.spendCredits(Infinity), false);
+      assert.strictEqual(Store.spendCredits(0), false);
+      assert.strictEqual(Store.getCredits(), before);
+      assert.strictEqual(Store.addCredits(Infinity), before);
+      assert.strictEqual(Store.addCredits('invalide'), before);
+      assert.strictEqual(Store.getCredits(), before);
+      assert.strictEqual(Store.spendCredits(4), true);
+      assert.strictEqual(Store.getCredits(), before - 4);
+    });
+  });
+
+  await test('les données locales corrompues sont ignorées sans casser les conversations', async () => {
+    const values = {
+      prism_conversations: JSON.stringify([null, {}, { id: 'ok' }, [], 'invalide']),
+      prism_messages_ok: JSON.stringify([null, { role: 'user', content: 'Bonjour' }, 'invalide']),
+      prism_feedback: JSON.stringify([null, { rating: 'down', text: 'À améliorer' }])
+    };
+    const storage = {
+      getItem(key) { return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : null; },
+      setItem(key, value) { values[key] = String(value); },
+      removeItem(key) { delete values[key]; }
+    };
+    await withStore(storage, async Store => {
+      assert.deepStrictEqual(Store.loadConversations(), [{ id: 'ok' }]);
+      assert.deepStrictEqual(Store.loadMessages('ok'), [{ role: 'user', content: 'Bonjour' }]);
+      assert.strictEqual(Store.getConversation('ok').id, 'ok');
+      assert.strictEqual(Store.getConversation('absent'), null);
+      assert.deepStrictEqual(Store.loadFeedback(), [{ rating: 'down', text: 'À améliorer' }]);
+      assert.doesNotThrow(() => Store.getStats());
+      assert.doesNotThrow(() => Store.exportAll());
+    });
+  });
+
   console.log('\n— Durées et sous-titres vidéo —');
 
   await test('les durées acceptent les chaînes et restent positives avec des valeurs invalides', () => {
