@@ -5955,6 +5955,7 @@
   ];
 
   function surpriseVideo() {
+    setVideoCastManual(false);
     var pick = VIDEO_PREMISES[Math.floor(Math.random() * VIDEO_PREMISES.length)];
     var topicEl = $('video-topic');
     if (topicEl) topicEl.value = pick.t;
@@ -6419,6 +6420,7 @@
   var videoImgsBusy = false;
   var videoImgsOn = false;
   var videoVoiceOn = true;
+  var videoCastManual = false;
   var videoViewer = { project: null, images: [], playing: false, exporting: false, stopFn: null, spriteImages: [], companionSpriteImages: [], dialogueToken: 0, dialogueTimer: null };
   var videoCache = {};
   var motionCache = {};
@@ -6486,14 +6488,15 @@
     if (videoBusy) { toast('⏳ Une vidéo est déjà en cours…'); return; }
     var topicEl = $('video-topic');
     var topic = topicEl ? topicEl.value.trim() : '';
-    if (!topic) { toast('Écris le sujet de ta vidéo.'); return; }
+    if (!topic) { toast('Écris un titre ou choisis Histoire aléatoire.'); return; }
     videoBusy = true;
     videoWakeSync();
     var btn = $('btn-video-generate');
     var status = $('video-status');
     var style = currentVideoStyle();
     var seconds = currentVideoSeconds();
-    var heroKey = currentVideoHero();
+    var autoCast = applyVideoAutoCast(topic);
+    var heroKey = autoCast.hero;
     saveVideoJob({ type: 'new', topic: topic, style: style, seconds: seconds, ts: Date.now() });
     if (btn) btn.disabled = true;
     if (status) { status.classList.remove('hidden'); status.textContent = '🎬 Prism écrit ton histoire virale… (environ 45 s maximum)'; }
@@ -6638,6 +6641,50 @@
     var k = saved && VIDEO_HEROES[saved] ? saved : (on ? String(on.getAttribute('data-video-hero') || '') : '');
     if (!VIDEO_HEROES[k]) k = 'akira';
     return k;
+  }
+  function videoTopicText(topic) {
+    var text = String(topic || '').toLowerCase();
+    try { text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (eTopicNormalize) {}
+    return text;
+  }
+  function videoAutoCastForTopic(topic) {
+    var text = videoTopicText(topic);
+    var rules = [
+      { re: /detective|enquete|meurtre|police|preuve|assassin/, hero: 'emilie', voice: 'mystere' },
+      { re: /science|espace|planet|corps|cerveau|energie|decouverte|expperience|neptune|venus|tardigrade/, hero: 'akira', voice: 'science' },
+      { re: /necro|fantome|defunt|grimoire/, hero: 'adrien', voice: 'mystere' },
+      { re: /mage|magie|sortilege|sorcier|orbe/, hero: 'romane', voice: 'mystere' },
+      { re: /chevalier|guerre|bataille|combat|roi|reine|epee|sabre|armure/, hero: 'thomas', voice: 'hero' },
+      { re: /amour|coeur|romance|relation|couple|passion/, hero: 'heroine', voice: 'narrateur' },
+      { re: /sport|course|danse|musique|victoire|champion/, hero: 'akira', voice: 'hero' },
+      { re: /ecole|eleve|prof|classe|etudiant/, hero: 'heros', voice: 'science' },
+      { re: /fruit|fraise|mangue|pasteque|avocat|citron|salade/, hero: 'akira', voice: 'hero' },
+      { re: /mythe|mensonge|verite|coincidence|inexplique|mystere|frisson|foret|noir|ombre|secret|couloir|hotel|minuit|nuit/, hero: 'darel', voice: 'mystere' }
+    ];
+    for (var i = 0; i < rules.length; i++) {
+      if (rules[i].re.test(text)) return { hero: rules[i].hero, voice: rules[i].voice };
+    }
+    return { hero: 'akira', voice: 'narrateur' };
+  }
+  function setVideoCastManual(manual) {
+    videoCastManual = !!manual;
+    try {
+      if (videoCastManual) localStorage.setItem('prism-video-cast-manual', '1');
+      else localStorage.removeItem('prism-video-cast-manual');
+    } catch (eCastManual) {}
+  }
+  function applyVideoAutoCast(topic) {
+    if (videoCastManual) return { hero: currentVideoHero(), voice: currentVideoVoiceProfile() };
+    var choice = videoAutoCastForTopic(topic);
+    var heroes = document.querySelectorAll('#video-heroes [data-video-hero]');
+    for (var i = 0; i < heroes.length; i++) {
+      heroes[i].classList.toggle('fiche-level--on', heroes[i].getAttribute('data-video-hero') === choice.hero);
+    }
+    try { localStorage.setItem('prism-video-hero', choice.hero); } catch (eAutoHero) {}
+    var profile = $('video-voice-profile');
+    if (profile && VIDEO_VOICE_PROFILES[choice.voice]) profile.value = choice.voice;
+    try { localStorage.setItem('prism-video-voice-profile', choice.voice); } catch (eAutoVoice) {}
+    return choice;
   }
   function videoCharacterOf(p) {
     if (p && p.hero && VIDEO_HEROES[p.hero]) return VIDEO_HEROES[p.hero].desc;
@@ -8377,6 +8424,10 @@
     if (videoGenBtn) videoGenBtn.addEventListener('click', generateVideoProject);
     var videoSurpriseBtn = $('btn-video-surprise');
     if (videoSurpriseBtn) videoSurpriseBtn.addEventListener('click', surpriseVideo);
+    var videoTopicEl = $('video-topic');
+    if (videoTopicEl) videoTopicEl.addEventListener('input', function () {
+      if (videoCastManual) setVideoCastManual(false);
+    });
     var videoStyles = $('video-styles');
     if (videoStyles) videoStyles.addEventListener('click', function (e) {
       var b = e.target.closest('[data-video-style]');
@@ -8435,6 +8486,7 @@
     try {
       savedVideoHero = localStorage.getItem('prism-video-hero') || '';
       savedVideoArt = localStorage.getItem('prism-video-art') || '';
+      videoCastManual = localStorage.getItem('prism-video-cast-manual') === '1';
     } catch (eVideoPref) {}
     if (savedVideoHero && VIDEO_HEROES[savedVideoHero]) {
       var heroPrefChips = document.querySelectorAll('#video-heroes [data-video-hero]');
@@ -8460,12 +8512,14 @@
       var chipsH = videoHeroesEl.querySelectorAll('.fiche-level');
       for (var ch = 0; ch < chipsH.length; ch++) chipsH[ch].classList.remove('fiche-level--on');
       b.classList.add('fiche-level--on');
+      setVideoCastManual(true);
       try { localStorage.setItem('prism-video-hero', b.getAttribute('data-video-hero')); } catch (eLh2) {}
     });
     var videoVoiceProfileSel = $('video-voice-profile');
     if (videoVoiceProfileSel) {
       fillVideoVoiceProfile();
       videoVoiceProfileSel.addEventListener('change', function () {
+        setVideoCastManual(true);
         try { localStorage.setItem('prism-video-voice-profile', videoVoiceProfileSel.value); } catch (eProfileSave) {}
         if (videoViewer.playing) stopVideoPlay();
         resetVideoVoiceAudio();
